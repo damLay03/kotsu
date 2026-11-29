@@ -815,7 +815,13 @@ const PDEF={name:'Default',newDay:9999,revDay:9999,learn:[1,10],relearn:[10],gra
 function presets(){let p=ls.get('kotsu-presets',null);if(!p||!p['1']){p=Object.assign({'1':Object.assign({},PDEF)},p||{});ls.set('kotsu-presets',p)}return p}
 function savePresets(p){ls.set('kotsu-presets',p)}
 function presetOf(d){const p=presets();return Object.assign({},PDEF,p[(d&&d.cfgId)||'1']||p['1'])}
-function daily(){const k=dayKey();if(!S.daily||S.daily.day!==k)S.daily={day:k,n:0,ms:0,again:0,nw:{},rv:{}};return S.daily}
+function daily(){const k=dayKey();if(!S.daily||S.daily.day!==k)S.daily={day:k,n:0,ms:0,again:0,dbt:0,nw:{},rv:{}};return S.daily}
+// bản 87: số đếm trong ngày gộp giữa các máy: cùng ngày thì lấy số lớn hơn từng mục, khác ngày thì lấy ngày mới hơn.
+// Trước đây máy mở sau tạo số đếm rỗng và ghi đè số của máy kia, nên máy mới không biết hôm nay đã ôn bao nhiêu.
+function mergeDaily(a,b){if(!a||!a.day)return b;if(!b||!b.day)return a;
+  if(a.day!==b.day){const ta=Date.parse(a.day)||0,tb=Date.parse(b.day)||0;return tb>ta?b:a}
+  const mx=(x,y)=>Math.max(+x||0,+y||0);const mo=(x,y)=>{const o=Object.assign({},x||{});for(const k in (y||{}))o[k]=mx(o[k],y[k]);return o};
+  return {day:a.day,n:mx(a.n,b.n),ms:mx(a.ms,b.ms),again:mx(a.again,b.again),dbt:mx(a.dbt,b.dbt),nw:mo(a.nw,b.nw),rv:mo(a.rv,b.rv)}}
 function deckTree(st){
   const nodes={};const get=name=>nodes[name]||(nodes[name]={name,id:null,kids:[],cards:[]});
   st.decks.forEach(d=>{const n=get(d.name);n.id=d.id;n.deck=d;const parts=d.name.split('::');for(let i=1;i<parts.length;i++){const p=parts.slice(0,i).join('::'),c=parts.slice(0,i+1).join('::');const pn=get(p);if(!pn.kids.includes(c))pn.kids.push(c);get(c)}});
@@ -840,7 +846,7 @@ function ankiQueue(cards,deckSet,decks,topName){
   if(TP.revOrder==='random')R=shuffle(R);else if(TP.revOrder==='retr')R.sort((a,b)=>retr(a,now)-retr(b,now));else R.sort((a,b)=>new Date(a.card.due)-new Date(b.card.due));
   // kho nợ: thẻ quá hạn từ hôm trước chỉ được đưa vào phần ôn mỗi ngày tối đa S.debtDrip thẻ (sắp quên nhất trước), còn lại nằm trong kho
   const drip=S.debtDrip===undefined?50:S.debtDrip;
-  if(drip>=0&&drip<99999){const ds=de-864e5;const dbt=R.filter(c=>new Date(c.card.due).getTime()<ds).sort((a,b)=>retr(a,now)-retr(b,now));const ks=new Set(dbt.slice(0,drip));R=R.filter(c=>new Date(c.card.due).getTime()>=ds||ks.has(c))}
+  if(drip>=0&&drip<99999){const ds=de-864e5;const dbt=R.filter(c=>new Date(c.card.due).getTime()<ds).sort((a,b)=>retr(a,now)-retr(b,now));const ks=new Set(dbt.slice(0,Math.max(0,drip-(D.dbt||0))));R=R.filter(c=>new Date(c.card.due).getTime()>=ds||ks.has(c))}
   R=cap(R,'rv','revDay');
   let N=fresh.slice();N.sort((a,b)=>(a.created||parseInt(String(a.id).slice(1),10)||0)-(b.created||parseInt(String(b.id).slice(1),10)||0));if(TP.newOrder==='random')N=shuffle(N);
   N=cap(N,'nw','newDay');
@@ -1396,6 +1402,7 @@ function renderAnki(){
     try{await ANKI.logReview(it.id,[Date.now(),g,it.card.state===2?it.card.scheduled_days:-Math.round((new Date(it.card.due)-Date.now())/1000),revType(was),ms])}catch(e){console.warn('revlog',e)}
     if(leech)toast(P.leechAct==='suspend'?L('Thẻ khó nhớ, đã tạm ẩn','Leech: card suspended'):L('Thẻ khó nhớ, đã gắn tag leech','Leech: tagged'));
     D.n++;D.ms+=ms;if(g===1)D.again++;
+    if(was===2&&new Date(prev.card.due).getTime()<dayEnd()-864e5)D.dbt=(D.dbt||0)+1;
     if(was===0){D.nw[it.deck]=(D.nw[it.deck]||0)+1}else if(was===2){D.rv[it.deck]=(D.rv[it.deck]||0)+1}
     save();
     if(g===1)AK.a++;else AK.g++;
@@ -1756,7 +1763,9 @@ const SYNC=(()=>{
       ls.set('kotsu-metamt',M.mt);changed++}
     // cài đặt
     const ST=R.set&&R.set.data;
-    if(ST&&ST.m){let ch=0;for(const k in ST.m){if(SEXC.has(k))continue;if(ST.m[k]>(sm[k]===1?0.5:(sm[k]||0))){if(k in (ST.v||{}))S[k]=ST.v[k];else delete S[k];sm[k]=ST.m[k];sprev[k]=JSON.stringify(S[k]);ch=1}}
+    if(ST&&ST.m){let ch=0;for(const k in ST.m){if(SEXC.has(k))continue;
+        if(k==='daily'){const loc=JSON.stringify(S.daily),M=mergeDaily(S.daily,(ST.v||{}).daily);if(M){S.daily=M;sprev.daily=JSON.stringify(M);if(JSON.stringify(M)!==loc)ch=1;if(JSON.stringify(M)!==JSON.stringify((ST.v||{}).daily)){sm.daily=Math.max(Date.now(),(ST.m.daily||0)+1);setDirty=Date.now();saveDirty()}else sm.daily=ST.m.daily}continue}
+        if(ST.m[k]>(sm[k]===1?0.5:(sm[k]||0))){if(k in (ST.v||{}))S[k]=ST.v[k];else delete S[k];sm[k]=ST.m[k];sprev[k]=JSON.stringify(S[k]);ch=1}}
       if(ch){ls.set(KEY,S);ls.set('kotsu-sm',sm);try{applyLook();stkRebuild();decoFill()}catch(e){}changed++}}
     return changed;
   }
@@ -1798,7 +1807,9 @@ const SYNC=(()=>{
     // xóa đánh dấu những gì đã gửi xong (thẻ sửa trong lúc đang đồng bộ thì giữ lại cho lần sau)
     ids.forEach(id=>{if(dirty[id]&&dirty[id]<=t0)delete dirty[id];if(tomb[id]&&tomb[id]<=t0)delete tomb[id]});
     if(setDirty){const T=R.set.data||{};const v=Object.assign({},T.v||{}),m=Object.assign({},T.m||{});let ch=0;
-      Object.keys(sm).forEach(k=>{if(SEXC.has(k))return;if(sm[k]>(m[k]||0)){if(k in S)v[k]=S[k];else delete v[k];m[k]=sm[k];ch=1}});
+      Object.keys(sm).forEach(k=>{if(SEXC.has(k))return;
+        if(k==='daily'){const M=mergeDaily(v.daily,S.daily);if(M&&JSON.stringify(M)!==JSON.stringify(v.daily)){v.daily=M;m.daily=Math.max(sm.daily||0,(m.daily||0)+1);ch=1}return}
+        if(sm[k]>(m[k]||0)){if(k in S)v[k]=S[k];else delete v[k];m[k]=sm[k];ch=1}});
       if(ch)await push('set',{v,m},R.set.ut)}
     if(metaDirty&&metaDirty<=t0)metaDirty=0;if(setDirty&&setDirty<=t0)setDirty=0;saveDirty();
     return changed;
