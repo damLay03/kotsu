@@ -576,28 +576,34 @@ function renderFlipCard(){
   const snap=()=>{fc.style.transition='transform .25s cubic-bezier(.3,1.5,.5,1)';fc.style.transform=F.show?'rotateY(180deg)':''};
   const face=()=>fc.querySelector(F.show?'.back':'.front');
   const atEnd=el=>el.scrollTop+el.clientHeight>=el.scrollHeight-3;
-  const moreHint=()=>{const el=face(),m=$('#fmore');if(!el||!m)return;m.classList.toggle('on',el.scrollHeight>el.clientHeight+4&&!atEnd(el))};
+  // bản 88: vuốt lên ★ chỉ khi nội dung đã dừng ở cuối một lúc (endAt). Trước đây đang cuộn xem tiếp, vừa chạm cuối là lần vuốt sau đánh dấu ★ luôn.
+  let endAt=0,lastEnd=0;
+  const moreHint=()=>{const el=face(),m=$('#fmore');if(!el)return;if(atEnd(el)){if(!endAt)endAt=performance.now()}else endAt=0;if(m)m.classList.toggle('on',el.scrollHeight>el.clientHeight+4&&!atEnd(el))};
+  const PULL=120;
+  const pullTip=v=>{let e=$('#pullst');if(!e){e=document.createElement('div');e.id='pullst';e.className='pullst';stage.appendChild(e)}
+    if(v==null){e.classList.remove('on','go');return}const go=v>=PULL,on=isStar(it);e.textContent=go?(on?L('Thả tay để bỏ ★','Release to unstar'):L('Thả tay để đánh dấu ★','Release to star')):(on?L('Kéo tiếp để bỏ ★','Keep pulling to unstar'):L('Kéo tiếp để đánh dấu ★','Keep pulling to star'));e.classList.add('on');e.classList.toggle('go',go)};
   fc.querySelectorAll('.face').forEach(f=>f.addEventListener('scroll',moreHint,{passive:true}));
   setTimeout(moreHint,60);setTimeout(moreHint,600);fc.addEventListener('transitionend',moreHint);
   // cảm ứng: kéo dọc = cuộn nội dung thẻ; hết nội dung mới tính vuốt lên ★; kéo ngang = chuyển thẻ
   let T=null,vel=0,raf=0;
   const glide=el=>{cancelAnimationFrame(raf);const step=()=>{if(Math.abs(vel)<.3)return;el.scrollTop+=vel;vel*=.94;raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)};
   stage.addEventListener('touchstart',e=>{if(busy||e.touches.length>1||e.target.closest('a,button,input')){T=null;return}cancelAnimationFrame(raf);const t=e.touches[0],el=face();
-    T={x:t.clientX,y:t.clientY,ly:t.clientY,lt:performance.now(),mode:null,el,st:el.scrollTop,end0:atEnd(el)};fc.style.transition='none'},{passive:true});
+    const scr=el.scrollHeight>el.clientHeight+4;if(atEnd(el)&&!endAt)endAt=performance.now();
+    T={x:t.clientX,y:t.clientY,ly:t.clientY,lt:performance.now(),mode:null,el,st:el.scrollTop,end0:atEnd(el)&&(!scr||(performance.now()-endAt>700&&performance.now()-lastEnd>900))};fc.style.transition='none'},{passive:true});
   stage.addEventListener('touchmove',e=>{if(!T)return;const t=e.touches[0],dx=t.clientX-T.x,dy=t.clientY-T.y;
     if(!T.mode){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;
       T.mode=Math.abs(dx)>Math.abs(dy)?'h':(dy<0&&T.end0?'u':'v')}
     e.preventDefault();
     if(T.mode==='v'){const now=performance.now();T.el.scrollTop=T.st-dy;vel=(T.ly-t.clientY)/Math.max(1,now-T.lt)*16;T.ly=t.clientY;T.lt=now;return}
-    if(T.mode==='u'){fc.style.transform=`translateY(${Math.min(0,dy)}px)${ry()}`;return}
+    if(T.mode==='u'){const pu=Math.max(0,-dy);fc.style.transform=`translateY(${-Math.min(pu,PULL)-Math.max(0,pu-PULL)*.25}px)${ry()}`;pullTip(pu);return}
     fc.style.transform=`translateX(${dx}px) rotate(${dx/26}deg)${ry()}`;fc.classList.toggle('tint-r',dx>50);fc.classList.toggle('tint-l',dx<-50)},{passive:false});
-  stage.addEventListener('touchend',e=>{if(!T)return;const t=e.changedTouches[0],dx=t.clientX-T.x,dy=t.clientY-T.y,m=T.mode,el=T.el;T=null;fc.classList.remove('tint-r','tint-l');
+  stage.addEventListener('touchend',e=>{lastEnd=performance.now();if(!T)return;const t=e.changedTouches[0],dx=t.clientX-T.x,dy=t.clientY-T.y,m=T.mode,el=T.el;T=null;fc.classList.remove('tint-r','tint-l');
     if(m==='v'){snap();glide(el);return}
-    if(m==='u'){if(-dy>70){const on=!isStar(it);setStar(it,on).then(()=>{const s=$('#fvonly small');if(s)s.textContent=F.all.filter(isStar).length});toast(on?L('Đã đánh dấu ★ chưa thuộc','Starred'):L('Đã bỏ ★','Unstarred'));return fly('u',()=>go(F.i+1))}return snap()}
+    if(m==='u'){pullTip(null);if(-dy>=PULL){const on=!isStar(it);setStar(it,on).then(()=>{const s=$('#fvonly small');if(s)s.textContent=F.all.filter(isStar).length});toast(on?L('Đã đánh dấu ★ chưa thuộc','Starred'):L('Đã bỏ ★','Unstarred'));return fly('u',()=>go(F.i+1))}return snap()}
     if(m==='h'){if(Math.abs(dx)>60)return dx<0?toNext():toPrev();return snap()}
     snap();if(!two){const r=stage.getBoundingClientRect();return t.clientX>r.left+r.width/2?toNext():toPrev()}
     flip();setTimeout(moreHint,450)});
-  stage.addEventListener('touchcancel',()=>{T=null;snap()});
+  stage.addEventListener('touchcancel',()=>{T=null;pullTip(null);snap()});
   stage.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||busy||e.target.closest('a,button,input'))return;sx=e.clientX;sy=e.clientY;down=true;fc.style.transition='none';stage.setPointerCapture(e.pointerId)});
   stage.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)<6&&Math.abs(dy)<6)return;
     const up=-dy>Math.abs(dx);fc.style.transform=up?`translateY(${Math.min(0,dy)}px)${ry()}`:`translateX(${dx}px) rotate(${dx/26}deg)${ry()}`;
