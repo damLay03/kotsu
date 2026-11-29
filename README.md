@@ -1,8 +1,8 @@
-# shiratama 白玉
+# kotsu コツ
 
-App luyện thi JLPT và ôn thẻ của riêng mình. Linh vật là bé shiratama do Na vẽ.
+App ôn thẻ và luyện thi JLPT của riêng mình: học đều từng chút mỗi ngày (コツコツ). Sticker mèo Mụt Ruồi do Na vẽ.
 
-**Mở app:** https://damlay03.github.io/shiratama/
+**Mở app:** https://damlay03.github.io/kotsu/ (tên cũ: shiratama)
 
 - Luyện đề N3: thi thật có bấm giờ, luyện từng câu, mỗi câu có giải thích vì sao đúng và vì sao từng đáp án còn lại sai.
 - Sổ câu sai: câu làm sai hoặc đoán mò tự quay lại theo lịch FSRS.

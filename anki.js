@@ -1,4 +1,4 @@
-/* shiratama — nhập deck Anki (.apkg/.colpkg) và ôn bằng FSRS, giữ nguyên lịch ôn cũ.
+/* kotsu — nhập deck Anki (.apkg/.colpkg) và ôn bằng FSRS, giữ nguyên lịch ôn cũ.
    Hỗ trợ collection.anki21b (Anki 23.10+, nén zstd), collection.anki21 và collection.anki2. */
 (function(){
 'use strict';
@@ -12,13 +12,35 @@ const loaded={};
 function script(u){return loaded[u]||(loaded[u]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=()=>rej(new Error('Không tải được thư viện'));document.head.appendChild(s)}))}
 
 /* ---------- IndexedDB ---------- */
-const DBN='shiratama-anki';
-let dbp=null;
-function db(){return dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open(DBN,2);r.onupgradeneeded=()=>{const d=r.result;const has=n=>d.objectStoreNames.contains(n);
+const DBN='kotsu-anki',DBN_OLD='shiratama-anki';
+let dbp=null,dbName=null;
+// bản 85: đổi tên kho thẻ từ 'shiratama-anki' sang 'kotsu-anki'. Chép từng lô sang kho mới, đếm đủ mới dùng; kho cũ giữ nguyên làm dự phòng.
+// Chép lỗi thì app tiếp tục dùng kho cũ, không mất gì.
+function idbOpen(name,ver,up){return new Promise((res,rej)=>{const r=ver?indexedDB.open(name,ver):indexedDB.open(name);r.onupgradeneeded=e=>up(r,e);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>{}})}
+function mkStores(d){const has=n=>d.objectStoreNames.contains(n);
   if(!has('cards'))d.createObjectStore('cards',{keyPath:'id'}).createIndex('deck','deck');
   if(!has('decks'))d.createObjectStore('decks',{keyPath:'id'});
   if(!has('media'))d.createObjectStore('media',{keyPath:'name'});
-  if(!has('revlog'))d.createObjectStore('revlog',{keyPath:'id'})};r.onsuccess=()=>{const d=r.result;d.onclose=()=>{dbp=null};d.onversionchange=()=>{d.close();dbp=null};res(d)};r.onerror=()=>{dbp=null;rej(r.error)};r.onblocked=()=>{}}))}
+  if(!has('revlog'))d.createObjectStore('revlog',{keyPath:'id'})}
+function idbCount(d,st){return new Promise((res,rej)=>{if(!d.objectStoreNames.contains(st))return res(0);const q=d.transaction(st).objectStore(st).count();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+function idbBatch(d,st,after,n){return new Promise((res,rej)=>{const s=d.transaction(st).objectStore(st);const q=after===undefined?s.getAll(null,n):s.getAll(IDBKeyRange.lowerBound(after,true),n);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+function idbPut(d,st,arr){return new Promise((res,rej)=>{const t=d.transaction(st,'readwrite');const s=t.objectStore(st);arr.forEach(v=>s.put(v));t.oncomplete=res;t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error('abort'))})}
+async function pickDb(){
+  if(lsg('kotsu-idbmig',0)===1)return DBN;
+  // kho cũ có không? mở không kèm số phiên bản; nếu trình duyệt định tạo mới (oldVersion 0) thì hủy, nghĩa là không có kho cũ
+  let old=null;try{old=await idbOpen(DBN_OLD,0,(r,e)=>{if(e.oldVersion===0)r.transaction.abort()})}catch(e){old=null}
+  if(!old){lss('kotsu-idbmig',1);return DBN}
+  try{const nw=await idbOpen(DBN,2,r=>mkStores(r.result));
+    for(const st of ['decks','cards','revlog','media']){if(!old.objectStoreNames.contains(st))continue;
+      const kp=st==='media'?'name':'id';let after;for(;;){const b=await idbBatch(old,st,after,st==='media'?40:500);if(!b.length)break;await idbPut(nw,st,b);after=b[b.length-1][kp];if(b.length<(st==='media'?40:500))break}
+      const [a,c]=await Promise.all([idbCount(old,st),idbCount(nw,st)]);if(c<a)throw new Error('thiếu '+st+' '+c+'/'+a)}
+    nw.close();old.close();lss('kotsu-idbmig',1);return DBN}
+  catch(e){try{old.close()}catch(_){}console.warn('chưa chép được kho thẻ sang tên mới, dùng kho cũ',e);return DBN_OLD}}
+function db(){return dbp||(dbp=(async()=>{if(!dbName)dbName=await pickDb();return dbName})().then(name=>new Promise((res,rej)=>{const r=indexedDB.open(name,2);r.onupgradeneeded=()=>{const d=r.result;const has=n=>d.objectStoreNames.contains(n);
+  if(!has('cards'))d.createObjectStore('cards',{keyPath:'id'}).createIndex('deck','deck');
+  if(!has('decks'))d.createObjectStore('decks',{keyPath:'id'});
+  if(!has('media'))d.createObjectStore('media',{keyPath:'name'});
+  if(!has('revlog'))d.createObjectStore('revlog',{keyPath:'id'})};r.onsuccess=()=>{const d=r.result;d.onclose=()=>{dbp=null};d.onversionchange=()=>{d.close();dbp=null};res(d)};r.onerror=()=>{dbp=null;rej(r.error)};r.onblocked=()=>{}})))}
 // máy để lâu ở nền có thể đóng kết nối IndexedDB: mở lại và thử thêm một lần
 async function withDb(run){try{return await run(await db())}catch(e){if(e&&(e.name==='InvalidStateError'||e.name==='TransactionInactiveError'||/clos/i.test(e.message||''))){dbp=null;return await run(await db())}throw e}}
 function tx(store,mode,fn){return withDb(d=>new Promise((res,rej)=>{const t=d.transaction(store,mode);const out=fn(t.objectStore(store));t.oncomplete=()=>res(out instanceof IDBRequest?out.result:out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error('abort'))}))}
@@ -158,9 +180,9 @@ const lsg=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.pars
 const lss=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 async function loadBundle(code,onStep){
   // xem số phiên bản nhỏ trước, khỏi tải lại cả bộ thẻ 2MB mỗi lần mở app
-  try{const vv=await fetch('data/col/ver.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null);if(vv&&lsg('shiratama-colv',0)>=vv.v&&await tx('cards','readonly',s=>s.count())>0)return null}catch(e){}
+  try{const vv=await fetch('data/col/ver.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null);if(vv&&lsg('kotsu-colv',0)>=vv.v&&await tx('cards','readonly',s=>s.count())>0)return null}catch(e){}
   let head;try{head=await fetch('data/col/col.enc.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()})}catch(e){return null}
-  const have=lsg('shiratama-colv',0);
+  const have=lsg('kotsu-colv',0);
   const cnt=await tx('cards','readonly',s=>s.count());
   if(have>=head.v&&cnt>0)return null;
   onStep&&onStep('Đang mở bộ thẻ…');
@@ -180,15 +202,15 @@ async function loadBundle(code,onStep){
   // thẻ đã xóa bên Anki (id 'a…' không còn trong bộ mới)
   const stale=Object.keys(prev).filter(id=>id[0]==='a'&&!ids.has(id));
   if(stale.length)await tx('cards','readwrite',s=>{stale.forEach(id=>s.delete(id))});
-  lss('shiratama-media',{map:B.media,salt:B.msalt});lss('shiratama-colv',head.v);
+  lss('kotsu-media',{map:B.media,salt:B.msalt});lss('kotsu-colv',head.v);
   return {cards:cards.length,kept,removed:stale.length};
 }
 
 /* ---------- media trong thẻ ---------- */
 const urlCache={};let mkey=null;
 async function mediaFromBundle(n){
-  const M=lsg('shiratama-media',null);if(!M||!M.map[n])return null;
-  const code=lsg('shiratama-code',null);if(!code)return null;
+  const M=lsg('kotsu-media',null);if(!M||!M.map[n])return null;
+  const code=lsg('kotsu-code',null);if(!code)return null;
   if(!mkey)mkey=await kdf(code,b64(M.salt));
   const [h,type]=M.map[n];const buf=new Uint8Array(await fetch('data/col/m/'+h+'.bin').then(r=>r.arrayBuffer()));
   const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.subarray(0,12)},mkey,buf.subarray(12));

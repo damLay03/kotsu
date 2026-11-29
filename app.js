@@ -1,8 +1,8 @@
-/* shiratama — luyện đề JLPT có giải thích + ôn thẻ bằng FSRS.
+/* kotsu (tên cũ shiratama) — luyện đề JLPT có giải thích + ôn thẻ bằng FSRS.
    Nội dung đề được mã hóa (AES-GCM) trong data/*.enc; chỉ mở được khi nhập đúng mã. */
 (function(){
 'use strict';
-const APP='shiratama';
+const APP='kotsu';
 const EXAM_DAY=new Date('2026-12-06T09:00:00+09:00');
 const $=s=>document.querySelector(s);
 const $$=s=>document.querySelectorAll(s);
@@ -29,7 +29,7 @@ const examsSorted=()=>DATA.exams.slice().sort((a,b)=>(b.date||'0').localeCompare
 const SIZES=[14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,30,32,34,36,40,44,48],SIZES_OLD=[18,20,22,25,28,32,36];
 
 /* ---------- state ---------- */
-const KEY='shiratama-v1';
+const KEY='kotsu-v1';
 const DEF={v:1,ans:{},cards:{},exams:{},theme:'auto',mode:'auto',size:2,lang:'vi'};
 let S=Object.assign(structuredClone(DEF),ls.get(KEY,{}));
 if(S.size==null||!S.size2){S.size=3;S.size2=1} if(!S.size3){const px=SIZES_OLD[S.size]||25;S.size=Math.max(0,SIZES.indexOf(px));S.size3=1} if(!S.mode)S.mode='auto'; if(!S.lang)S.lang='vi';
@@ -63,10 +63,10 @@ async function deriveKey(code,salt){
 }
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 // bộ nhớ đệm trên máy cho đề đã giải mã, để lần mở sau không phải tải và giải mã lại (không chứa tiến độ học)
-const KV=(()=>{let db;const open=()=>db||(db=new Promise((res,rej)=>{const r=indexedDB.open('shiratama-cache',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+const KV=(()=>{let db;const open=()=>db||(db=new Promise((res,rej)=>{const r=indexedDB.open('kotsu-cache',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
   const run=(mode,f)=>open().then(d=>new Promise((res,rej)=>{const q=f(d.transaction('kv',mode).objectStore('kv'));q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}));
   return {get:k=>run('readonly',s=>s.get(k)).catch(()=>null),set:(k,v)=>run('readwrite',s=>s.put(v,k)).catch(()=>null)}})();
-async function codeTag(code){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('shiratama-ck|'+code.trim()));return [...new Uint8Array(h)].slice(0,8).map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function codeTag(code){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('kotsu-ck|'+code.trim()));return [...new Uint8Array(h)].slice(0,8).map(x=>x.toString(16).padStart(2,'0')).join('')}
 async function loadContent(code){
   const [idx,ck]=await Promise.all([fetch('data/index.json',{cache:'no-cache'}).then(r=>r.json()),codeTag(code)]);
   const exams=await Promise.all(idx.files.map(async f=>{
@@ -122,13 +122,13 @@ const I={
   ok:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>'
 };
 
-/* ---------- Shiratama (chó ong của Na) ---------- */
+/* ---------- linh vật: sticker mèo của Na ---------- */
 // v77: linh vật là mèo Mụt Ruồi, sticker cắt từ tranh màu nước Na vẽ (img/st/*.webp)
 const STK0={home:['co_chua','gai','dung','con_nho','bung_dua','con_cua','mat','tam','lon_be'],yay:['hun','lena','le_luoi','gia_dinh','tam','lon_be'],sad:['nam_ngua','cong','rinh','rut_ruot','hoan_doi'],fish:['ca_hong','ca_lau_kieng','ca_ro_phi','ca_trau','ca_xanh','tom'],logo:['mat'],people:['hun','lena','gia_dinh','hoan_doi','rut_ruot']};
 // bản 84: bộ sticker theo vai (thường / Nhớ / Quên / cá / logo). Bố cục cố định, chỉ ảnh trong từng vai thay đổi.
-// S.stkOff: sticker đã tắt (đồng bộ). Sticker tự thêm lưu ở máy này (ls shiratama-stku), id bắt đầu bằng 'u'.
+// S.stkOff: sticker đã tắt (đồng bộ). Sticker tự thêm lưu ở máy này (ls kotsu-stku), id bắt đầu bằng 'u'.
 const STK_ROLES=['home','yay','sad','fish','logo'];
-const STKU=Object.assign({},ls.get('shiratama-stku',{})||{});
+const STKU=Object.assign({},ls.get('kotsu-stku',{})||{});
 let STK={},STKALL=[];
 function stkRebuild(){const off=new Set(S.stkOff||[]);STK={};
   STK_ROLES.forEach(r=>{STK[r]=STK0[r].filter(n=>!off.has(n))});
@@ -159,7 +159,7 @@ const AUENC={};
 async function encAudio(name){
   if(AUENC[name])return AUENC[name];
   return AUENC[name]=(async()=>{const buf=new Uint8Array(await fetch('data/audio/'+name+'.bin').then(r=>{if(!r.ok)throw new Error('audio '+r.status);return r.arrayBuffer()}));
-    const key=await deriveKey(ls.get('shiratama-code',''),buf.slice(0,16));
+    const key=await deriveKey(ls.get('kotsu-code',''),buf.slice(0,16));
     const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(16,28)},key,buf.slice(28));
     return URL.createObjectURL(new Blob([plain],{type:'audio/mpeg'}))})().catch(e=>{delete AUENC[name];throw e});
 }
@@ -320,7 +320,7 @@ function sys(){
     <div class="tiny" style="margin-top:8px">${L('Đến giờ này app mới tính sang ngày mới: mở thẻ mới và đếm lại số thẻ ôn trong ngày. Hay thức khuya thì để muộn hơn.','At this hour the app rolls over to a new day: new cards open and daily counts reset. Night owls can set it later.')}</div></div>
    ${PAD.settingsHTML()}
    <div class="card"><div class="ot">${L('Dữ liệu','Data')}</div>
-    <div class="kv"><span>${L('Bộ thẻ Anki cập nhật','Anki collection updated')}</span><b>${ls.get('shiratama-colv')?new Date(ls.get('shiratama-colv')*1000).toLocaleDateString(L('vi-VN','en-GB')):'—'}</b></div>
+    <div class="kv"><span>${L('Bộ thẻ Anki cập nhật','Anki collection updated')}</span><b>${ls.get('kotsu-colv')?new Date(ls.get('kotsu-colv')*1000).toLocaleDateString(L('vi-VN','en-GB')):'—'}</b></div>
     <div class="tiny" style="margin:6px 0 12px">${L('Tiến độ học lưu trên máy này, đồng thời được gửi lên kho chung. Điện thoại và máy tính nhập cùng mã sẽ thấy cùng tiến độ.','Progress is saved here and synced. Devices with the same code share progress.')}</div>
     <div class="ot" style="margin-top:4px">${L('Đồng bộ','Sync')}</div>${SYNC.detail()}
     ${SYNC.on?`<div class="row wrapbtn" style="margin:10px 0 12px"><button class="btn line" id="ssync">${L('Đồng bộ ngay','Sync now')}</button></div>`:'<div style="height:12px"></div>'}
@@ -337,10 +337,10 @@ function sys(){
     $$('[data-th]').forEach(b=>b.onclick=()=>{const t=THEMES.find(x=>x[0]===b.dataset.th);setTheme(t[2],t[3])});
     if($('#tha')){$('#tha').onchange=e=>setTheme(e.target.value,themeOf().b);$('#thb').onchange=e=>setTheme(themeOf().a,e.target.value)}
     const stkApply=()=>{stkRebuild();decoFill();draw()};
-    $$('[data-stk]').forEach(b=>b.onclick=e=>{const n=b.dataset.stk;if(e.target.dataset.stkdel){if(!confirm(L('Xóa sticker này khỏi máy?','Delete this sticker from this device?')))return;delete STKU[n];ls.set('shiratama-stku',STKU);S.stkOff=(S.stkOff||[]).filter(x=>x!==n);save();stkApply();return}
+    $$('[data-stk]').forEach(b=>b.onclick=e=>{const n=b.dataset.stk;if(e.target.dataset.stkdel){if(!confirm(L('Xóa sticker này khỏi máy?','Delete this sticker from this device?')))return;delete STKU[n];ls.set('kotsu-stku',STKU);S.stkOff=(S.stkOff||[]).filter(x=>x!==n);save();stkApply();return}
       const o=new Set(S.stkOff||[]);o.has(n)?o.delete(n):o.add(n);S.stkOff=[...o];save();stkApply()});
     if($('#stkfile'))$('#stkfile').onchange=async e=>{const role=$('#stkrole').value;for(const f of e.target.files){try{const src=await stkShrink(f);STKU['u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)]={src,roles:[role]}}catch(err){}}
-      try{ls.set('shiratama-stku',STKU)}catch(err){alert(L('Máy hết chỗ lưu sticker. Xóa bớt sticker tự thêm rồi thử lại.','Out of storage for stickers. Delete some added stickers and try again.'))}stkApply()};
+      try{ls.set('kotsu-stku',STKU)}catch(err){alert(L('Máy hết chỗ lưu sticker. Xóa bớt sticker tự thêm rồi thử lại.','Out of storage for stickers. Delete some added stickers and try again.'))}stkApply()};
     $$('[data-tl]').forEach(b=>b.onclick=async()=>{if(b.dataset.tl==='1'){const ok=await SKYFX.askTilt();if(!ok)toast(L('iPhone chưa cho phép cảm biến chuyển động','Motion access was not allowed'))}else{S.tilt=0;save();document.documentElement.style.setProperty('--px',0);document.documentElement.style.setProperty('--py',0)}draw()});
     $('#smv').oninput=e=>{S.vol=+e.target.value/100;save();MUSIC.vol()};
     $$('[data-m]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;save();applyLook();draw()});
@@ -349,7 +349,7 @@ function sys(){
     $('#sexd').onclick=()=>examDayDialog(draw);PAD.bindSettings(draw);
     const dh=d=>{S.dayHour=(dayHour()+d+24)%24;save();$('#dhv').textContent=S.dayHour+':00'};$('#dhm').onclick=()=>dh(-1);$('#dhp').onclick=()=>dh(1);
     $('#srng').oninput=e=>{S.size=+e.target.value;save();applyLook();const c=e.target.closest('.card');c.querySelector('.jp').style.fontSize=SIZES[S.size]+'px';c.querySelector('b.tiny').textContent=SIZES[S.size]+'px'};
-    $('#slock').onclick=()=>{if(!confirm(L('Khóa app? Lần sau phải nhập lại mã. Tiến độ học vẫn giữ nguyên.','Lock the app? You will need the code again. Progress is kept.')))return;localStorage.removeItem('shiratama-code');DATA=null;render()};
+    $('#slock').onclick=()=>{if(!confirm(L('Khóa app? Lần sau phải nhập lại mã. Tiến độ học vẫn giữ nguyên.','Lock the app? You will need the code again. Progress is kept.')))return;localStorage.removeItem('kotsu-code');DATA=null;render()};
   };
   draw();
 }
@@ -431,7 +431,7 @@ async function moveDeck(st,name,dir){
 
 /* ---- ngữ pháp JLPT: ảnh mã hóa, nạp thành deck thường một lần ---- */
 const GRAM=(()=>{let key=null,idx=null,loading=null;
-  async function load(){if(idx)return idx;if(loading)return loading;const code=ls.get('shiratama-code');if(!code)throw new Error('no code');
+  async function load(){if(idx)return idx;if(loading)return loading;const code=ls.get('kotsu-code');if(!code)throw new Error('no code');
     loading=(async()=>{const e=await fetch('data/gram/index.enc.json?v='+window.APPV).then(r=>{if(!r.ok)throw new Error('http');return r.json()});key=await deriveKey(code,b64(e.salt));
       const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(e.iv)},key,b64(e.data));idx=JSON.parse(new TextDecoder().decode(p));return idx})();
     try{return await loading}catch(e){loading=null;throw e}}
@@ -451,10 +451,10 @@ function gFront(x){const t=[...new Set(String(x.jp).replace(/\s+[A-Za-z][A-Za-z 
 async function seedGram(){
   if(!window.ANKI)return;
   // mỗi bản app chỉ kiểm tra thẻ ngữ pháp một lần, các lần mở sau bỏ qua cho nhanh
-  if(ls.get('shiratama-gramseed',0)>=3&&ls.get('shiratama-gramchk','')===window.APPV)return;
-  let H={v:0};try{if(ls.get('shiratama-gramseed',0)>=3){H=await GRAM.htmlAll();if((H.v||0)<=ls.get('shiratama-gramhtml',0)){ls.set('shiratama-gramchk',window.APPV);return}}}catch(e){return}
+  if(ls.get('kotsu-gramseed',0)>=3&&ls.get('kotsu-gramchk','')===window.APPV)return;
+  let H={v:0};try{if(ls.get('kotsu-gramseed',0)>=3){H=await GRAM.htmlAll();if((H.v||0)<=ls.get('kotsu-gramhtml',0)){ls.set('kotsu-gramchk',window.APPV);return}}}catch(e){return}
   try{const g=await GRAM.load();if(!H.v)H=await GRAM.htmlAll().catch(()=>({v:0}));const decks=await ANKI.all('decks');const old={};(await ANKI.all('cards')).forEach(c=>{if(/^gN\d-/.test(c.id))old[c.id]=c});const have=new Set(Object.keys(old));const fix=[];
-    const byName={};decks.forEach(d=>byName[d.name]=d);const root='Ngữ pháp JLPT';const nd=[];const DX=new Set(ls.get('shiratama-deckdel',[])||[]);
+    const byName={};decks.forEach(d=>byName[d.name]=d);const root='Ngữ pháp JLPT';const nd=[];const DX=new Set(ls.get('kotsu-deckdel',[])||[]);
     if(!byName[root]&&!DX.has('dgram'))nd.push({id:'dgram',name:root,at:Date.now(),cfgId:'1',mode:'flip'});
     const cards=[];const t0=Date.UTC(2026,10,23);
     GLV.forEach((lv,li)=>{if(!g[lv])return;let d=byName[root+'::'+lv];if(!d){if(DX.has('dgram'+lv)||DX.has('dgram'))return;d={id:'dgram'+lv,name:root+'::'+lv,at:Date.now(),cfgId:'1',ord:li+1};nd.push(d)}if(DX.has(d.id))return;
@@ -464,7 +464,7 @@ async function seedGram(){
         if(have.has(id)){const c=old[id];if(!c.edited&&c.front!==front){c.front=front;c.fl=[front,back];c.back=front+'<hr id=answer>';fix.push(c)}return}
         cards.push({id,deck:d.id,guid:id,fl:[front,back],front,back:front+'<hr id=answer>',tags:'JLPT_'+lv,appAt:0,created:t0+li*1000+n,card:emptyCard()})})});
     if(nd.length)await ANKI.putMany('decks',nd);if(cards.length)await ANKI.putMany('cards',cards);if(fix.length)await ANKI.putMany('cards',fix);
-    ls.set('shiratama-gramseed',3);ls.set('shiratama-gramhtml',H.v||0);ls.set('shiratama-gramchk',window.APPV);if(cards.length||fix.length)dropState()}catch(e){console.warn('gram',e)}
+    ls.set('kotsu-gramseed',3);ls.set('kotsu-gramhtml',H.v||0);ls.set('kotsu-gramchk',window.APPV);if(cards.length||fix.length)dropState()}catch(e){console.warn('gram',e)}
 }
 // ảnh trong thẻ mà máy chưa có: ảnh ngữ pháp mã hóa, hoặc ảnh anh tự thêm ở máy khác
 window.ANKI_FB=async n=>{if(n.startsWith('gram:'))return GRAM.blob(n.slice(5));return SYNC.getMedia(n)};
@@ -486,7 +486,7 @@ function startFlipDeck(st,set,name){
   const all=st.cards.filter(c=>!c.susp&&set.has(c.deck)).sort((a,b)=>(rank[a.deck]-rank[b.deck])||createdAt(a)-createdAt(b)||String(a.id).localeCompare(String(b.id)));
   if(!all.length){toast(L('Deck này chưa có thẻ','This deck has no cards'));return}
   fixOneSided(all);
-  S.flipPos=S.flipPos||{};FV={decks:st.decks,key:'d:'+name,title:name.split('::').pop(),secs,col:new Set(ls.get('shiratama-fcol:'+name,null)||(secs.filter(x=>all.some(c=>c.deck===x.id)).length>1?secs.map(x=>x.id):[])),all,only:!!(S.flipOnly||{})[name],name,shuf:false,view:'list',i:0,show:false,auto:false};
+  S.flipPos=S.flipPos||{};FV={decks:st.decks,key:'d:'+name,title:name.split('::').pop(),secs,col:new Set(ls.get('kotsu-fcol:'+name,null)||(secs.filter(x=>all.some(c=>c.deck===x.id)).length>1?secs.map(x=>x.id):[])),all,only:!!(S.flipOnly||{})[name],name,shuf:false,view:'list',i:0,show:false,auto:false};
   flipItems();render()}
 function flipItems(){const F=FV;let it=F.all;if(F.only)it=it.filter(isStar);if(F.shuf)it=F.shufOrder?F.shufOrder.filter(c=>it.includes(c)):it;F.items=it;
   if(F.i>=it.length)F.i=Math.max(0,it.length-1)}
@@ -535,7 +535,7 @@ function renderFlipList(){
   $$('[data-fi]').forEach(b=>b.onclick=e=>{if(e.target.closest('[data-fst]'))return;F.i=+b.dataset.fi;F.view='card';F.show=false;render()});
   $$('[data-fst]').forEach(b=>b.onclick=async e=>{e.stopPropagation();const c=F.items[+b.dataset.fst],on=!isStar(c);await setStar(c,on);b.classList.toggle('on',on);b.closest('.frow').classList.toggle('st',on);const s=$('#fvonly small');if(s)s.textContent=F.all.filter(isStar).length});
   $$('[data-sec]').forEach(b=>b.onclick=e=>{if(e.target.closest('[data-sgo]')){F.i=+e.target.closest('[data-sgo]').dataset.sgo;F.view='card';F.show=false;return render()}
-    const id=b.dataset.sec;F.col.has(id)?F.col.delete(id):F.col.add(id);ls.set('shiratama-fcol:'+F.name,[...F.col]);const y=$('.flist').scrollTop;renderFlipList();$('.flist').scrollTop=y});
+    const id=b.dataset.sec;F.col.has(id)?F.col.delete(id):F.col.add(id);ls.set('kotsu-fcol:'+F.name,[...F.col]);const y=$('.flist').scrollTop;renderFlipList();$('.flist').scrollTop=y});
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);const c=F.items[+e.target.dataset.th];
     const m=String(c.front).match(/<img[^>]*>/i);if(m){e.target.innerHTML=m[0];ANKI.hydrate(e.target)}}),{rootMargin:'300px'});
   $$('[data-th]').forEach(x=>io.observe(x));
@@ -633,7 +633,7 @@ function lockScreen(err){
   ${err?`<p class="small" style="color:var(--ng)">${esc(err)}</p>`:''}
   <button class="btn bee" id="open" style="width:100%;margin-top:14px">${L('Mở','Open')}</button></div>`,{tabs:false});
   const go=async()=>{const c=$('#code').value;if(!c)return;$('#open').disabled=true;$('#open').textContent=L('Đang mở…','Opening…');
-    try{DATA=await loadContent(c);ls.set('shiratama-code',c);indexData();await openBundle(c);render();SYNC.start(c)}catch(e){lockScreen(L('Mã không đúng, hoặc chưa tải được đề.','Wrong code, or the tests could not be loaded.'))}};
+    try{DATA=await loadContent(c);ls.set('kotsu-code',c);indexData();await openBundle(c);render();SYNC.start(c)}catch(e){lockScreen(L('Mã không đúng, hoặc chưa tải được đề.','Wrong code, or the tests could not be loaded.'))}};
   $('#open').onclick=go;$('#code').onkeydown=e=>{if(e.key==='Enter')go()};
 }
 
@@ -812,8 +812,8 @@ function isDue(c,now,de){if(c.card.state===0)return false;const t=new Date(c.car
 /* ---- cài đặt (preset) giống Anki ---- */
 const PDEF={name:'Default',newDay:9999,revDay:9999,learn:[1,10],relearn:[10],gradIvl:1,minLapse:1,leechN:8,leechAct:'tag',
   newOrder:'added',revOrder:'due',mix:'before',buryNew:false,buryRev:false,showTimer:false,capSec:60,autoQ:6,autoA:4,autoAct:'again',ret:0.9,maxIvl:36500,w:''};
-function presets(){let p=ls.get('shiratama-presets',null);if(!p||!p['1']){p=Object.assign({'1':Object.assign({},PDEF)},p||{});ls.set('shiratama-presets',p)}return p}
-function savePresets(p){ls.set('shiratama-presets',p)}
+function presets(){let p=ls.get('kotsu-presets',null);if(!p||!p['1']){p=Object.assign({'1':Object.assign({},PDEF)},p||{});ls.set('kotsu-presets',p)}return p}
+function savePresets(p){ls.set('kotsu-presets',p)}
 function presetOf(d){const p=presets();return Object.assign({},PDEF,p[(d&&d.cfgId)||'1']||p['1'])}
 function daily(){const k=dayKey();if(!S.daily||S.daily.day!==k)S.daily={day:k,n:0,ms:0,again:0,nw:{},rv:{}};return S.daily}
 function deckTree(st){
@@ -855,12 +855,12 @@ function backlog(st){const now=Date.now(),de=dayEnd(),ds=de-864e5,fl=flipIds(st.
   return {due,over:due.filter(c=>new Date(c.card.due).getTime()<ds).length,now,de,fl}}
 // thẻ đã giãn mà chưa ôn, vẫn còn nằm ở các ngày sau
 // dấu giãn nằm trong c.card.pp nên đồng bộ sang máy khác; ôn xong thì FSRS tạo card mới, dấu tự mất
-function postponed(st,de){const snap=ls.get('shiratama-giano',null)||{};const ids=snap.ids||{};
+function postponed(st,de){const snap=ls.get('kotsu-giano',null)||{};const ids=snap.ids||{};
   return st.cards.filter(c=>!c.susp&&c.card.state===2&&new Date(c.card.due).getTime()>de&&((c.card.pp&&!(c.appAt>c.card.pp))||(ids[c.id]&&!(c.appAt>snap.at))))}
 // máy đã giãn bằng bản cũ: ghi dấu giãn vào thẻ để máy khác cũng thấy
-async function gianoMigrate(st){const snap=ls.get('shiratama-giano',null);if(!snap||!snap.ids||ls.get('shiratama-giano-mig',0)===snap.at)return;
+async function gianoMigrate(st){const snap=ls.get('kotsu-giano',null);if(!snap||!snap.ids||ls.get('kotsu-giano-mig',0)===snap.at)return;
   const rows=st.cards.filter(c=>snap.ids[c.id]&&!(c.appAt>snap.at)&&!c.card.pp).map(c=>{c.card=Object.assign({},c.card,{pp:snap.at});return c});
-  try{if(rows.length)await ANKI.putMany('cards',rows);ls.set('shiratama-giano-mig',snap.at)}catch(e){}}
+  try{if(rows.length)await ANKI.putMany('cards',rows);ls.set('kotsu-giano-mig',snap.at)}catch(e){}}
 // trả hết nợ một lần: mọi thẻ ôn đến hạn (bỏ qua giới hạn mỗi ngày) + thẻ đã giãn, thẻ sắp quên nhất trước
 function debtCards(st){const B=backlog(st);const ds=B.de-864e5;const seen=new Set();
   return B.due.filter(c=>new Date(c.card.due).getTime()<ds).concat(postponed(st,B.de)).filter(c=>!seen.has(c.id)&&seen.add(c.id))}
@@ -869,7 +869,7 @@ function startDebt(n){ankiState(true).then(st=>{const now=Date.now();const all=d
   const list=n?all.slice(0,n):all;
   AK={list,i:0,show:false,a:0,g:0,hist:[],title:L('Trả nợ','Catch up'),decks:st.decks,t0:now,debt:all.length-list.length};render()})}
 function gianoDialog(st,done){
-  const B=backlog(st);const tot=B.due.length;const snap=ls.get('shiratama-giano',null);
+  const B=backlog(st);const tot=B.due.length;const snap=ls.get('kotsu-giano',null);
   const byR=B.due.slice().sort((a,b)=>retr(a,B.now)-retr(b,B.now)); // sắp quên nhất trước
   const future=[];for(let k=1;k<=14;k++){const a=B.de+(k-1)*864e5,b=a+864e5;future.push(st.cards.filter(c=>!c.susp&&!B.fl.has(c.deck)&&c.card.state===2&&(t=>t>a&&t<=b)(new Date(c.card.due).getTime())).length)}
   let keep=Math.min(tot,Math.max(30,Math.round((S.gianoKeep||150)))),days=S.gianoDays||7;
@@ -905,11 +905,11 @@ function gianoDialog(st,done){
     v.querySelectorAll('[data-gd]').forEach(b=>b.onclick=()=>{days=+b.dataset.gd;S.gianoDays=days;save();draw()});
     const go=v.querySelector('#gngo');if(go)go.onclick=async()=>{go.disabled=true;const ids={};const rows=P.asg.map(([c,k])=>{const old=c.card.due;ids[c.id]=typeof old==='string'?old:new Date(old).toISOString();
         const t=B.de+(k-1)*864e5+6e4;c.card=Object.assign({},c.card,{due:typeof old==='string'?new Date(t).toISOString():new Date(t),pp:Date.now()});return c});
-      try{await ANKI.putMany('cards',rows);ls.set('shiratama-giano',{at:Date.now(),ids});dropState();v.remove();toast(L(`Đã giãn ${rows.length} thẻ`,`Postponed ${rows.length} cards`));SFX.play('ok');done&&done()}
+      try{await ANKI.putMany('cards',rows);ls.set('kotsu-giano',{at:Date.now(),ids});dropState();v.remove();toast(L(`Đã giãn ${rows.length} thẻ`,`Postponed ${rows.length} cards`));SFX.play('ok');done&&done()}
       catch(e){toast(L('Không lưu được','Could not save'));go.disabled=false}};
     const un=v.querySelector('#gnun');if(un)un.onclick=async()=>{const all=(await ankiState(true)).cards;const rows=[];
       all.forEach(c=>{const o=snap.ids[c.id];if(o&&(!c.appAt||c.appAt<=snap.at)){c.card=Object.assign({},c.card,{due:typeof c.card.due==='string'?o:new Date(o)});delete c.card.pp;rows.push(c)}});
-      try{if(rows.length)await ANKI.putMany('cards',rows);ls.set('shiratama-giano',null);dropState();v.remove();toast(L(`Đã trả ${rows.length} thẻ về lịch cũ`,`Restored ${rows.length} cards`));done&&done()}catch(e){toast(L('Không lưu được','Could not save'))}};
+      try{if(rows.length)await ANKI.putMany('cards',rows);ls.set('kotsu-giano',null);dropState();v.remove();toast(L(`Đã trả ${rows.length} thẻ về lịch cũ`,`Restored ${rows.length} cards`));done&&done()}catch(e){toast(L('Không lưu được','Could not save'))}};
   }
   draw()}
 
@@ -1580,7 +1580,7 @@ function examStats(){
   <div class="card">${Object.keys(tags).length?`<div class="row" style="flex-wrap:wrap;gap:8px">${Object.keys(tags).map(t=>`<span class="chip jp">${esc(t)}</span>`).join('')}</div>`:`<div class="tiny">${L('Chưa có.','None yet.')}</div>`}</div>
   <div class="h">${L('Dữ liệu','Data')}</div>
   <div class="card"><div class="row"><button class="btn line" id="exp">${L('Sao lưu','Back up')}</button><button class="btn line" id="imp">${L('Khôi phục','Restore')}</button></div><p class="tiny" style="margin:10px 0 0">${L('Tiến độ lưu trong máy này. Sao lưu ra file để chuyển máy.','Progress is stored on this device. Back up to a file to move devices.')}</p></div>`);
-  $('#exp').onclick=()=>{const b=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='shiratama-saoluu-'+new Date().toISOString().slice(0,10)+'.json';a.click()};
+  $('#exp').onclick=()=>{const b=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kotsu-saoluu-'+new Date().toISOString().slice(0,10)+'.json';a.click()};
   $('#imp').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{const d=JSON.parse(await i.files[0].text());if(!d.ans)throw 0;S=Object.assign(structuredClone(DEF),d);save();toast(L('Đã khôi phục','Restored'));render()}catch(e){toast(L('File không hợp lệ','Invalid file'))}};i.click()};
 }
 
@@ -1667,24 +1667,24 @@ async function openBundle(code){
    Dữ liệu nằm ở shiratama/{mã-băm}/s/{0..15, meta}. Mã băm tính từ mã mở app, nên máy nào nhập cùng mã là cùng một kho.
    Mỗi thẻ có mt (thời điểm sửa cuối); khi gộp, bản nào mới hơn thì thắng. */
 const SYNC=(()=>{
-  // database riêng của Shiratama (dự án Firebase của anh Nhân). Để null thì tắt đồng bộ.
+  // database riêng của app kotsu (dự án Firebase của anh Nhân, mã dự án cũ shiratama-c5cc1 không đổi được). Để null thì tắt đồng bộ.
   const FB={apiKey:'AIzaSyAfjtTIWLIyUp49h8tsitJjd2LWuHnqyxE',project:'shiratama-c5cc1'};
   const ROOT=FB?`projects/${FB.project}/databases/(default)/documents`:'';
   const API='https://firestore.googleapis.com/v1/';
   const NS=16;
-  try{localStorage.removeItem('shiratama-auth')}catch(e){}
-  let AUTH=ls.get('shiratama-auth2',null);if(AUTH&&FB&&AUTH.p!==FB.project)AUTH=null;
+  try{localStorage.removeItem('kotsu-auth')}catch(e){}
+  let AUTH=ls.get('kotsu-auth2',null);if(AUTH&&FB&&AUTH.p!==FB.project)AUTH=null;
   let SPACE=null,running=null,again=false,timer=null,track=false;
-  const st={state:'off',at:ls.get('shiratama-syncat',0),err:''};
-  let dirty=ls.get('shiratama-dirty',{});       // id thẻ -> mt
-  let tomb=ls.get('shiratama-tomb',{});          // id thẻ đã xóa -> lúc xóa
-  let metaDirty=ls.get('shiratama-metad',0);
+  const st={state:'off',at:ls.get('kotsu-syncat',0),err:''};
+  let dirty=ls.get('kotsu-dirty',{});       // id thẻ -> mt
+  let tomb=ls.get('kotsu-tomb',{});          // id thẻ đã xóa -> lúc xóa
+  let metaDirty=ls.get('kotsu-metad',0);
   // cài đặt và tiến độ làm đề (S) đồng bộ theo từng mục: mục nào sửa sau cùng thì thắng
   const SEXC=new Set(['tilt']);
-  let sm=ls.get('shiratama-sm',{})||{};let setDirty=ls.get('shiratama-setd',0);let sprev={};
+  let sm=ls.get('kotsu-sm',{})||{};let setDirty=ls.get('kotsu-setd',0);let sprev={};
   const snapS=()=>{sprev={};Object.keys(S).forEach(k=>{sprev[k]=JSON.stringify(S[k])})};
-  const DXget=()=>new Set(ls.get('shiratama-deckdel',[])||[]);
-  const saveDirty=()=>{ls.set('shiratama-dirty',dirty);ls.set('shiratama-tomb',tomb);ls.set('shiratama-metad',metaDirty);ls.set('shiratama-sm',sm);ls.set('shiratama-setd',setDirty)};
+  const DXget=()=>new Set(ls.get('kotsu-deckdel',[])||[]);
+  const saveDirty=()=>{ls.set('kotsu-dirty',dirty);ls.set('kotsu-tomb',tomb);ls.set('kotsu-metad',metaDirty);ls.set('kotsu-sm',sm);ls.set('kotsu-setd',setDirty)};
   function markS(){if(!track)return;const t=Date.now();let ch=0;new Set(Object.keys(S).concat(Object.keys(sprev))).forEach(k=>{if(SEXC.has(k))return;const j=JSON.stringify(S[k]);if(j!==sprev[k]){sm[k]=t;sprev[k]=j;ch=1}});if(ch){setDirty=t;saveDirty();soon()}}
 
   async function idToken(){
@@ -1692,11 +1692,11 @@ const SYNC=(()=>{
     let r,j;
     if(AUTH&&AUTH.refreshToken){
       r=await fetch('https://securetoken.googleapis.com/v1/token?key='+FB.apiKey,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(AUTH.refreshToken)});
-      if(r.ok){j=await r.json();AUTH={idToken:j.id_token,refreshToken:j.refresh_token,exp:Date.now()+(+j.expires_in)*1000};AUTH.p=FB.project;ls.set('shiratama-auth2',AUTH);return AUTH.idToken}
+      if(r.ok){j=await r.json();AUTH={idToken:j.id_token,refreshToken:j.refresh_token,exp:Date.now()+(+j.expires_in)*1000};AUTH.p=FB.project;ls.set('kotsu-auth2',AUTH);return AUTH.idToken}
     }
     r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+FB.apiKey,{method:'POST',headers:{'Content-Type':'application/json'},body:'{"returnSecureToken":true}'});
     if(!r.ok)throw new Error('auth '+r.status);
-    j=await r.json();AUTH={idToken:j.idToken,refreshToken:j.refreshToken,exp:Date.now()+(+j.expiresIn)*1000};AUTH.p=FB.project;ls.set('shiratama-auth2',AUTH);return AUTH.idToken;
+    j=await r.json();AUTH={idToken:j.idToken,refreshToken:j.refreshToken,exp:Date.now()+(+j.expiresIn)*1000};AUTH.p=FB.project;ls.set('kotsu-auth2',AUTH);return AUTH.idToken;
   }
   async function spaceOf(code){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('shiratama-sync|'+code.trim()));return [...new Uint8Array(b)].slice(0,20).map(x=>x.toString(16).padStart(2,'0')).join('')}
   const docs=()=>[...Array(NS).keys()].map(String).concat('meta','set');
@@ -1716,7 +1716,7 @@ const SYNC=(()=>{
     if(!r.ok){const e=new Error('push '+r.status);e.status=r.status;throw e}
   }
   const shardOf=id=>{let h=0;for(let i=0;i<id.length;i++)h=(h*31+id.charCodeAt(i))|0;return String(Math.abs(h)%NS)};
-  const cut=()=>(+ls.get('shiratama-colv',0)||0)*1000;  // lịch sử trước mốc này đã có sẵn trong bộ thẻ
+  const cut=()=>(+ls.get('kotsu-colv',0)||0)*1000;  // lịch sử trước mốc này đã có sẵn trong bộ thẻ
   const HEAVY=['front','back','fl','guid','nid','created','ord','tmpl','css'];
   async function recOf(c){
     const rec={mt:c.mt||c.appAt||Date.now(),card:c.card,susp:c.susp||0,tags:c.tags||'',deck:c.deck,buried:c.buried||null,appAt:c.appAt||0};
@@ -1746,18 +1746,18 @@ const SYNC=(()=>{
     // deck và bộ cài đặt
     const M=R.meta&&R.meta.data;
     // deck đã xóa ở bất kỳ máy nào thì xóa luôn ở máy này, kể cả khi bộ thẻ gốc hay thẻ ngữ pháp vừa nạp lại
-    if(M&&M.dx&&M.dx.length){const dd=ls.get('shiratama-deckdel',[])||[];let add=0;M.dx.forEach(id=>{if(!dd.includes(id)){dd.push(id);add=1}});if(add)ls.set('shiratama-deckdel',dd)}
+    if(M&&M.dx&&M.dx.length){const dd=ls.get('kotsu-deckdel',[])||[];let add=0;M.dx.forEach(id=>{if(!dd.includes(id)){dd.push(id);add=1}});if(add)ls.set('kotsu-deckdel',dd)}
     changed+=await purgeDX();
-    if(M&&M.mt&&M.mt>(ls.get('shiratama-metamt',0)||0)&&!(metaDirty&&metaDirty>=M.mt)){
+    if(M&&M.mt&&M.mt>(ls.get('kotsu-metamt',0)||0)&&!(metaDirty&&metaDirty>=M.mt)){
       const ld=await raw.all('decks');const lm=new Map(ld.map(d=>[d.id,d]));
       const up=(M.decks||[]).map(d=>Object.assign({},lm.get(d.id)||{},d));if(up.length)await raw.putMany('decks',up);
       for(const id of (M.dx||[]))if(lm.has(id))await raw.del('decks',id);
-      if(M.presets)ls.set('shiratama-presets',M.presets);
-      ls.set('shiratama-metamt',M.mt);changed++}
+      if(M.presets)ls.set('kotsu-presets',M.presets);
+      ls.set('kotsu-metamt',M.mt);changed++}
     // cài đặt
     const ST=R.set&&R.set.data;
     if(ST&&ST.m){let ch=0;for(const k in ST.m){if(SEXC.has(k))continue;if(ST.m[k]>(sm[k]===1?0.5:(sm[k]||0))){if(k in (ST.v||{}))S[k]=ST.v[k];else delete S[k];sm[k]=ST.m[k];sprev[k]=JSON.stringify(S[k]);ch=1}}
-      if(ch){ls.set(KEY,S);ls.set('shiratama-sm',sm);try{applyLook();stkRebuild();decoFill()}catch(e){}changed++}}
+      if(ch){ls.set(KEY,S);ls.set('kotsu-sm',sm);try{applyLook();stkRebuild();decoFill()}catch(e){}changed++}}
     return changed;
   }
   async function purgeDX(){const DX=DXget();if(!DX.size)return 0;let n=0;
@@ -1767,11 +1767,11 @@ const SYNC=(()=>{
   // ảnh anh tự thêm: mỗi ảnh một doc riêng s/m_<tên>, chỉ tải về khi thẻ cần
   const mdoc=n=>'m_'+String(n).replace(/[^\w.-]/g,'_');
   const blobB64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(b)});
-  function putMedia(n){const q=ls.get('shiratama-mpend',[])||[];if(!q.includes(n)){q.push(n);ls.set('shiratama-mpend',q)}if(FB&&SPACE)soon()}
-  async function flushMedia(){let q=ls.get('shiratama-mpend',[])||[];
+  function putMedia(n){const q=ls.get('kotsu-mpend',[])||[];if(!q.includes(n)){q.push(n);ls.set('kotsu-mpend',q)}if(FB&&SPACE)soon()}
+  async function flushMedia(){let q=ls.get('kotsu-mpend',[])||[];
     for(const n of q.slice()){const m=await raw.getMedia(n);
       if(m&&m.blob){try{await push(mdoc(n),{t:m.blob.type,b:await blobB64(m.blob)},null)}catch(e){if(e.status!==409&&e.status!==400)throw e}}
-      q=q.filter(x=>x!==n);ls.set('shiratama-mpend',q)}}
+      q=q.filter(x=>x!==n);ls.set('kotsu-mpend',q)}}
   async function getMedia(n){if(!FB||!SPACE)return null;
     const r=await fetch(API+ROOT+'/'+path(mdoc(n)),{headers:{Authorization:'Bearer '+await idToken()}});if(!r.ok)return null;
     const j=await r.json();const d=JSON.parse(j.fields.data.stringValue);const blob=new Blob([b64(d.b)],{type:d.t||'image/webp'});
@@ -1781,7 +1781,7 @@ const SYNC=(()=>{
     await flushMedia();
     const R=await pull();
     const changed=await applyRemote(R);
-    if(ls.get('shiratama-metainit',0)){ls.set('shiratama-metainit',0);metaDirty=Date.now();setDirty=Date.now();saveDirty()}
+    if(ls.get('kotsu-metainit',0)){ls.set('kotsu-metainit',0);metaDirty=Date.now();setDirty=Date.now();saveDirty()}
     // gửi phần đã đổi trên máy này
     const ids=Object.keys(dirty).concat(Object.keys(tomb));
     if(ids.length){
@@ -1793,8 +1793,8 @@ const SYNC=(()=>{
         await push(k,data,R[k].ut)}
     }
     if(metaDirty){const DX0=DXget();const decks=(await raw.all('decks')).filter(d=>!DX0.has(d.id)).map(d=>{const o={id:d.id,name:d.name,cfgId:d.cfgId||'1',at:d.at||0};if(d.mode)o.mode=d.mode;if(d.ord!=null)o.ord=d.ord;if(d.color!=null)o.color=d.color;return o});
-      const M=R.meta.data||{};const dx=(M.dx||[]).slice();(ls.get('shiratama-deckdel',[])||[]).forEach(id=>{if(!dx.includes(id))dx.push(id)});
-      const mt=Math.max(metaDirty,Date.now());await push('meta',{mt,decks,dx,presets:ls.get('shiratama-presets',null)},R.meta.ut);ls.set('shiratama-metamt',mt)}
+      const M=R.meta.data||{};const dx=(M.dx||[]).slice();(ls.get('kotsu-deckdel',[])||[]).forEach(id=>{if(!dx.includes(id))dx.push(id)});
+      const mt=Math.max(metaDirty,Date.now());await push('meta',{mt,decks,dx,presets:ls.get('kotsu-presets',null)},R.meta.ut);ls.set('kotsu-metamt',mt)}
     // xóa đánh dấu những gì đã gửi xong (thẻ sửa trong lúc đang đồng bộ thì giữ lại cho lần sau)
     ids.forEach(id=>{if(dirty[id]&&dirty[id]<=t0)delete dirty[id];if(tomb[id]&&tomb[id]<=t0)delete tomb[id]});
     if(setDirty){const T=R.set.data||{};const v=Object.assign({},T.v||{}),m=Object.assign({},T.m||{});let ch=0;
@@ -1820,11 +1820,11 @@ const SYNC=(()=>{
     if(!SPACE)return;if(running){again=true;return running}
     st.state='busy';paint();
     running=(async()=>{try{let ch=await once();if(again){again=false;ch+=await once()}
-        st.state='ok';st.err='';st.at=Date.now();ls.set('shiratama-syncat',st.at);
+        st.state='ok';st.err='';st.at=Date.now();ls.set('kotsu-syncat',st.at);
         if(ch){dropState();if(!AK&&!SS&&!document.querySelector('.veil')&&['home','stats','sys'].includes(TAB))render()}}
       catch(e){console.warn('sync',e);
         if(!navigator.onLine||e instanceof TypeError){st.state='offline';st.err=''}
-        else if(e.status===403){st.state='rules';st.err=L('Máy chủ chưa cho phép lưu dữ liệu Shiratama. Cần thêm quy tắc Firestore (xem hướng dẫn).','The server does not allow Shiratama data yet.')}
+        else if(e.status===403){st.state='rules';st.err=L('Máy chủ chưa cho phép lưu dữ liệu kotsu. Cần thêm quy tắc Firestore (xem hướng dẫn).','The server does not allow kotsu data yet.')}
         else if(e.status===400||e.status===409||e.status===412){st.state='ok';again=true}   // máy khác vừa ghi: thử lại
         else{st.state='err';st.err=String(e.message||e)}}
       finally{running=null;paint();if(again){again=false;setTimeout(run,800)}}})();
@@ -1837,7 +1837,7 @@ const SYNC=(()=>{
     ANKI.put=async(store,v)=>{if(track&&store==='cards'){mark(v);saveDirty();soon()}if(track&&store==='decks'){metaDirty=Date.now();saveDirty();soon()}return raw.put(store,v)};
     ANKI.putMany=async(store,arr)=>{if(track&&store==='cards'){arr.forEach(mark);saveDirty();soon()}if(track&&store==='decks'){metaDirty=Date.now();saveDirty();soon()}return raw.putMany(store,arr)};
     ANKI.del=async(store,id)=>{if(track&&store==='cards'){tomb[id]=Date.now();delete dirty[id];saveDirty();soon()}return raw.del(store,id)};
-    ANKI.delDeck=async(id)=>{if(track){const cs=(await raw.all('cards')).filter(c=>c.deck===id);const t=Date.now();cs.forEach(c=>{tomb[c.id]=t;delete dirty[c.id]});const dd=ls.get('shiratama-deckdel',[])||[];dd.push(id);ls.set('shiratama-deckdel',dd);metaDirty=t;saveDirty();soon()}return raw.delDeck(id)};
+    ANKI.delDeck=async(id)=>{if(track){const cs=(await raw.all('cards')).filter(c=>c.deck===id);const t=Date.now();cs.forEach(c=>{tomb[c.id]=t;delete dirty[c.id]});const dd=ls.get('kotsu-deckdel',[])||[];dd.push(id);ls.set('kotsu-deckdel',dd);metaDirty=t;saveDirty();soon()}return raw.delDeck(id)};
     const sp=savePresets;savePresets=p=>{sp(p);if(track){metaDirty=Date.now();saveDirty();soon()}};
   }
   async function start(code){
@@ -1845,9 +1845,9 @@ const SYNC=(()=>{
     if(!window.ANKI||SPACE)return;
     SPACE=await spaceOf(code);wrap();
     // lần đầu trên máy này: gửi những thẻ đã học hoặc sửa trong app trước khi có đồng bộ
-    if(!ls.get('shiratama-syncinit',0)){const cs=await raw.all('cards');cs.forEach(c=>{if(c.appAt||c.edited||c.id[0]==='n')dirty[c.id]=c.appAt||Date.now()});ls.set('shiratama-metainit',1);saveDirty();ls.set('shiratama-syncinit',1)}
+    if(!ls.get('kotsu-syncinit',0)){const cs=await raw.all('cards');cs.forEach(c=>{if(c.appAt||c.edited||c.id[0]==='n')dirty[c.id]=c.appAt||Date.now()});ls.set('kotsu-metainit',1);saveDirty();ls.set('kotsu-syncinit',1)}
     // bản 79: lần đầu đồng bộ cài đặt trên máy này. Mục nào máy chủ chưa có thì gửi lên, mục máy chủ đã có thì lấy về
-    if(!ls.get('shiratama-setinit',0)){Object.keys(S).forEach(k=>{if(!SEXC.has(k)&&!sm[k])sm[k]=1});setDirty=Date.now();saveDirty();ls.set('shiratama-setinit',1)}
+    if(!ls.get('kotsu-setinit',0)){Object.keys(S).forEach(k=>{if(!SEXC.has(k)&&!sm[k])sm[k]=1});setDirty=Date.now();saveDirty();ls.set('kotsu-setinit',1)}
     snapS();onSave=markS;
     await purgeDX();
     track=true;run();
@@ -1990,7 +1990,7 @@ const PAD=(()=>{
 
 /* ---------- boot ---------- */
 (async()=>{
-  const c=ls.get('shiratama-code',null);
+  const c=ls.get('kotsu-code',null);
   if(c){try{DATA=await loadContent(c);indexData()}catch(e){DATA=null}}
   if(DATA)await openBundle(c);
   render();if(DATA)SYNC.start(c);FLYBY.start();
