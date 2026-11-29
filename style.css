@@ -1170,3 +1170,50 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;bor
 /* màn không có thanh tab (xong bài, đang tải): canh giữa màn, không chừa chỗ cột trái */
 @media (min-width:900px){.wrap.notabs{padding-left:40px;padding-right:40px;margin:0 auto;max-width:760px}}
 .card.done{max-width:560px;margin-left:auto!important;margin-right:auto!important}
+/* ===== v84: chuẩn giao diện dán sticker — mọi màu suy ra từ 2 màu chủ đạo (--acc1 chính, --acc2 phụ) chọn ở Hệ thống ===== */
+:root{--acc1:#ff6f91;--acc2:#ff9f45;--on-acc:#fff;
+  --bee:var(--acc1);--bee-deep:color-mix(in srgb,var(--acc1) 80%,#000);--bee-ink:var(--on-acc);--bee-soft:color-mix(in srgb,var(--acc1) 15%,#fff);
+  --orange:var(--acc2);--orange-soft:color-mix(in srgb,var(--acc2) 14%,#fff);
+  --sky1:color-mix(in srgb,var(--acc1) 18%,#fff6f2);--sky2:color-mix(in srgb,var(--acc1) 6%,#fffaf6);--day1:var(--sky1);--day2:var(--sky2);
+  --dot:color-mix(in srgb,var(--acc1) 22%,transparent);
+  --line:color-mix(in srgb,var(--ink) 12%,transparent);--line2:color-mix(in srgb,var(--ink) 22%,transparent);
+  --shadow:0 2px 0 color-mix(in srgb,var(--ink) 5%,transparent),0 12px 28px -14px color-mix(in srgb,var(--acc1) 45%,rgba(60,30,40,.5));
+  --stk-shadow:color-mix(in srgb,var(--acc1) 28%,rgba(60,30,40,.35));
+  --ring:0 0 0 3px color-mix(in srgb,var(--acc1) 45%,transparent);
+  --tape:repeating-linear-gradient(45deg,color-mix(in srgb,var(--acc1) 55%,transparent) 0 7px,color-mix(in srgb,var(--acc2) 55%,transparent) 7px 14px);
+}
+:root[data-mode="night"]{
+  --bee:color-mix(in srgb,var(--acc1) 82%,#fff);--bee-deep:color-mix(in srgb,var(--acc1) 65%,#000);--bee-ink:#22181c;--bee-soft:color-mix(in srgb,var(--acc1) 16%,transparent);
+  --orange:color-mix(in srgb,var(--acc2) 85%,#fff);--orange-soft:color-mix(in srgb,var(--acc2) 14%,transparent);
+  --sky1:color-mix(in srgb,var(--acc1) 6%,#262224);--sky2:color-mix(in srgb,var(--acc1) 4%,#2d2729);
+  --dot:color-mix(in srgb,var(--acc1) 10%,transparent);
+  --card:color-mix(in srgb,var(--acc1) 6%,rgba(54,46,50,.96));--card-solid:color-mix(in srgb,var(--acc1) 6%,#362e32);
+  --stk-shadow:rgba(0,0,0,.5);
+  --ring:0 0 0 3px color-mix(in srgb,var(--acc1) 55%,transparent);
+}
+.hero::before,.card.done::before{background:var(--tape)}
+.btn.bee,:root[data-mode="night"] .btn.bee{background:var(--bee);color:var(--bee-ink);box-shadow:0 3px 0 var(--bee-deep)}
+@media (hover:hover) and (pointer:fine){.btn.bee:not(:disabled):hover,:root[data-mode="night"] .btn.bee:not(:disabled):hover{background:color-mix(in srgb,var(--bee) 88%,#fff)}}
+.sky .deco .dk{filter:drop-shadow(0 5px 7px var(--stk-shadow))}
+.dog.stk img{filter:drop-shadow(0 4px 5px var(--stk-shadow))}
+:root[data-mode="night"] .sky .deco .dk{filter:drop-shadow(0 5px 8px rgba(0,0,0,.5)) brightness(.92)}
+/* Hệ thống: bảng màu và bộ sticker */
+.thm{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.thsw{display:flex;align-items:center;gap:8px;border:0;background:var(--line);border-radius:var(--r);padding:8px 10px;min-height:var(--ctl);font:800 13px/1.2 var(--ui);color:var(--ink2);cursor:pointer}
+.thsw i{flex:0 0 22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--a) 55%,var(--b) 55%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.6)}
+.thsw.on{background:var(--bee-soft);color:var(--ink);box-shadow:inset 0 0 0 2px var(--bee)}
+.thcus{display:flex;gap:16px;margin-top:10px;flex-wrap:wrap}
+.thcus label{display:flex;align-items:center;gap:8px;font:700 13px var(--ui);color:var(--ink2)}
+.thcus input[type=color]{width:40px;height:32px;border:0;padding:0;background:none;cursor:pointer}
+.stkrole{margin-top:12px}
+.stkrt{font:800 12.5px var(--ui);color:var(--ink2);margin-bottom:6px}
+.stkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+.stkt{position:relative;aspect-ratio:1;border:0;border-radius:var(--r);background:var(--line);padding:6px;cursor:pointer}
+.stkt img{width:100%;height:100%;object-fit:contain}
+.stkt.off img{opacity:.25;filter:grayscale(1)}
+.stkt.off::after{content:"";position:absolute;left:18%;right:18%;top:50%;height:2px;background:var(--ink3);transform:rotate(-35deg)}
+.stkt:not(.off){box-shadow:inset 0 0 0 2px var(--bee-soft)}
+.stkx{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--card-solid);font:900 14px/22px var(--ui);text-align:center}
+.stkadd{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.stkadd select{flex:1 1 150px;min-width:0}
+.stkadd label{cursor:pointer}

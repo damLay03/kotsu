@@ -46,7 +46,14 @@ function dueIds(){const now=Date.now();return Object.keys(S.cards).filter(id=>QI
 /* ---------- ngày / đêm, cỡ chữ ---------- */
 function isNight(){if(S.mode==='day')return false;if(S.mode==='night')return true;const h=new Date().getHours();return h>=18||h<6}
 function applyLook(){const r=document.documentElement;r.lang=S.lang==='en'?'en':'vi';r.setAttribute('data-mode',isNight()?'night':'day');r.style.setProperty('--jp-size',SIZES[S.size]+'px');
-  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=isNight()?'#151b3f':'#cfe6f8'}
+  const T=themeOf();r.style.setProperty('--acc1',T.a);r.style.setProperty('--acc2',T.b);r.style.setProperty('--on-acc',lum(T.a)>.6?'#2b1d22':'#ffffff');
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=isNight()?'#2a2226':mixHex(T.a,'#ffffff',.2)}
+// bản 84: màu chủ đạo chọn ở Hệ thống. a = màu chính (nút, chữ nhấn), b = màu phụ (băng dính, điểm nhấn).
+const THEMES=[['hong',['Hồng cam','Pink'],'#ff6f91','#ff9f45'],['bien',['Biển','Sea'],'#3a86ff','#2ec4b6'],['la',['Lá','Leaf'],'#2f9e6b','#f4b400'],['tim',['Tím','Violet'],'#8b6cf0','#ff7ab6'],['cam',['Cam','Orange'],'#f97316','#facc15'],['do',['Đỏ','Red'],'#e5484d','#ff9f45'],['nau',['Nâu','Cocoa'],'#a0674b','#e9a86b']];
+function themeOf(){const t=S.theme||{};return {a:/^#[0-9a-f]{6}$/i.test(t.a||'')?t.a:'#ff6f91',b:/^#[0-9a-f]{6}$/i.test(t.b||'')?t.b:'#ff9f45'}}
+function hexRgb(h){h=h.replace('#','');return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16))}
+function lum(h){const c=hexRgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]}
+function mixHex(a,b,t){const x=hexRgb(a),y=hexRgb(b);return '#'+x.map((v,i)=>Math.round(v*t+y[i]*(1-t)).toString(16).padStart(2,'0')).join('')}
 applyLook();setInterval(applyLook,60000);
 
 /* ---------- content (encrypted) ---------- */
@@ -117,14 +124,23 @@ const I={
 
 /* ---------- Shiratama (chó ong của Na) ---------- */
 // v77: linh vật là mèo Mụt Ruồi, sticker cắt từ tranh màu nước Na vẽ (img/st/*.webp)
-const STK={home:['co_chua','gai','dung','con_nho','bung_dua','con_cua','mat','tam','lon_be'],yay:['hun','lena','le_luoi','gia_dinh','tam','lon_be'],sad:['nam_ngua','cong','rinh','rut_ruot','hoan_doi'],fish:['ca_hong','ca_lau_kieng','ca_ro_phi','ca_trau','ca_xanh','tom'],logo:['mat'],people:['hun','lena','gia_dinh','hoan_doi','rut_ruot']};
-const STKALL=[...new Set([...STK.home,...STK.yay,...STK.sad])];
+const STK0={home:['co_chua','gai','dung','con_nho','bung_dua','con_cua','mat','tam','lon_be'],yay:['hun','lena','le_luoi','gia_dinh','tam','lon_be'],sad:['nam_ngua','cong','rinh','rut_ruot','hoan_doi'],fish:['ca_hong','ca_lau_kieng','ca_ro_phi','ca_trau','ca_xanh','tom'],logo:['mat'],people:['hun','lena','gia_dinh','hoan_doi','rut_ruot']};
+// bản 84: bộ sticker theo vai (thường / Nhớ / Quên / cá / logo). Bố cục cố định, chỉ ảnh trong từng vai thay đổi.
+// S.stkOff: sticker đã tắt (đồng bộ). Sticker tự thêm lưu ở máy này (ls shiratama-stku), id bắt đầu bằng 'u'.
+const STK_ROLES=['home','yay','sad','fish','logo'];
+const STKU=Object.assign({},ls.get('shiratama-stku',{})||{});
+let STK={},STKALL=[];
+function stkRebuild(){const off=new Set(S.stkOff||[]);STK={};
+  STK_ROLES.forEach(r=>{STK[r]=STK0[r].filter(n=>!off.has(n))});
+  Object.entries(STKU).forEach(([id,u])=>{if(off.has(id))return;(u.roles||['home']).forEach(r=>{if(STK[r])STK[r].push(id)})});
+  if(!STK.home.length)STK.home=STK0.home.slice();['yay','sad'].forEach(r=>{if(!STK[r].length)STK[r]=STK.home.slice()});if(!STK.logo.length)STK.logo=STK.home.slice(0,1);
+  STKALL=[...new Set([...STK.home,...STK.yay,...STK.sad])];for(const k in STKC)delete STKC[k]}
 const pickOne=a=>a[Math.floor(Math.random()*a.length)];
-const stkSrc=n=>'img/st/'+n+'.webp';
-const STKC={};
+const stkSrc=n=>STKU[n]?STKU[n].src:'img/st/'+n+'.webp';
+const STKC={};stkRebuild();
 function dog(cls,id,name){cls=cls||'';const c0=cls.split(' ')[0];
   const mood=/\byay\b/.test(cls)||name==='done'?'yay':/\bsad\b/.test(cls)?'sad':'';
-  let n;if(mood)n=(name!=='done'&&STKC['m_'+mood])||pickOne(STK[mood]);else if(c0==='fb')n=pickOne(STK.fish);else if(c0==='mini')n='mat';else{const k=c0||name||'x';n=STKC[k]||(STKC[k]=pickOne(STK.home))}
+  let n;if(mood)n=(name!=='done'&&STKC['m_'+mood])||pickOne(STK[mood]);else if(c0==='fb')n=pickOne(STK.fish.length?STK.fish:STK.home);else if(c0==='mini')n=STK.logo[0];else{const k=c0||name||'x';n=STKC[k]||(STKC[k]=pickOne(STK.home))}
   if(mood&&name!=='done'&&id)setTimeout(()=>{const el=document.getElementById(id);if(el&&el.dataset.n===n)sprAct(el,'calm')},2200);
   return `<div class="dog stk ${cls} st-${n}" ${id?`id="${id}"`:''} data-n="${n}" aria-hidden="true"><img src="${stkSrc(n)}" alt="" draggable="false"></div>`}
 // đổi sticker theo tâm trạng: yay (Nhớ), sad (Quên), talk (bấm vào mèo), calm (về dáng thường)
@@ -187,7 +203,7 @@ const DECO_SIDE=[[-9,13,-12],[79,17,10],[-10,37,8],[81,41,-9],[-9,61,-5],[80,65,
 function decoFill(){const d=document.querySelector('.sky .deco');if(!d)return;const dm=S.deco||'many';if(dm==='off'){d.innerHTML='';return}
   // bản 81: không đặt sẵn chỗ; DECOFREE tìm chỗ trống thật trên màn (không đè nội dung, không lọt ra mép) rồi mới hiện sticker
   const N=dm==='few'?6:16;const cats=[...STKALL].sort(()=>Math.random()-.5),fish=[...STK.fish].sort(()=>Math.random()-.5);let ci=0,fi=0;
-  d.innerHTML=[...Array(N).keys()].map(k=>{const isF=k%4===3;const n=isF?fish[fi++%fish.length]:cats[ci++%cats.length];const r=((k*37)%25)-12;
+  d.innerHTML=[...Array(N).keys()].map(k=>{const isF=k%4===3&&fish.length>0;const n=isF?fish[fi++%fish.length]:cats[ci++%cats.length];const r=((k*37)%25)-12;
     return `<img class="dk hid${isF?' fish':''}" src="${stkSrc(n)}" alt="" draggable="false" style="--r:${r}deg;--d:${(k*0.37%2.4).toFixed(2)}s">`}).join('');try{DECOFREE.refresh()}catch(e){}}
 function ensureSky(){if(!document.querySelector('.sky')){document.body.insertAdjacentHTML('afterbegin',SKY);decoFill();SKYFX.start();DECOFREE.start()}}
 // bản 81: sticker nền nào bị nội dung (thẻ, chữ, nút) che một phần thì ẩn đi, để không có sticker nào bị cắt mặt hay cắt nửa
@@ -272,6 +288,16 @@ function sys(){
    <div class="card"><div class="ot">${L('Sticker nền','Background stickers')}</div>
     <div class="seg">${[['many',L('Dán dày','Lots')],['few',L('Dán ít','A few')],['off',L('Tắt','Off')]].map(([k,l])=>`<button data-dk="${k}" class="${(S.deco||'many')===k?'on':''}">${l}</button>`).join('')}</div>
     <div class="tiny" style="margin-top:6px">${L('Sticker mèo Mụt Ruồi do Na vẽ, mỗi lần mở app đổi bộ khác.','Ruồi the cat stickers drawn by Na; a new mix every time you open the app.')}</div></div>
+   <div class="card"><div class="ot">${L('Màu chủ đạo','Theme colour')}</div>
+    <div class="thm">${THEMES.map(([k,n,a,b])=>{const T=themeOf();return `<button class="thsw ${T.a===a&&T.b===b?'on':''}" data-th="${k}" style="--a:${a};--b:${b}"><i></i><span>${L(n[0],n[1])}</span></button>`}).join('')}</div>
+    <div class="thcus"><label>${L('Màu chính','Main')}<input type="color" id="tha" value="${themeOf().a}"></label><label>${L('Màu phụ','Accent')}<input type="color" id="thb" value="${themeOf().b}"></label></div>
+    <div class="tiny" style="margin-top:6px">${L('Đổi màu nút, nền chấm, băng dính. Bố cục giữ nguyên. Đồng bộ giữa các máy.','Changes buttons, dotted paper and tape. Layout stays the same. Synced across devices.')}</div></div>
+   <div class="card"><div class="ot">${L('Bộ sticker','Sticker set')}</div>
+    <div class="tiny" style="margin-bottom:8px">${L('Chạm vào sticker để tắt hoặc bật lại. Mỗi vai có chỗ cố định trong app, sticker chỉ thay ảnh trong vai đó.','Tap a sticker to turn it off or on. Each role has a fixed place in the app; only the picture changes.')}</div>
+    ${[['home',L('Mèo thường (trang chính, khi học, nền)','Usual (home, studying, background)')],['yay',L('Khi bấm Nhớ, xong bài','On Remember, done')],['sad',L('Khi bấm Quên','On Forgot')],['fish',L('Cá trang trí','Decor fish')],['logo',L('Logo cạnh tên app','Logo')]].map(([r,t])=>{const off=new Set(S.stkOff||[]);const ns=[...new Set([...STK0[r],...Object.keys(STKU).filter(id=>(STKU[id].roles||[]).includes(r))])];
+      return `<div class="stkrole"><div class="stkrt">${t}</div><div class="stkgrid">${ns.map(n=>`<button class="stkt ${off.has(n)?'off':''}" data-stk="${n}" title="${n}"><img src="${stkSrc(n)}" alt="" loading="lazy">${STKU[n]?`<span class="stkx" data-stkdel="${n}" aria-label="${L('Xóa','Delete')}">×</span>`:''}</button>`).join('')}</div></div>`}).join('')}
+    <div class="stkadd"><select class="field sm" id="stkrole">${[['home',L('Mèo thường','Usual')],['yay',L('Khi Nhớ','On Remember')],['sad',L('Khi Quên','On Forgot')],['fish',L('Cá','Fish')],['logo','Logo']].map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><label class="btn line sm">${L('+ Thêm sticker','+ Add stickers')}<input type="file" id="stkfile" accept="image/*" multiple hidden></label></div>
+    <div class="tiny" style="margin-top:6px">${L('Ảnh PNG nền trong suốt đẹp nhất. Sticker tự thêm chỉ nằm trên máy này; việc tắt/bật thì đồng bộ.','Transparent PNGs look best. Added stickers stay on this device; on/off choices sync.')}</div></div>
    <div class="card"><div class="ot">${L('Nhạc nền','Background music')}</div>
     <div class="row"><div class="seg grow">${[[1,L('Bật','On')],[0,L('Tắt','Off')]].map(([k,l])=>`<button data-mu="${k}" class="${(MUSIC.on?1:0)===k?'on':''}">${l}</button>`).join('')}</div></div>
     <div class="row" style="margin-top:12px"><span class="tiny">${L('Âm lượng','Volume')}</span><input type="range" id="smv" class="grow" min="0" max="100" value="${Math.round((S.vol??0.5)*100)}" style="accent-color:var(--bee-deep)"></div>
@@ -307,6 +333,14 @@ function sys(){
     $$('[data-try]').forEach(b=>b.onclick=()=>SFX.play(b.dataset.try));
     if($('#ssync'))$('#ssync').onclick=()=>SYNC.run();
     $$('[data-dk]').forEach(b=>b.onclick=()=>{S.deco=b.dataset.dk;save();decoFill();draw()});
+    const setTheme=(a,b)=>{S.theme={a,b};save();applyLook();draw()};
+    $$('[data-th]').forEach(b=>b.onclick=()=>{const t=THEMES.find(x=>x[0]===b.dataset.th);setTheme(t[2],t[3])});
+    if($('#tha')){$('#tha').onchange=e=>setTheme(e.target.value,themeOf().b);$('#thb').onchange=e=>setTheme(themeOf().a,e.target.value)}
+    const stkApply=()=>{stkRebuild();decoFill();draw()};
+    $$('[data-stk]').forEach(b=>b.onclick=e=>{const n=b.dataset.stk;if(e.target.dataset.stkdel){if(!confirm(L('Xóa sticker này khỏi máy?','Delete this sticker from this device?')))return;delete STKU[n];ls.set('shiratama-stku',STKU);S.stkOff=(S.stkOff||[]).filter(x=>x!==n);save();stkApply();return}
+      const o=new Set(S.stkOff||[]);o.has(n)?o.delete(n):o.add(n);S.stkOff=[...o];save();stkApply()});
+    if($('#stkfile'))$('#stkfile').onchange=async e=>{const role=$('#stkrole').value;for(const f of e.target.files){try{const src=await stkShrink(f);STKU['u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)]={src,roles:[role]}}catch(err){}}
+      try{ls.set('shiratama-stku',STKU)}catch(err){alert(L('Máy hết chỗ lưu sticker. Xóa bớt sticker tự thêm rồi thử lại.','Out of storage for stickers. Delete some added stickers and try again.'))}stkApply()};
     $$('[data-tl]').forEach(b=>b.onclick=async()=>{if(b.dataset.tl==='1'){const ok=await SKYFX.askTilt();if(!ok)toast(L('iPhone chưa cho phép cảm biến chuyển động','Motion access was not allowed'))}else{S.tilt=0;save();document.documentElement.style.setProperty('--px',0);document.documentElement.style.setProperty('--py',0)}draw()});
     $('#smv').oninput=e=>{S.vol=+e.target.value/100;save();MUSIC.vol()};
     $$('[data-m]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;save();applyLook();draw()});
@@ -1050,6 +1084,7 @@ async function deckOptions(name){
   document.body.appendChild(v);v.onclick=e=>{if(e.target===v)close()};draw();
 }
 function prevTxt(s){return stripHtml(String(s||'').replace(/<\/(div|p|li|h\d|tr)>|<br\s*\/?>/gi,' · ').replace(/<\/span>(?=\s*<span)/gi,' ')).replace(/(\s*·\s*)+/g,' · ').replace(/\s+/g,' ').replace(/^\s*·\s*|\s*·\s*$/g,'').trim()}
+function stkShrink(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>{const k=Math.min(1,360/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);let d=c.toDataURL('image/webp',.85);if(!d.startsWith('data:image/webp'))d=c.toDataURL('image/png');ok(d)};im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
 function stripHtml(s){return String(s||'').replace(/<br\s*\/?>/gi,' ').replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&')}
 function isSimple(c){return c.fl&&c.fl.length>=2&&(c.edited||String(c.front).trim()===String(c.fl[0]).trim())}
 function fieldsOf(c){if(isSimple(c))return [c.fl[0],c.fl.slice(1).join('<br>')];const parts=String(c.back).split(/<hr id=["']?answer["']?\s*\/?>/i);return [c.front,parts.slice(1).join('')]}
@@ -1722,7 +1757,7 @@ const SYNC=(()=>{
     // cài đặt
     const ST=R.set&&R.set.data;
     if(ST&&ST.m){let ch=0;for(const k in ST.m){if(SEXC.has(k))continue;if(ST.m[k]>(sm[k]===1?0.5:(sm[k]||0))){if(k in (ST.v||{}))S[k]=ST.v[k];else delete S[k];sm[k]=ST.m[k];sprev[k]=JSON.stringify(S[k]);ch=1}}
-      if(ch){ls.set(KEY,S);ls.set('shiratama-sm',sm);try{applyLook()}catch(e){}changed++}}
+      if(ch){ls.set(KEY,S);ls.set('shiratama-sm',sm);try{applyLook();stkRebuild();decoFill()}catch(e){}changed++}}
     return changed;
   }
   async function purgeDX(){const DX=DXget();if(!DX.size)return 0;let n=0;
