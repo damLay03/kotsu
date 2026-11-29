@@ -1663,12 +1663,12 @@ async function openBundle(code){
     await seedGram()}
   catch(e){console.warn(e);setTimeout(()=>toast(L('Chưa nạp được bộ thẻ','Could not load the card collection')),300)}
 }
-/* shiratama — đồng bộ tiến độ giữa các máy (Firestore REST, không cần SDK)
-   Dữ liệu nằm ở shiratama/{mã-băm}/s/{0..15, meta}. Mã băm tính từ mã mở app, nên máy nào nhập cùng mã là cùng một kho.
+/* kotsu — đồng bộ tiến độ giữa các máy (Firestore REST, không cần SDK)
+   Dữ liệu nằm ở kotsu/{mã-băm} (dự án Firebase kotsu-4d784)/s/{0..15, meta}. Mã băm tính từ mã mở app, nên máy nào nhập cùng mã là cùng một kho.
    Mỗi thẻ có mt (thời điểm sửa cuối); khi gộp, bản nào mới hơn thì thắng. */
 const SYNC=(()=>{
-  // database riêng của app kotsu (dự án Firebase của anh Nhân, mã dự án cũ shiratama-c5cc1 không đổi được). Để null thì tắt đồng bộ.
-  const FB={apiKey:'AIzaSyAfjtTIWLIyUp49h8tsitJjd2LWuHnqyxE',project:'shiratama-c5cc1'};
+  // database riêng của app kotsu (dự án Firebase kotsu-4d784 của anh Nhân). Để null thì tắt đồng bộ.
+  const FB={apiKey:'AIzaSyB2KtNMwJKPfSXbqyY5KcqqkapVi-jODE4',project:'kotsu-4d784'};
   const ROOT=FB?`projects/${FB.project}/databases/(default)/documents`:'';
   const API='https://firestore.googleapis.com/v1/';
   const NS=16;
@@ -1698,9 +1698,9 @@ const SYNC=(()=>{
     if(!r.ok)throw new Error('auth '+r.status);
     j=await r.json();AUTH={idToken:j.idToken,refreshToken:j.refreshToken,exp:Date.now()+(+j.expiresIn)*1000};AUTH.p=FB.project;ls.set('kotsu-auth2',AUTH);return AUTH.idToken;
   }
-  async function spaceOf(code){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('shiratama-sync|'+code.trim()));return [...new Uint8Array(b)].slice(0,20).map(x=>x.toString(16).padStart(2,'0')).join('')}
+  async function spaceOf(code){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('kotsu-sync|'+code.trim()));return [...new Uint8Array(b)].slice(0,20).map(x=>x.toString(16).padStart(2,'0')).join('')}
   const docs=()=>[...Array(NS).keys()].map(String).concat('meta','set');
-  const path=k=>`shiratama/${SPACE}/s/${k}`;
+  const path=k=>`kotsu/${SPACE}/s/${k}`;
   async function pull(){
     const r=await fetch(API+ROOT+':batchGet',{method:'POST',headers:{Authorization:'Bearer '+await idToken(),'Content-Type':'application/json'},body:JSON.stringify({documents:docs().map(k=>ROOT+'/'+path(k))})});
     if(!r.ok){const e=new Error('pull '+r.status);e.status=r.status;throw e}
@@ -1844,6 +1844,12 @@ const SYNC=(()=>{
     if(!FB){st.state='off';return}
     if(!window.ANKI||SPACE)return;
     SPACE=await spaceOf(code);wrap();
+    // bản 86: đồng bộ chuyển sang dự án Firebase mới (kotsu). Dự án đổi thì làm như máy mới: kéo về trước, rồi gửi lên mọi thẻ đã học/sửa, deck, cài đặt và ảnh tự thêm
+    if(ls.get('kotsu-syncproj',null)!==FB.project){
+      ['kotsu-syncinit','kotsu-metainit','kotsu-setinit','kotsu-metamt','kotsu-syncat'].forEach(k=>ls.set(k,0));
+      sm={};setDirty=0;metaDirty=0;saveDirty();
+      try{const ms=(await raw.all('media')).map(m=>m.name).filter(n=>/^u[\w-]*\.webp$/.test(n));if(ms.length){const q=ls.get('kotsu-mpend',[])||[];ms.forEach(n=>{if(!q.includes(n))q.push(n)});ls.set('kotsu-mpend',q)}}catch(e){}
+      ls.set('kotsu-syncproj',FB.project)}
     // lần đầu trên máy này: gửi những thẻ đã học hoặc sửa trong app trước khi có đồng bộ
     if(!ls.get('kotsu-syncinit',0)){const cs=await raw.all('cards');cs.forEach(c=>{if(c.appAt||c.edited||c.id[0]==='n')dirty[c.id]=c.appAt||Date.now()});ls.set('kotsu-metainit',1);saveDirty();ls.set('kotsu-syncinit',1)}
     // bản 79: lần đầu đồng bộ cài đặt trên máy này. Mục nào máy chủ chưa có thì gửi lên, mục máy chủ đã có thì lấy về
