@@ -1308,7 +1308,8 @@ function renderAnki(){
   const deck=AK.decks.find(d=>d.id===it.deck);const P=presetOf(deck);
   const left=AK.list.length-AK.i;
   const cnt={n:0,l:0,r:0};AK.list.slice(AK.i).forEach(c=>{const s=c.card.state;if(s===0)cnt.n++;else if(s===2)cnt.r++;else cnt.l++});
-  const done=AK.a+AK.g,tot=done+left;
+  // thanh tiến độ tính theo cả ngày: số lượt đã chấm hôm nay (mọi lần mở) so với số còn lại, không đếm lại từ 0 mỗi lần vào học
+  const done=Math.max(daily().n,AK.a+AK.g),tot=done+left;
   full(`<div class="sbar"><button class="iconbtn" id="akq" aria-label="${L('Dừng','Stop')}">${I.x}</button>
      <div class="ttl">${AK.title?`<small>${esc(AK.title)}</small>`:''}<span class="qc"><b class="cn ${it.card.state===0?'cur':''}">${cnt.n}</b><b class="cl ${it.card.state===1||it.card.state===3?'cur':''}">${cnt.l}</b><b class="cr ${it.card.state===2?'cur':''}">${cnt.r}</b>${P.showTimer?`<span id="aktm">0:00</span>`:''}</span></div>
      ${sizeBtnHTML()}<button class="iconbtn" id="akundo" aria-label="${L('Hoàn tác','Undo')}" ${AK.hist.length?'':'disabled'}>${I.undo}</button>
