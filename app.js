@@ -246,7 +246,7 @@ const SKYFX=(()=>{
 function shell(inner,{tabs=true}={}){
   ensureSky();document.body.classList.remove('studying');
   const same=LASTPAGE===TAB+'|'+(AK?1:0);LASTPAGE=TAB+'|'+(AK?1:0);
-  $('#app').innerHTML=`<div class="wrap ${same?'':'enter'}">${inner}</div>`+(tabs?`<nav class="tabs">
+  $('#app').innerHTML=`<div class="wrap ${same?'':'enter'}${tabs?'':' notabs'}">${inner}</div>`+(tabs?`<nav class="tabs">
    ${[['home',I.cards,L('Học thẻ','Study')],['exam',I.test,L('Luyện đề','Practice')],['sys',I.gear,L('Hệ thống','System')]].map(([k,j,v])=>`<button data-tab="${k}" class="${mainTab()===k?'on':''}"><b>${j}</b>${v}</button>`).join('')}</nav>`:'');
   $$('[data-tab]').forEach(b=>b.onclick=()=>{const k=b.dataset.tab;if(k==='exam')EXD=null;TAB=k==='home'?(S.lastStudy||'home'):k==='exam'?(S.lastExam||'exam'):k;if(TIP)TIP.style.display='none';render()});
   $$('[data-sub]').forEach(b=>b.onclick=()=>{TAB=b.dataset.sub;if(STUDY_SUB.includes(TAB))S.lastStudy=TAB;else if(EXAM_SUB.includes(TAB))S.lastExam=TAB;save();BR.pick=null;if(TIP)TIP.style.display='none';render()});
