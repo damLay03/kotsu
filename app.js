@@ -501,9 +501,9 @@ const hasBack=c=>{const B=String(c.back||''),parts=B.split(/<hr id=["']?answer["
   const b=stripHtml(B).replace(/\s+/g,' ').trim(),f=stripHtml(String(c.front||'')).replace(/\s+/g,' ').trim();
   if(!b&&!/<img/i.test(B))return false;return b!==f&&b.replace(f,'').trim()!==''||(/<img/i.test(B)&&!/<img/i.test(String(c.front||'')))};
 function renderFlip(){return FV.view==='list'?renderFlipList():renderFlipCard()}
-function flipTop(extra){const F=FV,n=F.all.filter(isStar).length;
+function flipTop(extra,ttl){const F=FV,n=F.all.filter(isStar).length;
   return `<div class="sbar fvbar"><button class="iconbtn" id="fvq" aria-label="${L('Đóng','Close')}">${F.view==='list'?I.x:I.back}</button>
-   <div class="ttl">${F.view==='list'?'':`<small>${esc(F.title)}</small><span class="qc">${extra}</span>`}</div>
+   <div class="ttl">${F.view==='list'?'':`<small>${esc(ttl||F.title)}</small><span class="qc">${extra}</span>`}</div>
    <button class="iconbtn starf ${F.only?'on':''}" id="fvonly" aria-label="${L('Chỉ thẻ ★','Starred only')}" title="${L('Chỉ lướt thẻ ★','Starred only')}">★<small>${n}</small></button>
    ${F.view==='list'?'':sizeBtnHTML()}<button class="iconbtn ${F.shuf?'on':''}" id="fvsh" aria-label="${L('Trộn thứ tự','Shuffle')}" title="${L('Trộn thứ tự','Shuffle')}">${I.shuffle}</button></div>`}
 function bindFlipTop(){const F=FV;
@@ -549,9 +549,11 @@ function renderFlipCard(){
   const it=F.items[F.i],cfg=flipCfg(),two=hasBack(it);
   const sec=F.secs.length>1?(F.secs.find(x=>x.id===it.deck)||{}).name:'';
   // bản 93: deck có nhiều mục (vd Ngữ pháp JLPT gồm N5…N1) thì số thứ tự và thanh tiến độ tính riêng trong mục của thẻ đang xem
-  let pi=F.i+1,pn=N;if(sec){const ids=F.items.map(x=>x.deck);pn=ids.filter(d=>d===it.deck).length;pi=ids.slice(0,F.i+1).filter(d=>d===it.deck).length}
-  full(`${flipTop('')}
-   <div class="prog"><i style="width:${Math.round(pi/pn*100)}%"></i><span class="fvcnt"><b>${pi}</b> / ${pn}${sec?` · ${esc(sec)}`:''}</span></div>
+  // bản 95: vào từ deck cha hay deck con đều hiện như nhau: tên deck của thẻ đang xem, số thứ tự và tiến độ tính trong deck đó
+  const ids=F.items.map(x=>x.deck),pn=ids.filter(d=>d===it.deck).length,pi=ids.slice(0,F.i+1).filter(d=>d===it.deck).length;
+  const dn=((F.decks||[]).find(d=>d.id===it.deck)||{}).name,dttl=dn?dn.split('::').pop():F.title;
+  full(`${flipTop('',dttl)}
+   <div class="prog"><i style="width:${Math.round(pi/pn*100)}%"></i><span class="fvcnt"><b>${pi}</b> / ${pn}</span></div>
    ${autoBarHTML(F.auto,cfg.q,cfg.a,null,{always:true})}
    <div class="deckwrap flipwrap" id="akwrap"><div class="stage fvstage" id="stage"><div class="fc ${F.show?'flip':''} ${/class="gt"/.test(it.front)&&!hasBack(it)?'imgonly':''} ${okColor(deckColor(it.deck,F.decks))?'dcol':''}" id="fc" style="--dc:${okColor(deckColor(it.deck,F.decks))||'transparent'}"><div class="face front"><div class="fin">${frontOnly(it.front)}</div></div><div class="face back"><div class="fin">${backHTML(it)}</div></div></div>
      <span class="starmark ${isStar(it)?'on':''}" id="fvstar" aria-hidden="true">★</span><svg class="aring" id="aring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/></svg><span class="fmore" id="fmore"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div>
