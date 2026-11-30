@@ -323,7 +323,9 @@ function sys(){
     <div class="kv"><span>${L('Bộ thẻ Anki cập nhật','Anki collection updated')}</span><b>${ls.get('kotsu-colv')?new Date(ls.get('kotsu-colv')*1000).toLocaleDateString(L('vi-VN','en-GB')):'—'}</b></div>
     <div class="tiny" style="margin:6px 0 12px">${L('Tiến độ học lưu trên máy này, đồng thời được gửi lên kho chung. Điện thoại và máy tính nhập cùng mã sẽ thấy cùng tiến độ.','Progress is saved here and synced. Devices with the same code share progress.')}</div>
     <div class="ot" style="margin-top:4px">${L('Đồng bộ','Sync')}</div>${SYNC.detail()}
-    ${SYNC.on?`<div class="row wrapbtn" style="margin:10px 0 12px"><button class="btn line" id="ssync">${L('Đồng bộ ngay','Sync now')}</button></div>`:'<div style="height:12px"></div>'}
+    ${SYNC.on?`<div class="kv" style="margin-top:6px"><span>${L('Dấu kiểm tra','Check code')}</span><b id="schk">…</b></div>
+    <div class="tiny" style="margin-top:4px">${L('Đồng bộ xong trên cả hai máy, dấu kiểm tra và số thẻ đến hạn giống nhau là hai máy đã khớp.','After syncing both devices, matching codes mean they agree.')}</div>
+    <div class="row wrapbtn" style="margin:10px 0 12px"><button class="btn line" id="ssync">${L('Đồng bộ ngay','Sync now')}</button><button class="btn line" id="sfull">${L('Gửi lại toàn bộ','Resend everything')}</button></div>`:'<div style="height:12px"></div>'}
     <button class="btn line" id="slock">${L('Khóa app trên máy này','Lock app on this device')}</button></div>
   </div>`);
     $$('[data-l]').forEach(b=>b.onclick=()=>{S.lang=b.dataset.l;save();applyLook();draw()});
@@ -331,7 +333,9 @@ function sys(){
     $$('[data-sf]').forEach(b=>b.onclick=()=>{SFX.set(b.dataset.sf==='1');draw()});
     $('#sfv').oninput=e=>{S.sfxv=+e.target.value/100;save()};$('#sfv').onchange=()=>SFX.play('ok');
     $$('[data-try]').forEach(b=>b.onclick=()=>SFX.play(b.dataset.try));
-    if($('#ssync'))$('#ssync').onclick=()=>SYNC.run();
+    const chk=()=>{const e=$('#schk');if(e)SYNC.check().then(r=>{const x=$('#schk');if(x)x.textContent=`${r.code} · ${r.due} ${L('thẻ đến hạn','due')} · ${r.n} ${L('thẻ','cards')}`}).catch(()=>{})};chk();
+    if($('#ssync'))$('#ssync').onclick=async()=>{await SYNC.run();chk()};
+    if($('#sfull'))$('#sfull').onclick=async()=>{const b=$('#sfull');b.disabled=true;b.textContent=L('Đang gửi…','Sending…');let n=0;try{n=await SYNC.full()}catch(e){}b.disabled=false;b.textContent=L('Gửi lại toàn bộ','Resend everything');toast(L(`Đã gửi lại ${n} thẻ có thay đổi`,`Resent ${n} changed cards`));chk()};
     $$('[data-dk]').forEach(b=>b.onclick=()=>{S.deco=b.dataset.dk;save();decoFill();draw()});
     const setTheme=(a,b)=>{S.theme={a,b};save();applyLook();draw()};
     $$('[data-th]').forEach(b=>b.onclick=()=>{const t=THEMES.find(x=>x[0]===b.dataset.th);setTheme(t[2],t[3])});
@@ -1747,13 +1751,15 @@ const SYNC=(()=>{
         if(dirty[id]&&dirty[id]>=rec.mt)continue;
         if(rec.x){if(loc&&rec.mt>lmt){dels.push(id);changed++}continue}
         if(rec.mt<=lmt)continue;
-        if(loc&&loc.card&&rec.card&&new Date(loc.card.last_review||0)>new Date(rec.card.last_review||0))continue;
+        // máy này ôn thẻ sau bản trên máy chủ (bản đó chỉ đổi tag, tạm ẩn...): giữ lịch ôn ở đây, lấy phần còn lại, rồi gửi lại cho máy khác
+        if(loc&&loc.card&&rec.card&&new Date(loc.card.last_review||0)>Math.max(new Date(rec.card.last_review||0).getTime(),rec.appAt||0)){
+          const c=Object.assign({},loc,{susp:rec.susp,tags:rec.tags,deck:rec.deck,mt:Math.max(rec.mt,Date.now())});puts.push(c);dirty[id]=c.mt;changed++;continue}
         if(!loc&&!rec.full)continue;
         const c=Object.assign({},loc||{id},{card:rec.card,susp:rec.susp,tags:rec.tags,deck:rec.deck,buried:rec.buried,appAt:rec.appAt,mt:rec.mt});
         if(rec.full)HEAVY.concat('edited').forEach(f=>{if(rec[f]!==undefined)c[f]=rec[f]});
         puts.push(c);changed++;
         if(rec.l)revs.push([id,rec.l])}}
-    if(puts.length)await raw.putMany('cards',puts);
+    if(puts.length){await raw.putMany('cards',puts);saveDirty()}
     for(const id of dels)await raw.del('cards',id);
     for(const [id,l] of revs){const rv=(await ANKI.getRev(id))||{id,logs:[]};const have=new Set(rv.logs.map(x=>x[0]));let add=0;l.forEach(x=>{if(!have.has(x[0])){rv.logs.push(x);add++}});if(add){rv.logs.sort((a,b)=>a[0]-b[0]);await raw.put('revlog',rv)}}
     // deck và bộ cài đặt
@@ -1857,6 +1863,14 @@ const SYNC=(()=>{
     ANKI.delDeck=async(id)=>{if(track){const cs=(await raw.all('cards')).filter(c=>c.deck===id);const t=Date.now();cs.forEach(c=>{tomb[c.id]=t;delete dirty[c.id]});const dd=ls.get('kotsu-deckdel',[])||[];dd.push(id);ls.set('kotsu-deckdel',dd);metaDirty=t;saveDirty();soon()}return raw.delDeck(id)};
     const sp=savePresets;savePresets=p=>{sp(p);if(track){metaDirty=Date.now();saveDirty();soon()}};
   }
+  // mọi thẻ có thay đổi trên máy này (ôn, sửa, giãn nợ, tạm ẩn, đổi lịch, tag, deck...) đánh dấu gửi lại. Máy chủ chỉ nhận bản mới hơn bản đang có nên gửi lại nhiều lần cũng không sao.
+  async function markAll(){const cs=await raw.all('cards');let n=0;cs.forEach(c=>{if(c.appAt||c.mt||c.edited||c.id[0]==='n'||c.card&&c.card.pp){dirty[c.id]=Math.max(dirty[c.id]||0,c.mt||c.appAt||Date.now());n++}});ls.set('kotsu-metainit',1);saveDirty();return n}
+  async function full(){if(!SPACE)return 0;const n=await markAll();await run();return n}
+  // dấu kiểm tra: tóm tắt lịch của mọi thẻ, hai máy đồng bộ khớp thì giống nhau
+  async function check(){const cs=await raw.all('cards');let h=2166136261,due=0;const de=dayEnd();
+    cs.map(c=>c.id+'|'+(c.card?c.card.state:'')+'|'+(c.card&&c.card.due?Math.floor(new Date(c.card.due).getTime()/36e5):'')+'|'+(c.susp?1:0)).sort().forEach(x=>{for(let i=0;i<x.length;i++){h^=x.charCodeAt(i);h=Math.imul(h,16777619)}});
+    cs.forEach(c=>{if(c.card&&c.card.state===2&&!c.susp&&new Date(c.card.due).getTime()<=de)due++});
+    return {code:(h>>>0).toString(36).toUpperCase().slice(-5),n:cs.length,due}}
   async function start(code){
     if(!FB){st.state='off';return}
     if(!window.ANKI||SPACE)return;
@@ -1868,7 +1882,9 @@ const SYNC=(()=>{
       try{const ms=(await raw.all('media')).map(m=>m.name).filter(n=>/^u[\w-]*\.webp$/.test(n));if(ms.length){const q=ls.get('kotsu-mpend',[])||[];ms.forEach(n=>{if(!q.includes(n))q.push(n)});ls.set('kotsu-mpend',q)}}catch(e){}
       ls.set('kotsu-syncproj',FB.project)}
     // lần đầu trên máy này: gửi những thẻ đã học hoặc sửa trong app trước khi có đồng bộ
-    if(!ls.get('kotsu-syncinit',0)){const cs=await raw.all('cards');cs.forEach(c=>{if(c.appAt||c.edited||c.id[0]==='n')dirty[c.id]=c.appAt||Date.now()});ls.set('kotsu-metainit',1);saveDirty();ls.set('kotsu-syncinit',1)}
+    if(!ls.get('kotsu-syncinit',0)){await markAll();ls.set('kotsu-syncinit',1)}
+    // bản 89: lần chuyển dự án ở bản 86 chỉ gửi lại thẻ đã ôn, sót thẻ đã giãn nợ, tạm ẩn, đổi lịch, gắn tag... nên hai máy lệch nhau. Gửi lại một lần mọi thẻ có thay đổi.
+    if(ls.get('kotsu-syncinit2',0)!==1){await markAll();ls.set('kotsu-syncinit2',1)}
     // bản 79: lần đầu đồng bộ cài đặt trên máy này. Mục nào máy chủ chưa có thì gửi lên, mục máy chủ đã có thì lấy về
     if(!ls.get('kotsu-setinit',0)){Object.keys(S).forEach(k=>{if(!SEXC.has(k)&&!sm[k])sm[k]=1});setDirty=Date.now();saveDirty();ls.set('kotsu-setinit',1)}
     snapS();onSave=markS;
@@ -1879,7 +1895,7 @@ const SYNC=(()=>{
     window.addEventListener('online',run);
     document.addEventListener('click',e=>{if(e.target.closest('[data-sync]'))run()});
   }
-  return {start,run,putMedia,getMedia,chip:()=>!FB?'':`<button class="syncchip ${st.state}" data-sync>${chipInner()}</button>`,detail:()=>`<div id="sysync">${detail()}</div>`,get state(){return st},get on(){return !!FB}};
+  return {start,run,full,check,putMedia,getMedia,chip:()=>!FB?'':`<button class="syncchip ${st.state}" data-sync>${chipInner()}</button>`,detail:()=>`<div id="sysync">${detail()}</div>`,get state(){return st},get on(){return !!FB}};
 })();
 
 /* ---------- tay cầm (controller), giống addon Contanki của Anki ---------- */
