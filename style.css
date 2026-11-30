@@ -1259,3 +1259,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;bor
 .bdeck{margin-top:10px;width:100%}
 .browse .bbar{margin-top:10px}
 .prog.akprog{background:none;height:5px}
+/* bản 99: hàng số ở màn học thẻ nằm giữa, có khoảng thở với thanh Tự lướt */
+.prog.akprog{height:auto;display:flex;justify-content:center;margin:10px 18px 0;background:none}
+.prog.akprog span.akleft{position:static;font-size:14px}
+.prog.akprog .akleft b{margin-left:14px}
+.prog.akprog + .autobar{margin-top:16px}
