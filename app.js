@@ -1735,12 +1735,18 @@ const SYNC=(()=>{
   async function spaceOf(code){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('kotsu-sync|'+code.trim()));return [...new Uint8Array(b)].slice(0,20).map(x=>x.toString(16).padStart(2,'0')).join('')}
   const docs=()=>[...Array(NS).keys()].map(String).concat('meta','set');
   const path=k=>`kotsu/${SPACE}/s/${k}`;
+  // bản 92: mỗi lần đồng bộ trước hết chỉ hỏi giờ sửa của từng doc (nhẹ). Doc nào không đổi so với lần trước thì dùng bản nhớ sẵn,
+  // không tải lại, không đọc lại cả kho thẻ. Trước đây 90 giây một lần app tải và xử lý toàn bộ, làm màn hình khựng một nhịp.
+  const CACHE={};
+  async function bget(names,mask){const body={documents:names.map(k=>ROOT+'/'+path(k))};if(mask)body.mask={fieldPaths:['updated']};
+    const r=await fetch(API+ROOT+':batchGet',{method:'POST',headers:{Authorization:'Bearer '+await idToken(),'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok){const e=new Error('pull '+r.status);e.status=r.status;throw e}return r.json()}
   async function pull(){
-    const r=await fetch(API+ROOT+':batchGet',{method:'POST',headers:{Authorization:'Bearer '+await idToken(),'Content-Type':'application/json'},body:JSON.stringify({documents:docs().map(k=>ROOT+'/'+path(k))})});
-    if(!r.ok){const e=new Error('pull '+r.status);e.status=r.status;throw e}
-    const out={};
-    (await r.json()).forEach(x=>{if(x.found){const k=x.found.name.split('/').pop();let data={};try{data=JSON.parse(x.found.fields.data.stringValue||'{}')}catch(e){}out[k]={data,ut:x.found.updateTime}}else if(x.missing){out[x.missing.split('/').pop()]={data:{},ut:null}}});
-    docs().forEach(k=>{if(!out[k])out[k]={data:{},ut:null}});
+    const uts={};(await bget(docs(),true)).forEach(x=>{if(x.found)uts[x.found.name.split('/').pop()]=x.found.updateTime;else if(x.missing)uts[x.missing.split('/').pop()]=null});
+    const need=docs().filter(k=>!CACHE[k]||CACHE[k].ut!==(uts[k]||null));
+    if(need.length)(await bget(need,false)).forEach(x=>{if(x.found){const k=x.found.name.split('/').pop();let data={};try{data=JSON.parse(x.found.fields.data.stringValue||'{}')}catch(e){}CACHE[k]={data,ut:x.found.updateTime}}else if(x.missing)CACHE[x.missing.split('/').pop()]={data:{},ut:null}});
+    const out={};const nd=new Set(need);
+    docs().forEach(k=>{const c=CACHE[k]||(CACHE[k]={data:{},ut:null});out[k]={data:c.data,ut:c.ut,ch:nd.has(k)}});
     return out;
   }
   async function push(k,data,ut){
@@ -1748,6 +1754,7 @@ const SYNC=(()=>{
     const q='?updateMask.fieldPaths=data&updateMask.fieldPaths=updated&'+(ut?'currentDocument.updateTime='+encodeURIComponent(ut):'currentDocument.exists=false');
     const r=await fetch(API+ROOT+'/'+path(k)+q,{method:'PATCH',headers:{Authorization:'Bearer '+await idToken(),'Content-Type':'application/json'},body:JSON.stringify({fields:{data:{stringValue:s},updated:{integerValue:String(Date.now())}}})});
     if(!r.ok){const e=new Error('push '+r.status);e.status=r.status;throw e}
+    if(docs().includes(k)){try{const j=await r.json();CACHE[k]={data,ut:j.updateTime||null}}catch(e){delete CACHE[k]}}
   }
   const shardOf=id=>{let h=0;for(let i=0;i<id.length;i++)h=(h*31+id.charCodeAt(i))|0;return String(Math.abs(h)%NS)};
   const cut=()=>(+ls.get('kotsu-colv',0)||0)*1000;  // lịch sử trước mốc này đã có sẵn trong bộ thẻ
@@ -1761,9 +1768,10 @@ const SYNC=(()=>{
   // ghi vào máy mà không đánh dấu là "cần gửi đi"
   const raw={};
   async function applyRemote(R){
-    let changed=0;const cards=await raw.all('cards');const byId=new Map(cards.map(c=>[c.id,c]));
+    let changed=0;const shards=Object.keys(R).filter(k=>k!=='meta'&&k!=='set'&&R[k].ch);
+    const cards=shards.length?await raw.all('cards'):[];const byId=new Map(cards.map(c=>[c.id,c]));
     const puts=[],dels=[];const revs=[];
-    for(const k of Object.keys(R)){if(k==='meta')continue;const data=R[k].data;
+    for(const k of shards){const data=R[k].data;
       for(const id in data){const rec=data[id];const loc=byId.get(id);const lmt=loc?(loc.mt||loc.appAt||0):0;
         if(dirty[id]&&dirty[id]>=rec.mt)continue;
         if(rec.x){if(loc&&rec.mt>lmt){dels.push(id);changed++}continue}
@@ -1783,7 +1791,7 @@ const SYNC=(()=>{
     const M=R.meta&&R.meta.data;
     // deck đã xóa ở bất kỳ máy nào thì xóa luôn ở máy này, kể cả khi bộ thẻ gốc hay thẻ ngữ pháp vừa nạp lại
     if(M&&M.dx&&M.dx.length){const dd=ls.get('kotsu-deckdel',[])||[];let add=0;M.dx.forEach(id=>{if(!dd.includes(id)){dd.push(id);add=1}});if(add)ls.set('kotsu-deckdel',dd)}
-    changed+=await purgeDX();
+    if(R.meta&&R.meta.ch)changed+=await purgeDX();
     if(M&&M.mt&&M.mt>(ls.get('kotsu-metamt',0)||0)&&!(metaDirty&&metaDirty>=M.mt)){
       const ld=await raw.all('decks');const lm=new Map(ld.map(d=>[d.id,d]));
       const up=(M.decks||[]).map(d=>Object.assign({},lm.get(d.id)||{},d));if(up.length)await raw.putMany('decks',up);
@@ -1791,7 +1799,7 @@ const SYNC=(()=>{
       if(M.presets)ls.set('kotsu-presets',M.presets);
       ls.set('kotsu-metamt',M.mt);changed++}
     // cài đặt
-    const ST=R.set&&R.set.data;
+    const ST=R.set&&R.set.ch&&R.set.data;
     if(ST&&ST.m){let ch=0;for(const k in ST.m){if(SEXC.has(k))continue;
         if(k==='daily'){const loc=JSON.stringify(S.daily),M=mergeDaily(S.daily,(ST.v||{}).daily);if(M){S.daily=M;sprev.daily=JSON.stringify(M);if(JSON.stringify(M)!==loc)ch=1;if(JSON.stringify(M)!==JSON.stringify((ST.v||{}).daily)){sm.daily=Math.max(Date.now(),(ST.m.daily||0)+1);setDirty=Date.now();saveDirty()}else sm.daily=ST.m.daily}continue}
         if(ST.m[k]>(sm[k]===1?0.5:(sm[k]||0))){if(k in (ST.v||{}))S[k]=ST.v[k];else delete S[k];sm[k]=ST.m[k];sprev[k]=JSON.stringify(S[k]);ch=1}}
