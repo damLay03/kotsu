@@ -1687,3 +1687,20 @@ body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
 .tkgame .tksheet .field,.tkgame .tksheet input[type=number],.tkgame .tksheet input[type=text]{background:#fff!important;color:#2b2350!important;border:1px solid rgba(43,35,80,.18)!important;-webkit-text-fill-color:#2b2350}
 .tkgame .tksheet .card .ot{color:#2b2350}
 .tkgame .tkwpop #tkwgo{display:block;width:100%;text-align:center;padding:11px 14px;background:#ffd25a;color:#2b2350;font-weight:800;border-radius:14px}
+
+/* v109: dock nằm ngoài bể, bảng trượt như ban đầu */
+.tkgame>.tkfoot{position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;transform:none!important;margin:14px auto 0!important;width:max-content;max-width:100%;--gl:rgba(40,36,64,.78);background:var(--gl)}
+:root[data-mode="night"] .tkgame>.tkfoot{--gl:rgba(255,255,255,.1)}
+.tkgame .tkstage{height:calc(100dvh - 196px)!important}
+.tkgame .tksheet{bottom:12px!important}
+@media (min-width:1000px){.tkgame .tksheet{top:64px;bottom:12px!important}}
+@media (max-width:999px){.tkgame .tksheet{max-height:calc(100% - 70px)!important}.tkgame .tkstage{height:calc(100dvh - 262px)!important;min-height:360px}}
+.tkgame>.tkfoot .tkppop{bottom:calc(100% + 12px)}
+.tkgame.view>.tkfoot{display:none}
+#tkbell{position:relative}
+.tkbadge{position:absolute;top:2px;right:0;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#ff5d7d;color:#fff;font:700 10px/16px var(--ui);font-style:normal;text-align:center;filter:none}
+.tklog{display:flex;flex-direction:column;gap:6px}
+.tklg{display:grid;grid-template-columns:32px 1fr;gap:10px;align-items:start;padding:10px 12px;border-radius:14px;background:rgba(43,35,80,.04);color:#2b2350;font-size:14px;line-height:1.35}
+.tklg.new{background:rgba(255,111,145,.12)}
+.tklg small{color:#7d7795;font-size:12px}
+.tklg-i{width:32px;height:32px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;color:#5b5480}.tklg-i svg{width:18px;height:18px}
