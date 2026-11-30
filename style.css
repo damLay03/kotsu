@@ -1234,3 +1234,27 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;bor
 .prog span.fvcnt b{color:var(--ink);font-weight:800}
 /* bản 96: nút Tiếp tục lướt */
 .flgo{margin:12px 0 4px;width:100%;max-width:360px}
+
+/* bản 97: OCD toàn app */
+.thm{grid-template-columns:repeat(auto-fill,minmax(124px,1fr))}
+.thsw{min-width:0;height:var(--ctl)}
+.thsw span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.kv.kvst{grid-template-columns:1fr;gap:2px}
+.kv.kvst b{text-align:left;font-size:15px}
+.brand small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (min-width:700px){.brand small{font-size:11.5px}}
+.bbar{flex-wrap:nowrap;gap:8px}
+.bbar .btn{white-space:nowrap;flex:none}
+@media (max-width:699px){.bbar #bsort{flex:1 1 0;min-width:0;width:auto}.bbar .grow{display:none}}
+.flh-s,.flh-h{padding-right:0!important}
+.flh-m{max-width:none}
+.prog .akleft b.cur{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}
+@media (max-width:699px){.bbar .btn.sm{padding-left:11px;padding-right:11px;font-size:13px}.bbar{gap:6px}}
+.stkpl{display:flex;flex-wrap:wrap;gap:8px}
+.stkpl .chip{border:0;cursor:pointer;min-height:38px;padding:6px 14px;background:var(--line);color:var(--ink3);text-decoration:line-through}
+.stkpl .chip.on{background:var(--bee-soft);color:var(--ink);box-shadow:inset 0 0 0 2px var(--bee);text-decoration:none}
+.stkrn{display:block;width:100%;border:0;background:transparent;font:800 12.5px var(--ui);color:var(--ink2);margin:0 0 6px;padding:4px 0;border-bottom:1.5px dashed transparent;border-radius:0}
+.stkrn:hover,.stkrn:focus{outline:0;border-bottom-color:var(--line2);color:var(--ink)}
+.nostk .sky .deco,.nostk .stk:not(.mini){display:none!important}
+.bdeck{margin-top:10px;width:100%}
+.browse .bbar{margin-top:10px}

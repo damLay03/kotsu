@@ -130,6 +130,13 @@ const STK0={home:['co_chua','gai','dung','con_nho','bung_dua','con_cua','mat','t
 const STK_ROLES=['home','yay','sad','fish','logo'];
 const STKU=Object.assign({},ls.get('kotsu-stku',{})||{});
 let STK={},STKALL=[];
+// bản 97: tên nhóm sticker do anh tự đặt (S.stkName), mặc định không gắn với con vật nào. Chỗ hiện sticker bật/tắt theo từng màn (S.stkHide).
+const STKROLES=[['home',['Sticker thường (trang chính, khi học, nền)','Usual (home, studying, background)']],['yay',['Khi bấm Nhớ, xong bài','On Remember, done']],['sad',['Khi bấm Quên','On Forgot']],['fish',['Sticker trang trí nền','Background decor']],['logo',['Logo cạnh tên app','Logo']]];
+const stkDef=r=>{const d=STKROLES.find(x=>x[0]===r);return d?L(d[1][0],d[1][1]):r};
+const stkName=r=>(S.stkName||{})[r]||stkDef(r);
+const STKPLACES=[['home',['Trang chính','Home']],['study',['Khi học thẻ','Studying']],['flip',['Khi tự lướt','Flip decks']],['exam',['Luyện đề','Practice tests']],['sys',['Hệ thống','Settings']]];
+function stkScreen(){return SS?'exam':AK?'study':FV?'flip':({exam:'exam',examstats:'exam',sys:'sys'}[TAB]||'home')}
+function stkPlace(){const off=new Set(S.stkHide||[]);document.documentElement.classList.toggle('nostk',off.has(stkScreen()))}
 function stkRebuild(){const off=new Set(S.stkOff||[]);STK={};
   STK_ROLES.forEach(r=>{STK[r]=STK0[r].filter(n=>!off.has(n))});
   Object.entries(STKU).forEach(([id,u])=>{if(off.has(id))return;(u.roles||['home']).forEach(r=>{if(STK[r])STK[r].push(id)})});
@@ -150,8 +157,8 @@ function sprAct(el,cls,ms){if(!el)return;const im=el.querySelector('img');if(!im
   if(cls==='yay'||cls==='sad')STKC['m_'+cls]=n;el.dataset.n=n;im.src=stkSrc(n);el.classList.remove('talk','yay','sad','pop');void el.offsetWidth;el.classList.add('pop');clearTimeout(el._s);el._s=setTimeout(()=>el.classList.remove('pop'),600)}
 function dogSay(el,txt,ms){if(!el)return;let b=el.querySelector('.bubble');if(!b){b=document.createElement('div');b.className='bubble';el.appendChild(b)}b.textContent=txt;b.classList.remove('show');void b.offsetWidth;b.classList.add('show');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('show'),ms||3200)}
 function dogDo(el,act){if(!el)return;el.classList.remove('hop','tilt','buzz');void el.offsetWidth;el.classList.add(act);clearTimeout(el._d);el._d=setTimeout(()=>el.classList.remove(act),800)}
-const DOG_LINES=()=>[L('Meo~ học tiếp nha anh Nhân.','Meow~ let’s keep going.'),L('Thẻ nào khó để Ruồi canh cho.','I’ll guard the hard ones.'),L('Uống miếng nước rồi học tiếp nè.','Sip some water, then back to it.'),L('Ruồi nằm đây chờ anh nè~~','I’m lying here waiting~~'),L('Hun Ruồi một cái rồi học tiếp~','A kiss, then back to it~'),L('Một thẻ một thẻ là xong hết thôi.','One card at a time.'),L('Ruồi có chửa mà vẫn học cùng anh nè.','Even pregnant, I study with you.')];
-const PRAISE=()=>[L('Anh Nhân giỏi quá trời~~','You did amazing~~'),L('Ruồi thương anh nhiều lắm!','Ruồi loves you lots!'),L('Hun anh một cái nè~','Here’s a kiss~'),L('Xong rồi, đi ăn cá thôi!','Done! Fish time!'),L('Bụng Ruồi tròn như trái dưa vì vui~','Round as a melon with joy~'),L('Mai học tiếp với Ruồi nha~','Study with me again tomorrow~')];
+const DOG_LINES=()=>[L('Học tiếp nha anh Nhân~','Let’s keep going~'),L('Thẻ nào khó để tui canh cho.','I’ll guard the hard ones.'),L('Uống miếng nước rồi học tiếp nè.','Sip some water, then back to it.'),L('Tui nằm đây chờ anh nè~~','I’m right here waiting~~'),L('Hun một cái rồi học tiếp~','A kiss, then back to it~'),L('Một thẻ một thẻ là xong hết thôi.','One card at a time.')];
+const PRAISE=()=>[L('Anh Nhân giỏi quá trời~~','You did amazing~~'),L('Thương anh nhiều lắm!','Love you lots!'),L('Hun anh một cái nè~','Here’s a kiss~'),L('Xong rồi, đi ăn gì ngon thôi!','Done! Snack time!'),L('Vui tròn như trái dưa luôn~','Round as a melon with joy~'),L('Mai học tiếp với tui nha~','Study with me again tomorrow~')];
 /* ---------- audio ---------- */
 let AU=null,AUQ=null,AUTick=null;
 function stopAudio(){if(AU)AU.pause();clearInterval(AUTick);AUQ=null;const b=$('#aubtn');if(b)b.innerHTML=I.play}
@@ -229,7 +236,13 @@ const DECOFREE=(()=>{let els=[],t=0,raf=0,on=false;
       const c=C.find(([x,y])=>!hit(R,x,y,w,w)&&!hit(placed,x,y,w,w));if(!c)return;
       d.dataset.x=c[0];d.dataset.y=c[1];d.style.setProperty('--x',c[0]+'px');d.style.setProperty('--y',c[1]+'px');d.classList.remove('hid');placed.push({l:c[0]+w*.08,t:c[1]+w*.08,r:c[0]+w*.92,b:c[1]+w*.92})})}
   let st2=0;const sched=()=>{if(!on)return;if(!raf)raf=requestAnimationFrame(()=>check(false));clearTimeout(st2);st2=setTimeout(()=>check(true),300)};
-  function refresh(){clearTimeout(t);t=setTimeout(()=>{collect();check(true)},150)}
+  // bản 97: đợi hiệu ứng hiện vào (trượt lên, mờ dần) chạy xong mới đo chỗ trống. Trước đây đo lúc tiêu đề còn đang trượt hoặc còn trong suốt nên sticker đè lên tiêu đề, tab.
+  let gen=0;
+  function refresh(){clearTimeout(t);const g=++gen;t=setTimeout(async()=>{
+    collect();check(false);
+    try{const an=(document.getAnimations?document.getAnimations():[]).filter(a=>{const e=a.effect&&a.effect.target;if(e&&e.closest&&e.closest('.sky'))return false;const ct=a.effect&&a.effect.getComputedTiming?a.effect.getComputedTiming():null;return a.playState==='running'&&ct&&isFinite(ct.endTime)});
+      if(an.length)await Promise.race([Promise.all(an.map(a=>a.finished.catch(()=>{}))),new Promise(r=>setTimeout(r,1500))])}catch(e){}
+    if(g!==gen)return;collect();check(true)},150)}
   function start(){if(on)return;on=true;
     new MutationObserver(ms=>{if(ms.some(m=>!(m.target.closest&&m.target.closest('.sky'))))refresh()}).observe(document.body,{childList:true,subtree:true,characterData:true});
     addEventListener('scroll',sched,{capture:true,passive:true});addEventListener('resize',()=>{decoFill();refresh()});refresh()}
@@ -260,6 +273,7 @@ const SKYFX=(()=>{
       setTimeout(shoot,4000)},askTilt,needsAsk:()=>{const D=window.DeviceOrientationEvent;return !!(D&&typeof D.requestPermission==='function')}};
 })();
 function shell(inner,{tabs=true}={}){
+  try{stkPlace()}catch(e){}
   ensureSky();document.body.classList.remove('studying');
   const same=LASTPAGE===TAB+'|'+(AK?1:0);LASTPAGE=TAB+'|'+(AK?1:0);
   $('#app').innerHTML=`<div class="wrap ${same?'':'enter'}${tabs?'':' notabs'}">${inner}</div>`+(tabs?`<nav class="tabs">
@@ -269,7 +283,7 @@ function shell(inner,{tabs=true}={}){
   window.scrollTo(0,0);
 }
 let LASTPAGE='';
-function full(inner){LASTPAGE='';ensureSky();document.body.classList.add('studying');$('#app').innerHTML=`<div class="sess">${inner}</div>`}
+function full(inner){LASTPAGE='';ensureSky();try{stkPlace()}catch(e){}document.body.classList.add('studying');$('#app').innerHTML=`<div class="sess">${inner}</div>`}
 function greet(){const h=new Date().getHours();return L(h<11?'Chào buổi sáng':h<18?'Chào buổi chiều':'Chào buổi tối',h<11?'Good morning':h<18?'Good afternoon':'Good evening')+L(', anh Nhân',', Nhân')}
 const STUDY_SUB=['home','browse','stats'],EXAM_SUB=['exam','examstats'];
 function mainTab(){return STUDY_SUB.includes(TAB)?'home':EXAM_SUB.includes(TAB)?'exam':'sys'}
@@ -287,16 +301,18 @@ function sys(){
     <div class="tiny" style="margin-top:6px">${L('Theo giờ: ban đêm từ 18:00 đến 6:00.','By time: starry night from 18:00 to 6:00.')}</div></div>
    <div class="card"><div class="ot">${L('Sticker nền','Background stickers')}</div>
     <div class="seg">${[['many',L('Dán dày','Lots')],['few',L('Dán ít','A few')],['off',L('Tắt','Off')]].map(([k,l])=>`<button data-dk="${k}" class="${(S.deco||'many')===k?'on':''}">${l}</button>`).join('')}</div>
-    <div class="tiny" style="margin-top:6px">${L('Sticker mèo Mụt Ruồi do Na vẽ, mỗi lần mở app đổi bộ khác.','Ruồi the cat stickers drawn by Na; a new mix every time you open the app.')}</div></div>
+    <div class="tiny" style="margin-top:6px">${L('Sticker do Na vẽ, mỗi lần mở app đổi bộ khác.','Stickers drawn by Na; a new mix every time you open the app.')}</div>
+    <div class="tiny" style="margin:14px 0 6px">${L('Hiện sticker ở đâu (gồm sticker nền, sticker góc thẻ và sticker bật lên khi chấm)','Show stickers on (background, card corner and grading pop-ups)')}</div>
+    <div class="chips stkpl">${STKPLACES.map(([k,n])=>`<button class="chip ${(S.stkHide||[]).includes(k)?'':'on'}" data-stkpl="${k}">${L(n[0],n[1])}</button>`).join('')}</div></div>
    <div class="card"><div class="ot">${L('Màu chủ đạo','Theme colour')}</div>
     <div class="thm">${THEMES.map(([k,n,a,b])=>{const T=themeOf();return `<button class="thsw ${T.a===a&&T.b===b?'on':''}" data-th="${k}" style="--a:${a};--b:${b}"><i></i><span>${L(n[0],n[1])}</span></button>`}).join('')}</div>
     <div class="thcus"><label>${L('Màu chính','Main')}<input type="color" id="tha" value="${themeOf().a}"></label><label>${L('Màu phụ','Accent')}<input type="color" id="thb" value="${themeOf().b}"></label></div>
     <div class="tiny" style="margin-top:6px">${L('Đổi màu nút, nền chấm, băng dính. Bố cục giữ nguyên. Đồng bộ giữa các máy.','Changes buttons, dotted paper and tape. Layout stays the same. Synced across devices.')}</div></div>
    <div class="card"><div class="ot">${L('Bộ sticker','Sticker set')}</div>
-    <div class="tiny" style="margin-bottom:8px">${L('Chạm vào sticker để tắt hoặc bật lại. Mỗi vai có chỗ cố định trong app, sticker chỉ thay ảnh trong vai đó.','Tap a sticker to turn it off or on. Each role has a fixed place in the app; only the picture changes.')}</div>
-    ${[['home',L('Mèo thường (trang chính, khi học, nền)','Usual (home, studying, background)')],['yay',L('Khi bấm Nhớ, xong bài','On Remember, done')],['sad',L('Khi bấm Quên','On Forgot')],['fish',L('Cá trang trí','Decor fish')],['logo',L('Logo cạnh tên app','Logo')]].map(([r,t])=>{const off=new Set(S.stkOff||[]);const ns=[...new Set([...STK0[r],...Object.keys(STKU).filter(id=>(STKU[id].roles||[]).includes(r))])];
+    <div class="tiny" style="margin-bottom:8px">${L('Chạm vào sticker để tắt hoặc bật lại. Chạm vào tên nhóm để đổi tên.','Tap a sticker to turn it off or on. Tap a group name to rename it.')}</div>
+    ${STKROLES.map(([r])=>{const t=`<input class="stkrn" data-stkn="${r}" value="${esc(stkName(r))}" aria-label="${L('Tên nhóm','Group name')}">`;const off=new Set(S.stkOff||[]);const ns=[...new Set([...STK0[r],...Object.keys(STKU).filter(id=>(STKU[id].roles||[]).includes(r))])];
       return `<div class="stkrole"><div class="stkrt">${t}</div><div class="stkgrid">${ns.map(n=>`<button class="stkt ${off.has(n)?'off':''}" data-stk="${n}" title="${n}"><img src="${stkSrc(n)}" alt="" loading="lazy">${STKU[n]?`<span class="stkx" data-stkdel="${n}" aria-label="${L('Xóa','Delete')}">×</span>`:''}</button>`).join('')}</div></div>`}).join('')}
-    <div class="stkadd"><select class="field sm" id="stkrole">${[['home',L('Mèo thường','Usual')],['yay',L('Khi Nhớ','On Remember')],['sad',L('Khi Quên','On Forgot')],['fish',L('Cá','Fish')],['logo','Logo']].map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><label class="btn line sm">${L('+ Thêm sticker','+ Add stickers')}<input type="file" id="stkfile" accept="image/*" multiple hidden></label></div>
+    <div class="stkadd"><select class="field sm" id="stkrole">${STKROLES.map(([k])=>`<option value="${k}">${esc(stkName(k))}</option>`).join('')}</select><label class="btn line sm">${L('+ Thêm sticker','+ Add stickers')}<input type="file" id="stkfile" accept="image/*" multiple hidden></label></div>
     <div class="tiny" style="margin-top:6px">${L('Ảnh PNG nền trong suốt đẹp nhất. Sticker tự thêm chỉ nằm trên máy này; việc tắt/bật thì đồng bộ.','Transparent PNGs look best. Added stickers stay on this device; on/off choices sync.')}</div></div>
    <div class="card"><div class="ot">${L('Nhạc nền','Background music')}</div>
     <div class="row"><div class="seg grow">${[[1,L('Bật','On')],[0,L('Tắt','Off')]].map(([k,l])=>`<button data-mu="${k}" class="${(MUSIC.on?1:0)===k?'on':''}">${l}</button>`).join('')}</div></div>
@@ -305,7 +321,7 @@ function sys(){
    <div class="card"><div class="ot">${L('Hiệu ứng âm thanh','Sound effects')}</div>
     <div class="seg">${[[1,L('Bật','On')],[0,L('Tắt','Off')]].map(([k,l])=>`<button data-sf="${k}" class="${(S.sfx===0?0:1)===k?'on':''}">${l}</button>`).join('')}</div>
     <div class="row" style="margin-top:12px"><span class="tiny">${L('Âm lượng','Volume')}</span><input type="range" id="sfv" class="grow" min="0" max="100" value="${Math.round((S.sfxv??0.6)*100)}" style="accent-color:var(--bee-deep)"></div>
-    <div class="row wrapbtn" style="margin-top:10px">${[['ok',L('Nhớ','Remembered')],['ng',L('Quên','Forgot')],['flip',L('Lật thẻ','Flip')],['woof',L('Mèo Ruồi','Ruồi the cat')]].map(([k,l])=>`<button class="btn line sm" data-try="${k}">▶ ${l}</button>`).join('')}</div>
+    <div class="row wrapbtn" style="margin-top:10px">${[['ok',L('Nhớ','Remembered')],['ng',L('Quên','Forgot')],['flip',L('Lật thẻ','Flip')],['woof',L('Bấm sticker','Tap sticker')]].map(([k,l])=>`<button class="btn line sm" data-try="${k}">▶ ${l}</button>`).join('')}</div>
     <div class="tiny" style="margin-top:8px">${L('Nếu iPhone đang gạt im lặng thì sẽ không nghe tiếng.','No sound when the iPhone silent switch is on.')}</div></div>
    <div class="card"><div class="ot">${L('Kỳ thi','Exam')}</div>
     <div class="kv"><span>${esc(examName())}</span><b>${examDay()?examDay().toLocaleDateString(L('vi-VN','en-GB')):L('chưa đặt','not set')}</b></div>
@@ -323,7 +339,7 @@ function sys(){
     <div class="kv"><span>${L('Bộ thẻ Anki cập nhật','Anki collection updated')}</span><b>${ls.get('kotsu-colv')?new Date(ls.get('kotsu-colv')*1000).toLocaleDateString(L('vi-VN','en-GB')):'—'}</b></div>
     <div class="tiny" style="margin:6px 0 12px">${L('Tiến độ học lưu trên máy này, đồng thời được gửi lên kho chung. Điện thoại và máy tính nhập cùng mã sẽ thấy cùng tiến độ.','Progress is saved here and synced. Devices with the same code share progress.')}</div>
     <div class="ot" style="margin-top:4px">${L('Đồng bộ','Sync')}</div>${SYNC.detail()}
-    ${SYNC.on?`<div class="kv" style="margin-top:6px"><span>${L('Dấu kiểm tra','Check code')}</span><b id="schk">…</b></div>
+    ${SYNC.on?`<div class="kv kvst" style="margin-top:6px"><span>${L('Dấu kiểm tra','Check code')}</span><b id="schk">…</b></div>
     <div class="tiny" style="margin-top:4px">${L('Đồng bộ xong trên cả hai máy, dấu kiểm tra và số thẻ đến hạn giống nhau là hai máy đã khớp.','After syncing both devices, matching codes mean they agree.')}</div>
     <div class="row wrapbtn" style="margin:10px 0 12px"><button class="btn line" id="ssync">${L('Đồng bộ ngay','Sync now')}</button><button class="btn line" id="sfull">${L('Gửi lại toàn bộ','Resend everything')}</button></div>`:'<div style="height:12px"></div>'}
     <button class="btn line" id="slock">${L('Khóa app trên máy này','Lock app on this device')}</button></div>
@@ -337,6 +353,8 @@ function sys(){
     if($('#ssync'))$('#ssync').onclick=async()=>{await SYNC.run();chk()};
     if($('#sfull'))$('#sfull').onclick=async()=>{const b=$('#sfull');b.disabled=true;b.textContent=L('Đang gửi…','Sending…');let n=0;try{n=await SYNC.full()}catch(e){}b.disabled=false;b.textContent=L('Gửi lại toàn bộ','Resend everything');toast(L(`Đã gửi lại ${n} thẻ có thay đổi`,`Resent ${n} changed cards`));chk()};
     $$('[data-dk]').forEach(b=>b.onclick=()=>{S.deco=b.dataset.dk;save();decoFill();draw()});
+    $$('[data-stkpl]').forEach(b=>b.onclick=()=>{const k=b.dataset.stkpl,o=new Set(S.stkHide||[]);o.has(k)?o.delete(k):o.add(k);S.stkHide=[...o];save();stkPlace();draw()});
+    $$('[data-stkn]').forEach(i=>i.onchange=()=>{const r=i.dataset.stkn,v=i.value.trim(),m=Object.assign({},S.stkName);if(v&&v!==stkDef(r))m[r]=v;else m[r]='';S.stkName=m;save();draw()});
     const setTheme=(a,b)=>{S.theme={a,b};save();applyLook();draw()};
     $$('[data-th]').forEach(b=>b.onclick=()=>{const t=THEMES.find(x=>x[0]===b.dataset.th);setTheme(t[2],t[3])});
     if($('#tha')){$('#tha').onchange=e=>setTheme(e.target.value,themeOf().b);$('#thb').onchange=e=>setTheme(themeOf().a,e.target.value)}
@@ -503,7 +521,7 @@ const hasBack=c=>{const B=String(c.back||''),parts=B.split(/<hr id=["']?answer["
 function renderFlip(){return FV.view==='list'?renderFlipList():renderFlipCard()}
 function flipTop(extra,ttl){const F=FV,n=F.all.filter(isStar).length;
   return `<div class="sbar fvbar"><button class="iconbtn" id="fvq" aria-label="${L('Đóng','Close')}">${F.view==='list'?I.x:I.back}</button>
-   <div class="ttl">${F.view==='list'?'':`<small>${esc(ttl||F.title)}</small><span class="qc">${extra}</span>`}</div>
+   <div class="ttl">${F.view==='list'||ttl===' '?'':`<small>${esc(ttl||F.title)}</small><span class="qc">${extra}</span>`}</div>
    <button class="iconbtn starf ${F.only?'on':''}" id="fvonly" aria-label="${L('Chỉ thẻ ★','Starred only')}" title="${L('Chỉ lướt thẻ ★','Starred only')}">★<small>${n}</small></button>
    ${F.view==='list'?'':sizeBtnHTML()}<button class="iconbtn ${F.shuf?'on':''}" id="fvsh" aria-label="${L('Trộn thứ tự','Shuffle')}" title="${L('Trộn thứ tự','Shuffle')}">${I.shuffle}</button></div>`}
 function bindFlipTop(){const F=FV;
@@ -560,7 +578,7 @@ function renderFlipCard(){
   // bản 95: vào từ deck cha hay deck con đều hiện như nhau: tên deck của thẻ đang xem, số thứ tự và tiến độ tính trong deck đó
   const ids=F.items.map(x=>x.deck),pn=ids.filter(d=>d===it.deck).length,pi=ids.slice(0,F.i+1).filter(d=>d===it.deck).length;
   const dn=((F.decks||[]).find(d=>d.id===it.deck)||{}).name,dttl=dn?dn.split('::').pop():F.title;
-  full(`${flipTop('',dttl)}
+  full(`${flipTop('',' ')}
    <div class="prog"><i style="width:${Math.round(pi/pn*100)}%"></i><span class="fvcnt"><b>${pi}</b> / ${pn}</span></div>
    ${autoBarHTML(F.auto,cfg.q,cfg.a,null,{always:true})}
    <div class="deckwrap flipwrap" id="akwrap"><div class="stage fvstage" id="stage"><div class="fc ${F.show?'flip':''} ${/class="gt"/.test(it.front)&&!hasBack(it)?'imgonly':''} ${okColor(deckColor(it.deck,F.decks))?'dcol':''}" id="fc" style="--dc:${okColor(deckColor(it.deck,F.decks))||'transparent'}"><div class="face front"><div class="fin">${frontOnly(it.front)}</div></div><div class="face back"><div class="fin">${backHTML(it)}</div></div></div>
@@ -639,7 +657,7 @@ function renderFlipCard(){
 }
 
 function render(){
-  stopAudio();applyLook();
+  stopAudio();applyLook();try{stkPlace()}catch(e){}
   if(!DATA)return lockScreen();
   if(SS)return renderSession();
   if(AK)return renderAnki();
@@ -756,7 +774,7 @@ function renderSession(){
   }
   const last=SS.i===SS.qs.length-1;
   let nav='';
-  if(exam)nav=`<div class="navq"><button class="btn line" id="prev" ${SS.i?'':'disabled'}>${L('Câu trước','Previous')}</button>${last?`<button class="btn bee" id="submit">${L('Nộp bài','Submit')}</button>`:`<button class="btn" id="next">${L('Câu sau','Next')}</button>`}</div>
+  if(exam)nav=`<div class="navq"><button class="btn line" id="prev" ${SS.i?'':'disabled'}>${L('Câu trước','Previous')}</button>${last?`<button class="btn bee" id="submit">${L('Nộp bài','Submit')}</button>`:`<button class="btn bee" id="next">${L('Câu sau','Next')}</button>`}</div>
     <details><summary>${L('Phiếu trả lời','Answer sheet')}</summary><div class="sheet">${SS.qs.map((x,k)=>`<button data-go="${k}" class="${SS.picks[x.id]!=null?'done':''} ${k===SS.i?'cur':''}">${k+1}</button>`).join('')}</div></details>`;
   else if(shown)nav=`<div class="navq"><button class="btn bee" id="next">${last?L('Xem kết quả','See results'):L('Câu tiếp','Next')}</button></div>`;
   const verdict=shown?`<div class="verdict ${pick===q.a?'ok':'ng'}">${pick===q.a?I.ok+' '+L('Chính xác','Correct'):(pick==null?L('Chưa chọn','No answer'):L('Chưa đúng','Wrong'))+' · '+L('đáp án ','answer ')+(q.a+1)}</div>`:'';
@@ -1215,7 +1233,7 @@ async function addCards(deckId){
 }
 
 /* ---------- duyệt thẻ ---------- */
-const BR={q:'',sel:null,lim:200,sort:'created',desc:true,pick:null};
+const BR={q:'',sel:null,lim:200,sort:'created',desc:true,pick:null,deck:''};
 function matchCard(c,q,deckName){
   const toks=q.match(/(-?\w+:"[^"]*"|-?\w+:\S+|"[^"]*"|\S+)/g)||[];
   const txt=(stripHtml(c.front)+' '+stripHtml(c.back)+' '+(c.tags||'')).toLowerCase();
@@ -1237,6 +1255,7 @@ async function browse(){
   const pick=BR.pick;
   shell(`${header()}<div class="browse"><div class="blist card">
     <input class="field" id="bq" placeholder="${esc(L('Tìm: chữ, deck:"Tên", is:new, is:due, is:suspended, is:leech, tag:x, added:7, rated:1, prop:ivl>30','Search: text, deck:"Name", is:new, is:due, is:suspended, is:leech, tag:x, added:7, rated:1, prop:ivl>30'))}" value="${esc(BR.q)}">
+    <select class="field bdeck" id="bdeck" aria-label="${L('Deck','Deck')}"><option value="">${L('Tất cả deck','All decks')}</option></select>
     <div class="row bbar"><select class="field sm" id="bsort">${[['created',L('Ngày thêm','Added')],['due',L('Ngày đến hạn','Due')],['ivl',L('Khoảng cách','Interval')],['lapses',L('Số lần quên','Lapses')],['reps',L('Số lần ôn','Reviews')],['diff',L('Độ khó','Difficulty')],['front',L('Mặt trước','Sort field')]].map(([k,l])=>`<option value="${k}" ${BR.sort===k?'selected':''}>${l}</option>`).join('')}</select>
       <button class="iconbtn sm" id="bdir" aria-label="${L('Đảo thứ tự','Reverse')}">${BR.desc?'↓':'↑'}</button><span class="grow"></span>
       <button class="btn line sm" id="bpick">${pick?L('Xong','Done'):L('Chọn nhiều','Select')}</button><button class="btn line sm" id="badd">${L('+ Thêm','+ Add')}</button></div>
@@ -1245,8 +1264,14 @@ async function browse(){
       <select class="field sm" id="bact"><option value="">${L('Làm gì với thẻ đã chọn…','Action for selected…')}</option><option value="deck">${L('Đổi deck','Change deck')}</option><option value="susp">${L('Tạm ẩn','Suspend')}</option><option value="unsusp">${L('Bỏ tạm ẩn','Unsuspend')}</option><option value="tag">${L('Thêm tag','Add tag')}</option><option value="untag">${L('Bỏ tag','Remove tag')}</option><option value="due">${L('Đặt ngày đến hạn','Set due date')}</option><option value="forget">${L('Học lại từ đầu','Reset to new')}</option><option value="del">${L('Xóa','Delete')}</option></select></div>`:''}
     <div id="brows"></div></div><div class="bedit card" id="bedit"><div class="tiny">${L('Chọn một thẻ để xem và sửa.','Pick a card to view and edit.')}</div></div></div>`);
   const st=await ankiState();const deckName={};st.decks.forEach(d=>deckName[d.id]=d.name);
+  // bản 97: chọn deck để duyệt. Chọn deck cha thì gồm cả các deck con.
+  {const cnt={};st.cards.forEach(c=>{const n=deckName[c.deck]||'';const parts=n.split('::');for(let i=1;i<=parts.length;i++){const k=parts.slice(0,i).join('::');cnt[k]=(cnt[k]||0)+1}});
+    const names=Object.keys(cnt).filter(Boolean).sort((a,b)=>a.localeCompare(b));if(BR.deck&&!cnt[BR.deck])BR.deck='';
+    $('#bdeck').innerHTML=`<option value="">${L('Tất cả deck','All decks')} · ${st.cards.length}</option>`+names.map(n=>{const d=n.split('::').length-1;return `<option value="${esc(n)}" ${BR.deck===n?'selected':''}>${esc(n.split('::').join(' › '))} · ${cnt[n]}</option>`}).join('');
+    $('#bdeck').onchange=e=>{BR.deck=e.target.value;BR.lim=200;draw()}}
+  const inDeck=c=>{if(!BR.deck)return true;const n=deckName[c.deck]||'';return n===BR.deck||n.startsWith(BR.deck+'::')};
   let list=[];
-  const draw=()=>{const bq=$('#bq');if(bq)BR.q=bq.value;const q=BR.q.trim();list=q?st.cards.filter(c=>matchCard(c,q,deckName)):st.cards.slice();
+  const draw=()=>{const bq=$('#bq');if(bq)BR.q=bq.value;const q=BR.q.trim();list=st.cards.filter(c=>inDeck(c)&&(!q||matchCard(c,q,deckName)));
     const f=SORTS[BR.sort]||SORTS.created;list.sort((a,b)=>{const x=f(a),y=f(b);const r=typeof x==='string'?x.localeCompare(y):x-y;return BR.desc?-r:r});
     const el=$('#brows');if(!el)return;
     $('#bcount').textContent=L(`${list.length} thẻ`,`${list.length} cards`)+(list.length>BR.lim?L(` · hiện ${BR.lim} thẻ đầu`,` · showing first ${BR.lim}`):'');
@@ -1391,7 +1416,7 @@ function renderAnki(){
   // thanh tiến độ tính theo cả ngày: số lượt đã chấm hôm nay (mọi lần mở) so với số còn lại, không đếm lại từ 0 mỗi lần vào học
   const done=Math.max(daily().n,AK.a+AK.g),tot=done+left;
   full(`<div class="sbar"><button class="iconbtn" id="akq" aria-label="${L('Dừng','Stop')}">${I.x}</button>
-     <div class="ttl">${AK.title?`<small>${esc(AK.title)}</small>`:''}<span class="qc"><b class="cn ${it.card.state===0?'cur':''}">${cnt.n}</b><b class="cl ${it.card.state===1||it.card.state===3?'cur':''}">${cnt.l}</b><b class="cr ${it.card.state===2?'cur':''}">${cnt.r}</b>${P.showTimer?`<span id="aktm">0:00</span>`:''}</span></div>
+     <div class="ttl">${P.showTimer?`<span class="qc"><span id="aktm">0:00</span></span>`:''}</div>
      ${sizeBtnHTML()}<button class="iconbtn" id="akundo" aria-label="${L('Hoàn tác','Undo')}" ${AK.hist.length?'':'disabled'}>${I.undo}</button>
      <button class="iconbtn ${AK.auto?'on':''}" id="akmenu" aria-label="${L('Tùy chọn','More')}">${I.dots}</button>
      <div class="akpop" id="akpop">
@@ -1400,7 +1425,7 @@ function renderAnki(){
        <button id="akmu" class="${MUSIC.on?'on':''}">${I.note}<span>${L('Nhạc nền','Music')}</span></button>
        <button id="akedit">${I.pen}<span>${L('Sửa thẻ này','Edit this card')}</span></button>
      </div></div>
-   <div class="prog"><i style="width:${tot?Math.round(done/tot*100):0}%"></i><span class="akleft">${AK.debt!=null?`<b class="dbt">${AK.debt+AK.list.slice(AK.i).filter(c=>c.card.state===2).length}</b> ${L('thẻ nợ còn lại','debt left')}<span style="display:none">`:''}<b class="cn">${cnt.n}</b> ${L('mới','new')}<b class="cl">${cnt.l}</b> ${L('đang học','learning')}<b class="cr">${cnt.r}</b> ${L('ôn','review')}${AK.debt!=null?'</span>':''}</span><span><b class="a">${AK.a}</b> · <b class="g">${AK.g}</b></span></div>
+   <div class="prog"><i style="width:${tot?Math.round(done/tot*100):0}%"></i><span class="akleft">${AK.debt!=null?`<b class="dbt">${AK.debt+AK.list.slice(AK.i).filter(c=>c.card.state===2).length}</b> ${L('thẻ nợ còn lại','debt left')}<span style="display:none">`:''}<b class="cn ${it.card.state===0?'cur':''}">${cnt.n}</b> ${L('mới','new')}<b class="cl ${it.card.state===1||it.card.state===3?'cur':''}">${cnt.l}</b> ${L('đang học','learning')}<b class="cr ${it.card.state===2?'cur':''}">${cnt.r}</b> ${L('ôn','review')}${AK.debt!=null?'</span>':''}</span><span><b class="a">${AK.a}</b> · <b class="g">${AK.g}</b></span></div>
    ${autoBarHTML(AK.auto,P.autoQ,P.autoA,P.autoAct,{grade:true})}
    <div class="deckwrap" id="akwrap"><div class="stage" id="stage">${dog('buddy'+(AK.dogAct&&Date.now()-AK.dogAct[1]<500?' '+AK.dogAct[0]:''),'akdog')}<div class="fc ${okColor(deckColor(it.deck,AK.decks))?'dcol':''}" id="fc" style="--dc:${okColor(deckColor(it.deck,AK.decks))||'transparent'}"><div class="face front"><div class="fin">${frontOnly(it.front)}</div></div><div class="face back"><div class="fin">${backHTML(it)}</div></div></div><svg class="aring" id="aring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/></svg></div>
      <div class="gradebar"><button class="gb ng" id="gq">← ${L('Quên','Forgot')}</button><div class="tiny" id="akhint">${L('Chạm thẻ để lật','Tap the card to flip')}<span class="desk"> · ${L('phím cách','space')}</span></div><button class="gb ok" id="gn">${L('Nhớ','Remembered')} →</button></div></div>`);
