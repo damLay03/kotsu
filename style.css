@@ -1536,3 +1536,53 @@ html .tkgame .tksick{background:#ffe3df;color:#7a2b22;border:2.5px solid var(--o
 .tkfeeder{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;margin-bottom:12px;grid-column:1/-1}
 @media (max-width:600px){.tkstage{height:calc(100dvh - 200px)}.tkgame .hname{display:none}}
 .tkpill.k-feed{color:#1f7088}
+/* v104: bỏ viền đen dày + bóng cứng, chuyển sang nút kính mềm */
+.tkgame{--bd:1px solid rgba(255,255,255,.55);--bdl:1px solid rgba(43,35,80,.1);--sh:0 6px 18px rgba(18,24,60,.16),0 1px 3px rgba(18,24,60,.1);--shs:0 3px 10px rgba(18,24,60,.14)}
+.tkgame .card{border:var(--bdl);box-shadow:var(--sh)}
+.tkgame .btn{border:var(--bdl);box-shadow:var(--shs);font-weight:800;transition:transform .12s,box-shadow .12s}
+.tkgame .btn:active:not(:disabled){transform:scale(.97);box-shadow:0 1px 4px rgba(18,24,60,.12)}
+.tkgame .btn:disabled{box-shadow:none}
+.tkstage{border:0;box-shadow:0 14px 40px rgba(18,24,60,.22),0 0 0 1px rgba(43,35,80,.08)}
+.hname,.hpill,.hbtn{border:var(--bd);box-shadow:var(--shs);background:rgba(255,253,247,.78);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.hname{background:rgba(255,160,190,.8);font-weight:800}
+.hpill{font-weight:800}
+.hcoin{border:0;box-shadow:inset 0 -2px 0 rgba(0,0,0,.12),0 1px 2px rgba(0,0,0,.2)}
+.hgauge{border:0;box-shadow:inset 0 0 0 1px rgba(43,35,80,.18)}
+.hbtn:active{transform:scale(.94);box-shadow:var(--shs)}
+.tkhint{background:rgba(30,26,60,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-weight:700}
+.dk,.mk{border:var(--bd);box-shadow:var(--sh);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-radius:20px;transition:transform .12s,box-shadow .12s,background .2s}
+.dk:not(.on){background:rgba(255,253,247,.8)}
+.dk:active,.mk:active{transform:scale(.95);box-shadow:var(--shs)}
+.dk.on{transform:translateY(-3px);box-shadow:0 10px 24px rgba(18,24,60,.25),0 0 0 2px rgba(255,255,255,.9)}
+.mk.on{transform:translateY(-3px);box-shadow:0 10px 24px rgba(18,24,60,.25),0 0 0 2px rgba(255,255,255,.9)}
+.dk em{border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.tksheet{border:var(--bd);box-shadow:0 18px 50px rgba(18,24,60,.3);background:rgba(255,253,247,.94);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.tkgame .tksh .tkshp{border:0}
+.tkgame .tkshh .tkcd{border:0}
+html .tkgame .tksick{border:0}
+.tkgame .meter{border:0;box-shadow:inset 0 1px 2px rgba(0,0,0,.12)}
+.tkgame .tktier{border:0}
+.tksv-h h2{-webkit-text-stroke:0}
+.tksv{border:var(--bdl);box-shadow:var(--sh)}
+.tksv.cur{box-shadow:var(--sh),0 0 0 3px var(--sun)}
+.tksv-p{border-bottom:0}
+.tksv-no{border:2px solid #fff;box-shadow:var(--shs)}
+.tkbig{border:0;box-shadow:var(--shs);font-weight:800}
+.tkbig:active{transform:scale(.97);box-shadow:0 1px 4px rgba(18,24,60,.12)}
+.tkbig.ghost{box-shadow:inset 0 0 0 1px rgba(43,35,80,.15)}
+.tksv.new{border:2px dashed rgba(43,35,80,.2)}
+.tksv-plus{border:0;box-shadow:var(--shs)}
+.tkshtabs button{border:var(--bdl);box-shadow:none;font-weight:800}
+.tkshtabs button.on{box-shadow:var(--shs);border-color:transparent}
+/* bỏ hàng nút tab trong bảng, hiện tên mục; menu dưới luôn bấm được */
+.tkshtabs{display:none!important}
+.tksh-h #tksht[hidden]{display:block;color:var(--ol);font-weight:800}
+.tkfoot{z-index:7}
+@media (max-width:999px){.tksheet{bottom:96px;max-height:calc(100% - 160px)}}
+.hcoin2,.hdrop{width:22px;height:22px;flex:none;display:block}
+.hpill .hic{filter:none}
+/* chế độ ngắm bể: bể phủ cả màn, ẩn mọi nút */
+.tkgame.view .tkstage{position:fixed;inset:0;height:auto;min-height:0;margin:0;border-radius:0;z-index:200;box-shadow:none}
+.tkgame.view .tkhud,.tkgame.view .tkfoot,.tkgame.view .tksheet,.tkgame.view .tkhint{opacity:0;pointer-events:none;visibility:hidden}
+body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
+@media (max-width:999px){.tkgame:has(.tksheet.open) .tkdock{opacity:0;pointer-events:none;transform:translateY(10px)}.tkdock{transition:opacity .25s,transform .25s}}
