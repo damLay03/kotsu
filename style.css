@@ -1258,3 +1258,4 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;bor
 .nostk .sky .deco,.nostk .stk:not(.mini){display:none!important}
 .bdeck{margin-top:10px;width:100%}
 .browse .bbar{margin-top:10px}
+.prog.akprog{background:none;height:5px}
