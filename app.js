@@ -514,20 +514,26 @@ function cardTitle(c){const f=String(c.front);
     return {t:stripHtml(gp[1]).trim(),sub:[gr&&stripHtml(gr[1]).trim(),gm&&stripHtml(gm[1]).trim()].filter(Boolean).join(' · '),im:false}}const ro=(f.match(/<div class="ro">([\s\S]*?)<\/div>/)||[])[1];const g=f.replace(/<div class="ro">[\s\S]*?<\/div>/,'');
   const m=g.split(/<br\s*\/?>|<img/i);const t=stripHtml(m[0]).trim();const sub=ro!=null?stripHtml(ro).trim():stripHtml(g.slice(m[0].length)).trim();
   return {t:t||(/<img/i.test(f)?L('(ảnh)','(image)'):''),sub,im:!t&&/<img/i.test(f)}}
+// bản 96: chỗ lướt dở lưu theo từng deck (S.flipLast[deckId] = thẻ xem gần nhất, đồng bộ). Mở deck cha hay deck con đều lấy thẻ xem gần nhất trong các deck của nó.
+function flipResume(F){const ds=new Set(F.all.map(c=>c.deck));let best=null;Object.entries(S.flipLast||{}).forEach(([d,e])=>{if(ds.has(d)&&e&&(!best||e.at>best.at))best=e});
+  let c=best?F.all.find(x=>x.id===best.id):null;
+  if(!c){const p=(S.flipPos||{})[F.key]||0;if(p>0)c=F.all[Math.min(p,F.all.length-1)]}
+  return c||null}
 function renderFlipList(){
-  const F=FV,N=F.items.length,pos=Math.min(S.flipPos[F.key]||0,F.all.length-1);
+  const F=FV,N=F.items.length,rc=flipResume(F),pos=rc?F.all.indexOf(rc):0;
   const idx=new Map(F.items.map((c,k)=>[c,k]));
   const groups=F.shuf?[{id:'*',name:L('Đã trộn thứ tự','Shuffled'),cards:F.items}]:F.secs.map(x=>({id:x.id,name:x.name,cards:F.items.filter(c=>c.deck===x.id)})).filter(g=>g.cards.length);
   const multi=groups.length>1;
   const row=c=>{const k=idx.get(c),T=cardTitle(c),st=isStar(c);
-    const here=!F.only&&!F.shuf&&F.all[pos]===c&&pos>0;
+    const here=rc===c;
     return `<div class="frow ${st?'st':''} ${here?'here':''}" data-fi="${k}">${here?`<span class="fhere">${L('đang dở','last here')}</span>`:''}<span class="fno">${k+1}</span>${T.im?`<div class="fth" data-th="${k}"></div>`:''}<div class="ftx"><div class="jp">${esc(T.t)}</div>${T.sub?`<small>${esc(T.sub)}</small>`:''}</div><button class="fstar ${st?'on':''}" data-fst="${k}" aria-label="★">★</button></div>`};
   full(`${flipTop(`<b>${N}</b><span class="tiny"> ${L('thẻ','cards')}${multi?` · ${groups.length} ${L('mục','sections')}`:''}</span>`)}
    <div class="flist">
     <div class="flhero">${dog('perch','fldog','search')}<div class="flh-k">${L('Bộ tự lướt','Flip deck')}</div><div class="flh-t">${esc(F.title)}</div>
-      <div class="flh-s">${F.all.length} ${L('thẻ','cards')}${multi?` · ${groups.length} ${L('mục','sections')}`:''} · ★ ${F.all.filter(isStar).length}${pos>0?` · ${L('đang ở thẻ','at card')} ${pos+1}`:''}</div>
+      <div class="flh-s">${F.all.length} ${L('thẻ','cards')}${multi?` · ${groups.length} ${L('mục','sections')}`:''} · ★ ${F.all.filter(isStar).length}</div>
+      ${rc&&idx.has(rc)?(()=>{const ds=F.all.filter(x=>x.deck===rc.deck),dn=((F.decks||[]).find(d=>d.id===rc.deck)||{}).name||F.title;return `<button class="btn bee flgo" id="fvgo">▶ ${L('Tiếp tục','Continue')} · ${esc(dn.split('::').pop())} ${ds.indexOf(rc)+1} / ${ds.length}</button>`})():''}
       <div class="tiny flh-h">${L('Chạm thẻ nào thì lướt từ thẻ đó. Vuốt lên trên thẻ để đánh dấu ★ chưa thuộc.','Tap any card to start there. Swipe up to ★.')}</div>
-      <div class="meter flh-m"><i style="width:${F.all.length?(pos+1)/F.all.length*100:0}%"></i></div>
+      <div class="meter flh-m"><i style="width:${rc?(()=>{const ds=F.all.filter(x=>x.deck===rc.deck);return (ds.indexOf(rc)+1)/ds.length*100})():0}%"></i></div>
 </div>
     ${N?groups.map((g,gi)=>{const open=!multi||!F.col.has(g.id);const ns=g.cards.filter(isStar).length;
       const gcol=okColor(deckColor(g.id,F.decks));return `<section class="fsec c${gi%6+1}" ${gcol?`style="--acc:${gcol}"`:''}>${multi?`<button class="fsh" data-sec="${esc(g.id)}"><span class="car">${open?'▾':'▸'}</span><b>${esc(g.name)}</b><span class="tiny">${g.cards.length} ${L('thẻ','cards')}${ns?` · ★ ${ns}`:''}</span></button>`:''}
@@ -537,6 +543,7 @@ function renderFlipList(){
   bindFlipTop();
   $('#fvq').onclick=()=>{FV=null;TAB='home';render()};
   $$('[data-fi]').forEach(b=>b.onclick=e=>{if(e.target.closest('[data-fst]'))return;F.i=+b.dataset.fi;F.view='card';F.show=false;render()});
+  if($('#fvgo'))$('#fvgo').onclick=()=>{const k=F.items.indexOf(rc);if(k<0)return;F.i=k;F.view='card';F.show=false;render()};
   $$('[data-fst]').forEach(b=>b.onclick=async e=>{e.stopPropagation();const c=F.items[+b.dataset.fst],on=!isStar(c);await setStar(c,on);b.classList.toggle('on',on);b.closest('.frow').classList.toggle('st',on);const s=$('#fvonly small');if(s)s.textContent=F.all.filter(isStar).length});
   $$('[data-sec]').forEach(b=>b.onclick=e=>{if(e.target.closest('[data-sgo]')){F.i=+e.target.closest('[data-sgo]').dataset.sgo;F.view='card';F.show=false;return render()}
     const id=b.dataset.sec;F.col.has(id)?F.col.delete(id):F.col.add(id);ls.set('kotsu-fcol:'+F.name,[...F.col]);const y=$('.flist').scrollTop;renderFlipList();$('.flist').scrollTop=y});
@@ -547,6 +554,7 @@ function renderFlipList(){
 function renderFlipCard(){
   const F=FV,N=F.items.length;if(!N){F.view='list';return renderFlipList()}
   const it=F.items[F.i],cfg=flipCfg(),two=hasBack(it);
+  {S.flipLast=S.flipLast||{};const e=S.flipLast[it.deck];if(!e||e.id!==it.id){S.flipLast[it.deck]={id:it.id,at:Date.now()};save()}}
   const sec=F.secs.length>1?(F.secs.find(x=>x.id===it.deck)||{}).name:'';
   // bản 93: deck có nhiều mục (vd Ngữ pháp JLPT gồm N5…N1) thì số thứ tự và thanh tiến độ tính riêng trong mục của thẻ đang xem
   // bản 95: vào từ deck cha hay deck con đều hiện như nhau: tên deck của thẻ đang xem, số thứ tự và tiến độ tính trong deck đó
@@ -563,7 +571,7 @@ function renderFlipCard(){
   const ring=sec=>{const r=$('#aring');if(!r)return;r.classList.remove('run');void r.getBBox();r.style.setProperty('--t',sec+'s');r.classList.add('run')};
   const unring=()=>{const r=$('#aring');if(r)r.classList.remove('run')};
   const go=k=>{clearTimeout(F.at);if(k>=N){F.auto=false;F.view='list';toast(L('Hết lượt lướt','End of deck'));render();return}if(k<0)return;
-    F.i=k;F.show=false;if(!F.shuf&&!F.only){S.flipPos[F.key]=F.all.indexOf(F.items[k]);save()}renderFlipCard()};
+    F.i=k;F.show=false;renderFlipCard()};
   const next=()=>go(F.i+1),prev=()=>go(F.i-1);
   const flip=()=>{if(!two)return;F.show=!F.show;SFX.play('flip');$('#fc').classList.toggle('flip',F.show);arm()};
   const star=async(adv)=>{const on=!isStar(it);await setStar(it,on);const b=$('#fvstar');if(b)b.classList.toggle('on',on);const s=$('#fvonly small');if(s)s.textContent=F.all.filter(isStar).length;

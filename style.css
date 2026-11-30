@@ -1232,3 +1232,5 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;bor
 /* bản 94: số thẻ đang xem luôn nằm ngay dưới thanh tiến độ, bên phải */
 .prog span.fvcnt{font-size:14px;font-weight:700;color:var(--ink3);white-space:nowrap;font-family:var(--ui)}
 .prog span.fvcnt b{color:var(--ink);font-weight:800}
+/* bản 96: nút Tiếp tục lướt */
+.flgo{margin:12px 0 4px;width:100%;max-width:360px}
