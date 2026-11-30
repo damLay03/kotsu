@@ -1598,3 +1598,44 @@ body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
 .tkppop b{display:block;font-size:14px}.tkppop small{display:block;font-size:11.5px;color:#7d7795;line-height:1.25}
 .tkppop em{font:800 14px var(--ui);font-style:normal;min-width:26px;text-align:right}
 .dk{-webkit-touch-callout:none;user-select:none}
+/* v106: nút trong bể kiểu kính mờ tối, icon trắng, không màu mè */
+.tkgame{--gl:rgba(14,18,30,.40);--glh:rgba(14,18,30,.55);--gll:1px solid rgba(255,255,255,.16);--acc:#ff7a9c}
+.tkgame .hname,.tkgame .hpill,.tkgame .hbtn,.tkgame .dk,.tkgame .mk{background:var(--gl)!important;border:var(--gll)!important;color:#fff!important;box-shadow:0 4px 18px rgba(0,0,0,.18)!important;-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2)}
+.tkgame .hname{font:700 15px/1 var(--ui);padding:9px 14px}
+.tkgame .hpill{font-weight:700}.tkgame .hpill b{color:#fff}
+.tkgame .hpill.ph svg{color:#fff}
+.tkgame .hbtn.off{opacity:.55}
+.tkgame .hcoin2 circle,.tkgame .hcoin2 rect{fill:none!important;stroke:#fff!important;stroke-width:1.6!important}
+.tkgame .hdrop path:first-child{fill:none!important;stroke:#fff;stroke-width:1.7}.tkgame .hpill.water.bad .hdrop path:first-child{stroke:#ffd27a}
+.tkgame .hpill .hic{filter:brightness(0) invert(1);opacity:.95}
+.tkgame .dk,.tkgame .mk{min-width:64px;height:62px;border-radius:18px;gap:5px;transform:none}
+.tkgame .dki svg{width:24px;height:24px;color:#fff;stroke-width:1.8}
+.tkgame .dki img{width:36px;height:24px;filter:brightness(0) invert(1)}
+.tkgame .dkl{font:600 11px/1 var(--ui);color:rgba(255,255,255,.82);letter-spacing:.01em}
+.tkgame .dk:hover,.tkgame .mk:hover{background:var(--glh)!important}
+.tkgame .dk.on,.tkgame .mk.on{background:var(--glh)!important;box-shadow:0 4px 18px rgba(0,0,0,.2),inset 0 0 0 1.5px var(--acc)!important;transform:none}
+.tkgame .dk.on .dkl,.tkgame .mk.on .dkl{color:#fff}
+.tkgame .dk:active,.tkgame .mk:active{transform:scale(.95)}
+.tkgame .dk em{background:var(--acc)!important;color:#fff!important;border:0!important;box-shadow:0 2px 6px rgba(0,0,0,.25);top:-6px;right:-6px;min-width:20px;height:20px;font:700 11px/20px var(--ui)}
+.tkgame .dk.wash em{background:rgba(255,255,255,.9)!important;color:#1d2233!important}
+.tkgame .dk.wash.alert{background:rgba(120,90,20,.5)!important}
+.tkgame .tkhint{background:rgba(14,18,30,.55);border:var(--gll);font-weight:600}
+
+/* màu nút ngả theo màu nước bể; chỉ icon */
+.tkstage{--wt:#2d6c84;--wa:#c3e6ec}
+.tkstage:has(.tk-l-dusk){--wt:#5b3e6c;--wa:#f3cfa2}.tkstage:has(.tk-l-deep){--wt:#11305b;--wa:#9cc8f0}.tkstage:has(.tk-l-jade){--wt:#1d5d51;--wa:#bfeed6}
+.tkgame{--gl:color-mix(in srgb,var(--wt) 58%,transparent);--glh:color-mix(in srgb,var(--wt) 78%,transparent);--acc:var(--wa)}
+.tkgame .dk em{color:#10202a!important}
+.tkgame .dkl{display:none}
+.tkgame .dk,.tkgame .mk{min-width:54px;width:54px;height:54px;border-radius:50%;padding:0}
+.tkgame .dki{height:auto}.tkgame .dki svg{width:24px;height:24px}.tkgame .dki img{width:34px;height:22px}
+.tkgame .tkdock,.tkgame .tkmenu{gap:10px}
+@media (max-width:999px){.tkgame .tkfoot{flex-direction:row;align-items:flex-end}.tkgame .dk,.tkgame .mk{min-width:46px;width:46px;height:46px}.tkgame .tkdock,.tkgame .tkmenu{gap:7px}.tksheet{bottom:70px;max-height:calc(100% - 132px)}}
+
+.tkgame{--gl:color-mix(in srgb,color-mix(in srgb,var(--wt) 70%,#000) 64%,transparent);--glh:color-mix(in srgb,color-mix(in srgb,var(--wt) 60%,#000) 80%,transparent)}
+.tkgame .dk,.tkgame .mk{flex:none!important}
+.tkgame .tkdock,.tkgame .tkmenu{display:flex;flex-wrap:nowrap}
+@media (max-width:999px){.tkgame .tkfoot{justify-content:space-between;left:8px;right:8px}.tkgame .tkdock,.tkgame .tkmenu{width:auto!important;display:flex!important;grid-template-columns:none!important}}
+@media (max-width:400px){.tkgame .dk,.tkgame .mk{min-width:42px;width:42px;height:42px}.tkgame .tkdock,.tkgame .tkmenu{gap:5px}.tkgame .dki svg{width:21px;height:21px}.tkgame .dki img{width:30px;height:20px}}
+
+.tkgame .tkstage{--gl:color-mix(in srgb,color-mix(in srgb,var(--wt) 70%,#000) 62%,transparent);--glh:color-mix(in srgb,color-mix(in srgb,var(--wt) 60%,#000) 80%,transparent);--acc:var(--wa)}
