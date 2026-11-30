@@ -548,8 +548,10 @@ function renderFlipCard(){
   const F=FV,N=F.items.length;if(!N){F.view='list';return renderFlipList()}
   const it=F.items[F.i],cfg=flipCfg(),two=hasBack(it);
   const sec=F.secs.length>1?(F.secs.find(x=>x.id===it.deck)||{}).name:'';
-  full(`${flipTop(`<b>${F.i+1}</b><span class="tiny"> / ${N}${sec?` · ${esc(sec)}`:''}</span>`)}
-   <div class="prog"><i style="width:${Math.round((F.i+1)/N*100)}%"></i></div>
+  // bản 93: deck có nhiều mục (vd Ngữ pháp JLPT gồm N5…N1) thì số thứ tự và thanh tiến độ tính riêng trong mục của thẻ đang xem
+  let pi=F.i+1,pn=N;if(sec){const ids=F.items.map(x=>x.deck);pn=ids.filter(d=>d===it.deck).length;pi=ids.slice(0,F.i+1).filter(d=>d===it.deck).length}
+  full(`${flipTop(`<b>${pi}</b><span class="tiny"> / ${pn}${sec?` · ${esc(sec)}`:''}</span>`)}
+   <div class="prog"><i style="width:${Math.round(pi/pn*100)}%"></i></div>
    ${autoBarHTML(F.auto,cfg.q,cfg.a,null,{always:true})}
    <div class="deckwrap flipwrap" id="akwrap"><div class="stage fvstage" id="stage"><div class="fc ${F.show?'flip':''} ${/class="gt"/.test(it.front)&&!hasBack(it)?'imgonly':''} ${okColor(deckColor(it.deck,F.decks))?'dcol':''}" id="fc" style="--dc:${okColor(deckColor(it.deck,F.decks))||'transparent'}"><div class="face front"><div class="fin">${frontOnly(it.front)}</div></div><div class="face back"><div class="fin">${backHTML(it)}</div></div></div>
      <span class="starmark ${isStar(it)?'on':''}" id="fvstar" aria-hidden="true">★</span><svg class="aring" id="aring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/></svg><span class="fmore" id="fmore"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div>

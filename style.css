@@ -1222,3 +1222,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;bor
 .pullst{position:absolute;left:50%;bottom:14px;transform:translate(-50%,8px);z-index:6;padding:7px 14px;border-radius:999px;background:var(--card-solid);color:var(--ink2,var(--ink));font-weight:800;font-size:14px;box-shadow:0 6px 18px -8px rgba(0,0,0,.35);opacity:0;transition:opacity .15s,transform .15s,background .15s;pointer-events:none;white-space:nowrap}
 .pullst.on{opacity:1;transform:translate(-50%,0)}
 .pullst.go{background:var(--acc1);color:var(--on-acc)}
+
+/* bản 93: thẻ ngữ pháp luôn bắt đầu ở cùng một chỗ (không căn giữa theo chiều dọc), chừa sẵn chỗ thanh cuộn để bề ngang không xê dịch */
+.fc .face:has(.gc){justify-content:flex-start;scrollbar-gutter:stable both-edges}
+.fc .face:has(.gc) > .fin{margin:0 0 auto}
+/* số thẻ trong thanh trên của Tự lướt luôn hiện */
+.fvbar .ttl{overflow:visible}
+.fvbar .qc{display:inline-flex;min-height:1.3em}
