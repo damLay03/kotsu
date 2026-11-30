@@ -1228,4 +1228,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;bor
 .fc .face:has(.gc) > .fin{margin:0 0 auto}
 /* số thẻ trong thanh trên của Tự lướt luôn hiện */
 .fvbar .ttl{overflow:visible}
-.fvbar .qc{display:inline-flex;min-height:1.3em}
+.fvbar .qc:empty{display:none}
+/* bản 94: số thẻ đang xem luôn nằm ngay dưới thanh tiến độ, bên phải */
+.prog span.fvcnt{font-size:14px;font-weight:700;color:var(--ink3);white-space:nowrap;font-family:var(--ui)}
+.prog span.fvcnt b{color:var(--ink);font-weight:800}
