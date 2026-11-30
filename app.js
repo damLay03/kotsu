@@ -1582,10 +1582,8 @@ function gianoDialog(st,done){
     let rs=0;asg.forEach(([c,k])=>{rs+=retr(c,B.de+(k-1)*864e5+36e5)});
     return {asg,load,avg:asg.length?rs/asg.length:1}}
   function draw(){const P=plan();const mx=Math.max(keep,...P.load,1);
-    v.innerHTML=`<div class="panel"><div class="row" style="margin-bottom:6px"><div class="grow" style="font-weight:800;font-size:18px">${L('Kho nợ thẻ ôn','Review debt box')}</div><button class="iconbtn" id="gnx">${I.x}</button></div>
-    ${(()=>{const n=debtCards(st).length;return n?`<div class="debtbig"><b>${n}</b><span>${L('thẻ nợ trong kho','cards in your debt box')}</span></div>${(()=>{const pp=postponed(st,B.de).length;return pp?`<div class="tiny" style="margin:-8px 0 14px">${L(`Trong đó ${pp} thẻ đã giãn, đang chờ tới ngày của nó. Muốn ôn sớm thì trả luôn ở đây.`,`${pp} of them were postponed and are waiting for their day.`)}</div>`:''})()}<div class="ot">${L('Trả một lượt','Pay a round')}</div>
-    <div class="seg">${[20,50,100,0].filter(k=>!k||k<n).map(k=>`<button data-gpay="${k}">${k?k+L(' thẻ',''):L('Hết','All')}</button>`).join('')}</div>
-    <div class="ot" style="margin-top:16px">${L('Mỗi ngày tự đưa vào phần ôn','Added to daily reviews')}</div>
+    v.innerHTML=`<div class="panel"><div class="row" style="margin-bottom:6px"><div class="grow" style="font-weight:800;font-size:18px">${L('Tùy chỉnh trả nợ','Debt settings')}</div><button class="iconbtn" id="gnx">${I.x}</button></div>
+    ${(()=>{const n=debtCards(st).length;return n?`<div class="debtbig"><b>${n}</b><span>${L('thẻ nợ trong kho','cards in your debt box')}</span></div>${(()=>{const pp=postponed(st,B.de).length;return pp?`<div class="tiny" style="margin:-8px 0 14px">${L(`Trong đó ${pp} thẻ đã giãn, đang chờ tới ngày của nó. `,`${pp} of them were postponed and are waiting for their day.`)}</div>`:''})()}<div class="ot">${L('Mỗi ngày tự đưa vào phần ôn','Added to daily reviews')}</div>
     <div class="tiny" style="margin:0 0 6px">${L('Theo phần trăm số nợ','As a share of the debt')}</div>
     <div class="seg">${[5,10,20,30].map(k=>`<button data-gpct="${k}" class="${debtPct()===k?'on':''}">${k}%</button>`).join('')}</div>
     ${debtPct()>0?(()=>{const q=dripToday(st.cards,st.decks),b=+S.debtBase||0;return b?`<div class="tiny" style="margin-top:6px">${L(`Đợt nợ này lớn nhất ${b} thẻ, nên mỗi ngày đưa vào ${q} thẻ nợ cho tới khi hết, khoảng ${Math.ceil(n/Math.max(1,q))} ngày nữa. Nợ tăng thêm thì số mỗi ngày tăng theo.`,`Largest debt this round: ${b}. ${q} debt cards a day until it is cleared, about ${Math.ceil(n/Math.max(1,q))} more days.`)}</div>`:''})():''}
@@ -1665,7 +1663,7 @@ async function ankiBox(){
   try{tkMiniMount()}catch(e){console.warn(e)}
   const a=$('#ankiAll');if(a)a.onclick=()=>startAnki(null,null);
   gianoMigrate(st);
-  const gn=$('#gnopen');if(gn)gn.onclick=()=>gianoDialog(st,ankiBox);
+  const gn=$('#gnopen');if(gn)gn.onclick=()=>startDebt(0);
   const hd=$('#hdog');if(hd){hd.onclick=()=>{dogDo(hd,'hop');sprAct(hd,'talk',1900);SFX.play('woof');const l=DOG_LINES();dogSay(hd,l[Math.floor(Math.random()*l.length)])};
     if(!S.greetDay||S.greetDay!==dayKey()){S.greetDay=dayKey();save();setTimeout(()=>dogSay(hd,nAll?L(`Hôm nay có ${nAll} thẻ đợi anh nè!`,`${nAll} cards are waiting today!`):L('Hôm nay xong hết rồi, giỏi ghê!','All done for today!'),4200),600)}}
   $$('[data-tw]').forEach(b=>b.onclick=()=>{S.collapsed=S.collapsed||{};S.collapsed[b.dataset.tw]=!S.collapsed[b.dataset.tw];save();ankiBox()});
@@ -2057,7 +2055,7 @@ function renderAnki(){
     // xong hết thẻ hôm nay (không còn thẻ đến hạn) thì cá có bữa lớn
     ankiState().then(st=>{const q=ankiQueue(st.cards,null,st.decks);if(!q.due.length&&!q.fresh.length&&tkBig()){const C=tkCfg();toast(L(`Xong hết thẻ hôm nay! Thưởng ${C.bcoin} xu cho bể cá`,`All done today! ${C.bcoin} coins for the tank`))}}).catch(()=>{});shell(`<div class="card center done" style="margin-top:40px">${dog('big done','','done')}<div class="hand praise">${pickOne(PRAISE())}</div><div style="font-size:22px;font-weight:800">${L('Xong rồi!','All done!')}</div><p class="muted">${L(`Xong ${AK.a+AK.g} lượt: ${AK.g} nhớ, ${AK.a} quên.`,`${AK.a+AK.g} reviews: ${AK.g} remembered, ${AK.a} forgot.`)}<br>${L(`Hôm nay: ${D.n} thẻ, ${Math.round(D.ms/60000)} phút.`,`Today: ${D.n} cards, ${Math.round(D.ms/60000)} min.`)}</p><button class="btn bee" id="akb">${L('Về','Back')}</button></div>`,{tabs:false});$('#akb').onclick=()=>{AK=null;TAB='home';render()};
     ankiState(true).then(st=>{const n=debtCards(st).length;const k=document.getElementById('akb');if(!n||!k)return;
-      const b=document.createElement('button');b.className='btn line';b.style.cssText='display:block;margin:10px auto 0';b.textContent=L(`Còn nợ ${n} thẻ · trả tiếp`,`${n} cards behind · keep going`);b.onclick=()=>gianoDialog(st,()=>{AK=null;TAB='home';render()});k.after(b)}).catch(()=>{});return}
+      const b=document.createElement('button');b.className='btn line';b.style.cssText='display:block;margin:10px auto 0';b.textContent=L(`Còn nợ ${n} thẻ · trả tiếp`,`${n} cards behind · keep going`);b.onclick=()=>startDebt(0);k.after(b)}).catch(()=>{});return}
   const deck=AK.decks.find(d=>d.id===it.deck);const P=presetOf(deck);
   const left=AK.list.length-AK.i;
   const cnt={n:0,l:0,r:0};AK.list.slice(AK.i).forEach(c=>{const s=c.card.state;if(s===0)cnt.n++;else if(s===2)cnt.r++;else cnt.l++});
@@ -2072,6 +2070,7 @@ function renderAnki(){
        <div class="row"><button id="aksm">A−</button><button id="aksp">A+</button></div>
        <button id="akmu" class="${MUSIC.on?'on':''}">${I.note}<span>${L('Nhạc nền','Music')}</span></button>
        <button id="akedit">${I.pen}<span>${L('Sửa thẻ này','Edit this card')}</span></button>
+       ${AK.debt!=null?`<button id="akdebt">${I.gear}<span>${L('Tùy chỉnh trả nợ','Debt settings')}<small>${L('Số thẻ nợ mỗi ngày, giãn nợ','Daily debt cards, postpone')}</small></span></button>`:''}
      </div></div>
    <div class="prog akprog"><span class="akleft">${AK.debt!=null?`<b class="dbt">${AK.debt+AK.list.slice(AK.i).filter(c=>c.card.state===2).length}</b> ${L('thẻ nợ còn lại','debt left')}<span style="display:none">`:''}<b class="cn ${it.card.state===0?'cur':''}">${cnt.n}</b> ${L('mới','new')}<b class="cl ${it.card.state===1||it.card.state===3?'cur':''}">${cnt.l}</b> ${L('đang học','learning')}<b class="cr ${it.card.state===2?'cur':''}">${cnt.r}</b> ${L('ôn','review')}${AK.debt!=null?'</span>':''}</span></div>
    ${autoBarHTML(AK.auto,P.autoQ,P.autoA,P.autoAct,{grade:true})}
@@ -2086,7 +2085,7 @@ function renderAnki(){
   $('#aksp').onclick=e=>{e.stopPropagation();S.size=Math.min(SIZES.length-1,S.size+1);save();applyLook()};
   $('#akmu').onclick=e=>{MUSIC.toggle();e.currentTarget.classList.toggle('on',MUSIC.on)};
   $('#akedit').onclick=e=>{e.stopPropagation();$('#akpop').classList.remove('open');quickEdit(it)};
-  $('#akmenu').onclick=e=>{e.stopPropagation();$('#akpop').classList.toggle('open')};
+  $('#akmenu').onclick=e=>{e.stopPropagation();$('#akpop').classList.toggle('open')};const akd=$('#akdebt');if(akd)akd.onclick=e=>{e.stopPropagation();$('#akpop').classList.remove('open');ankiState(true).then(st=>gianoDialog(st,null))};
   $('#akpop').onclick=e=>e.stopPropagation();
   document.body.onclick=()=>{const p=$('#akpop');if(p)p.classList.remove('open')};
   $('#akauto').onclick=()=>{S.autoBar=S.autoBar===0?1:0;save();$('#akpop').classList.remove('open');const b=$('#abar');if(b)b.hidden=S.autoBar===0;const e=$('#akauto');e.classList.toggle('on',S.autoBar!==0);e.querySelector('small').textContent=S.autoBar!==0?L('Đang hiện, bấm để ẩn','Shown, tap to hide'):L('Đang ẩn, bấm để hiện','Hidden, tap to show')};
@@ -2133,7 +2132,7 @@ function renderAnki(){
   let sx=0,sy=0,dx=0,drag=false,moved=false;
   fc.addEventListener('pointerdown',e=>{if(e.target.closest('a,button,input,textarea,select'))return;sx=e.clientX;sy=e.clientY;dx=0;drag=true;moved=false;fc.style.transition='none'});
   fc.addEventListener('pointermove',e=>{if(!drag||!AK.show)return;dx=e.clientX-sx;if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(e.clientY-sy))moved=true;
-    if(moved){const dy=e.clientY-sy;const rx=Math.max(-14,Math.min(14,-dy/10)),ry=Math.max(-22,Math.min(22,dx/9));fc.style.transform=`translateX(${dx}px) rotate(${dx/26}deg) rotateY(${180+ry}deg) rotateX(${rx}deg)`;fc.style.setProperty('--shx',(50-dx/4)+'%');fc.classList.toggle('tint-r',dx>40);fc.classList.toggle('tint-l',dx<-40)}});
+    if(moved){const dy=e.clientY-sy;const rx=Math.max(-14,Math.min(14,-dy/10)),ry=Math.max(-22,Math.min(22,dx/9));fc.style.transform=`translateX(${dx}px) rotate(${dx/26}deg) rotateY(${180+ry}deg) rotateX(${rx}deg)`;fc.classList.toggle('tint-r',dx>40);fc.classList.toggle('tint-l',dx<-40)}});
   const end=e=>{if(!drag)return;drag=false;fc.style.transition='';fc.classList.remove('tint-r','tint-l');
     if(!AK.show){if(Math.abs(e.clientX-sx)<12&&Math.abs(e.clientY-sy)<12)flip();return}
     if(moved){if(dx>70)return grade(3);if(dx<-70)return grade(1);fc.style.transform='';return}
