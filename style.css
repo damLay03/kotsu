@@ -1586,3 +1586,15 @@ html .tkgame .tksick{border:0}
 .tkgame.view .tkhud,.tkgame.view .tkfoot,.tkgame.view .tksheet,.tkgame.view .tkhint{opacity:0;pointer-events:none;visibility:hidden}
 body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
 @media (max-width:999px){.tkgame:has(.tksheet.open) .tkdock{opacity:0;pointer-events:none;transform:translateY(10px)}.tkdock{transition:opacity .25s,transform .25s}}
+/* chọn loại mồi khi đè nút Thả mồi */
+.tkdock{position:relative}
+.tkppop{position:absolute;left:0;bottom:calc(100% + 12px);width:min(300px,86vw);padding:8px;border-radius:20px;background:rgba(255,253,247,.95);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 14px 40px rgba(18,24,60,.28);display:flex;flex-direction:column;gap:4px;opacity:0;transform:translateY(8px) scale(.97);transform-origin:left bottom;pointer-events:none;transition:opacity .18s,transform .18s;z-index:9}
+.tkppop.open{opacity:1;transform:none;pointer-events:auto}
+.tkpp-h{font:800 12px var(--ui);letter-spacing:.06em;text-transform:uppercase;color:#8a83a3;padding:4px 8px 2px}
+.tkppop button{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:10px;padding:7px 10px;border:0;border-radius:14px;background:transparent;text-align:left;cursor:pointer;color:var(--ol);font-family:var(--ui)}
+.tkppop button:hover{background:rgba(43,35,80,.06)}.tkppop button.on{background:rgba(255,111,145,.14)}
+.tkppop button.empty{opacity:.45}
+.tkppop img{width:44px;height:24px;object-fit:contain}
+.tkppop b{display:block;font-size:14px}.tkppop small{display:block;font-size:11.5px;color:#7d7795;line-height:1.25}
+.tkppop em{font:800 14px var(--ui);font-style:normal;min-width:26px;text-align:right}
+.dk{-webkit-touch-callout:none;user-select:none}

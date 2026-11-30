@@ -745,7 +745,14 @@ const TK_IT={
   air:{n:['Sủi khí','Air stone'],price:200,kind:'air'}};
 const TK_LIGHT={day:{n:['Đèn trắng','White light'],price:0},dusk:{n:['Đèn hoàng hôn','Sunset light'],price:500},deep:{n:['Đèn xanh sâu','Deep blue light'],price:500},jade:{n:['Đèn ngọc bích','Jade light'],price:500}};
 const TK_SAND={light:{n:['Cát vàng','Gold sand'],price:0},dark:{n:['Cát đen','Black sand'],price:300},white:{n:['Cát trắng','White sand'],price:300}};
-const TK_PACK=[['l',1,4,['1 mồi sống','1 live prey']],['l',6,20,['6 mồi sống','6 live prey']],['l',15,45,['15 mồi sống','15 live prey']],['l',40,110,['40 mồi sống','40 live prey']]];
+// mồi sống: tép bơi giữa nước, cá bảy màu bơi nhanh, trùn chìm xuống đáy, dế nổi mặt nước
+const TK_PREY={l:{n:['Tép','Shrimp'],art:'shrimp',val:4,pr:4,d:['Bơi giữa tầng nước','Swims mid-water']},lg:{n:['Cá bảy màu','Guppy'],art:'guppy',val:6,pr:6,d:['Bơi nhanh, no lâu','Fast, filling']},
+  lw:{n:['Trùn chỉ','Bloodworm'],art:'worm',val:2,pr:2,d:['Chìm xuống đáy, hợp cá ăn đáy','Sinks, for bottom feeders']},lc:{n:['Dế','Cricket'],art:'cricket',val:5,pr:5,d:['Nổi mặt nước, hợp cá rồng','Floats, for surface feeders']}};
+const TK_PK=Object.keys(TK_PREY);
+const tkLive=T=>TK_PK.reduce((a,k)=>a+tkSum(T,k),0);
+let TKPREY=(()=>{try{const v=localStorage.getItem('kotsu-tkprey');return TK_PREY[v]?v:'l'}catch(e){return 'l'}})();
+function tkSetPrey(k){TKPREY=k;try{localStorage.setItem('kotsu-tkprey',k)}catch(e){}}
+const TK_PACK=[['l',1,4],['l',6,20],['l',15,45],['l',40,110],['lg',6,30],['lg',15,68],['lw',10,16],['lw',30,42],['lc',6,25],['lc',15,56]];
 // mồi viên cũ còn trong kho đổi sang mồi sống, 4 viên ra 1 con (chạy mỗi lần mở bể, chỉ đổi phần còn lại)
 function tkNoPellets(){const T=tank(),f=tkSum(T,'f');if(f<=0)return;tkAdd('spent','f',f);const l=Math.floor(f/4);if(l>0)tkAdd('earn','l',l);T.mt=Date.now();save()}
 const TK_MAXFISH=8;
@@ -819,7 +826,8 @@ function tkFeedNote(xr){const T=tank(),h=new Date().getHours(),day=dayKey();T.fe
 function tkFeedHab(){const T=tkCurObj(),H=T.feedH;if(!H)return 0;const h=new Date().getHours();const c=H[h]+.5*((H[(h+23)%24]||0)+(H[(h+1)%24]||0));return c>=3?(T.feedX??.5):0}
 function tkFeederTick(){const T=tank(),F=T.feeder;if(!F||!F.own||!F.on)return;const now=Date.now();if(!F.last){F.last=now;T.mt=now;save();return}const days=Math.floor((now-F.last)/864e5);if(days<1)return;let used=0;
   for(let k=1;k<=Math.min(days,30);k++){const t=F.last+k*864e5;for(const id in T.fish){const f=T.fish[id];if(f.del||f.dead||(f.fa||0)>t||tkFat(f,t)<=0)continue;const sp=TK_SP[f.sp]||TK_SP.piranha;const b=tkBel(f,t);if(b>.5)continue;
-    const n=Math.min(Math.max(1,Math.round((.85-b)*sp.cap/4)),tkSum(T,'l'));if(n<=0)continue;tkAdd('spent','l',n);used+=n;f.fat=Math.max(0,tkFat(f,t));f.bel=Math.min(1,b+n*4/sp.cap);f.fa=t;f.eat=(f.eat||0)+n*3.2;f.mt=now}}
+    let need=Math.max(1,(.85-b)*sp.cap),got=0;for(const k of ['l','lw','lg','lc']){while(need>0&&tkSum(T,k)>0){tkAdd('spent',k,1);used++;got+=TK_PREY[k].val;need-=TK_PREY[k].val}}if(!got)continue;
+    f.fat=Math.max(0,tkFat(f,t));f.bel=Math.min(1,b+got/sp.cap);f.fa=t;f.eat=(f.eat||0)+got*.8;f.mt=now}}
   F.last=F.last+days*864e5;T.feeder=Object.assign({},F);T.fish=Object.assign({},T.fish);T.mt=now;save();if(used)toast(L(`Máy cho ăn đã thả ${used} mồi sống cho cá`,`Auto feeder used ${used} live prey`))}
 const TK_FEEDER=250;
 // cảnh báo trước khi mua: cá trong bể có thể ăn con mới, con mới lớn lên có thể ăn cá khác, hay đánh nhau
@@ -965,6 +973,8 @@ function tkArt(spk,fat,dead,mk){const sp=TK_SP[spk]||TK_SP.piranha;mk=TK_MORPH[m
   return TKA[key]={body:tkUrl(bodySvg),tail:tkUrl(tailSvg),jaw:tkUrl(jawSvg),tox:(bx-2)/240,joX:jx/240,joY:jy/140,mouth:{x:(x1+3)/240,y:mouthY/140}}}
 function tkPreyArt(k){const key='prey|'+k;if(TKA[key])return TKA[key];let s;
   if(k==='shrimp')s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 30">${tkDefs('ps',5)}<g filter="url(#wps)"><path d="M6,16 C10,6 30,4 44,10 C50,13 52,17 48,20 C38,24 18,24 6,16 Z" fill="#f0a88a" fill-opacity=".85"/><path d="M6,16 L1,10 M6,16 L0,19 M6,16 L2,23" stroke="#c76a4c" stroke-width="1.2"/><path d="M48,12 C56,6 58,2 59,1 M47,13 C55,10 58,9 60,9" stroke="#b55a3c" stroke-width=".7" fill="none"/>${[14,20,26,32,38].map(x=>`<path d="M${x},9 q2,6 0,13" stroke="#c76a4c" stroke-width=".8" fill="none" opacity=".7"/>`).join('')}<circle cx="45" cy="13" r="1.6" fill="#1b1b1b"/><path d="M6,16 C10,6 30,4 44,10 C50,13 52,17 48,20 C38,24 18,24 6,16 Z" fill="none" stroke="#8d4a36" stroke-width=".8"/></g></svg>`;
+  else if(k==='worm')s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 30">${tkDefs('pw',6)}<g filter="url(#wpw)"><path d="M6,18 C12,8 18,24 26,14 C32,6 38,22 46,13 C50,9 54,12 56,14" stroke="#b8323a" stroke-width="4.2" stroke-linecap="round" fill="none"/><path d="M6,18 C12,8 18,24 26,14 C32,6 38,22 46,13 C50,9 54,12 56,14" stroke="#e46a6f" stroke-width="1.4" stroke-linecap="round" fill="none" opacity=".8"/></g></svg>`;
+  else if(k==='cricket')s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 30">${tkDefs('pc',7)}<g filter="url(#wpc)"><path d="M14,20 L4,28 M22,21 L18,29 M30,21 L34,29" stroke="#4a3a24" stroke-width="1.4"/><path d="M36,18 L52,6 L44,22" stroke="#5a4628" stroke-width="2" fill="none"/><ellipse cx="28" cy="16" rx="18" ry="6.5" fill="#6b5330"/><path d="M14,13 C24,8 36,9 44,14" stroke="#8a6c3e" stroke-width="2" fill="none"/><circle cx="46" cy="15" r="5" fill="#4c3b22"/><circle cx="48" cy="13.5" r="1.3" fill="#111"/><path d="M50,12 C56,4 58,2 60,1 M50,13 C57,9 59,8 60,8" stroke="#3a2c18" stroke-width=".7" fill="none"/></g></svg>`;
   else s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 30">${tkDefs('pg',8)}<g filter="url(#wpg)"><path d="M2,6 Q14,15 2,24 L16,15 Z" fill="#5a8fd8" fill-opacity=".85"/><path d="M14,15 C20,7 40,6 52,12 C56,14 56,17 52,19 C40,24 20,23 14,15 Z" fill="#cfd8c8"/><path d="M22,12 C30,9 38,10 44,13" stroke="#e0703a" stroke-width="3" opacity=".6" fill="none"/><circle cx="48" cy="14" r="2.2" fill="#1b1b1b"/><circle cx="48.6" cy="13.4" r=".7" fill="#fff"/><path d="M14,15 C20,7 40,6 52,12 C56,14 56,17 52,19 C40,24 20,23 14,15 Z" fill="none" stroke="#4b5248" stroke-width=".8"/></g></svg>`;
   return TKA[key]=tkUrl(s)}
 function tkItemArt(k,dark){const key='it|'+k;if(TKA[key])return TKA[key];let s,w=120,h=120;
@@ -1008,8 +1018,8 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
   // mồi và bọt
   const food=[],bub=[];
   const spawnBub=(x,y,r)=>{if(bub.length>40)return;const e=document.createElement('i');e.className='tk-bub';FX.appendChild(e);bub.push({x,y,r:r||3+Math.random()*4,vy:-(40+Math.random()*40),ph:Math.random()*6,el:e})};
-  const addFood=(kind,x,y0)=>{const e=document.createElement(kind==='f'?'i':'img');if(kind==='f')e.className='tk-pel';else{e.className='tk-prey';e.src=tkPreyArt(Math.random()<.5?'shrimp':'guppy');e.draggable=false}FX.appendChild(e);
-    const o={kind,x:x==null?W*(.15+Math.random()*.7):x,y:kind==='f'?TOP:(y0==null?TOP+30:Math.max(TOP+20,Math.min(SAND-10,y0))),vx:(Math.random()-.5)*30,vy:kind==='f'?20:40,age:0,el:e,ph:Math.random()*6,dir:1};food.push(o);return o};
+  const addFood=(kind,x,y0)=>{const e=document.createElement(kind==='f'?'i':'img');if(kind==='f')e.className='tk-pel';else{e.className='tk-prey';e.src=tkPreyArt((TK_PREY[kind]||TK_PREY.l).art);if(kind==='lw')e.classList.add('worm');e.draggable=false}FX.appendChild(e);
+    const o={kind,x:x==null?W*(.15+Math.random()*.7):x,y:kind==='f'||kind==='lc'?TOP+6:(y0==null?TOP+30:Math.max(TOP+20,Math.min(SAND-10,y0))),vx:(Math.random()-.5)*30,vy:kind==='f'?20:kind==='lw'?6:40,age:0,el:e,ph:Math.random()*6,dir:1};food.push(o);return o};
   const eat=(o,fd)=>{fd.el.remove();food.splice(food.indexOf(fd),1);o.jaw=1;o.food=null;
     for(let i=0;i<5;i++)spawnBub(fd.x+(Math.random()-.5)*14,fd.y,1.5+Math.random()*2);
     if(opt.onEat)opt.onEat(o.id,fd.kind)};
@@ -1028,7 +1038,7 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
     if(b==='sit'){if(o.tt<=0){o.wait=4+Math.random()*12;o.tx=Math.max(80,Math.min(W-80,o.x+(Math.random()-.5)*220));o.ty=SAND-14;o.tt=o.wait+2}return o.wait>0?(o.wait-=dt,0):.7}
     if(b==='cruise'){circ+=dt*.25*o.sp.spd;o.tx=W/2+Math.cos(circ+o.id.length)*W*.36;o.ty=H*.45+Math.sin(circ*1.3+o.id.length)*H*.22;return 1}
     return 1};
-  const canSee=(o,fd)=>{const b=o.sp.beh;if(b==='surface'&&fd.y>H*.62&&fd.kind==='f')return false;if(b==='ambush'&&fd.kind==='f'&&Math.hypot(fd.x-o.x,fd.y-o.y)>260)return false;if(b==='ambush'&&fd.kind==='l'&&Math.hypot(fd.x-o.x,fd.y-o.y)>380)return false;if(b==='lurktop'&&fd.y>H*.55)return false;if(b==='sit'&&fd.kind==='l'&&Math.hypot(fd.x-o.x,fd.y-o.y)>300)return false;return true};
+  const canSee=(o,fd)=>{const b=o.sp.beh;if(b==='surface'&&fd.y>H*.62&&fd.kind==='f')return false;if(b==='ambush'&&fd.kind==='f'&&Math.hypot(fd.x-o.x,fd.y-o.y)>260)return false;if(b==='ambush'&&fd.kind[0]==='l'&&Math.hypot(fd.x-o.x,fd.y-o.y)>380)return false;if(b==='lurktop'&&fd.y>H*.55)return false;if(b==='sit'&&fd.kind==='l'&&Math.hypot(fd.x-o.x,fd.y-o.y)>300)return false;return true};
   const HB=o=>tkHab(o.f.sp);let wq=tkWater();
   const scare=(p,x,y,t)=>{const e=Math.hypot(p.x-x,p.y-y)||1;p.vx+=(p.x-x)/e*170;p.vy+=(p.y-y)/e*100;p.scare=p.scareT=t;p.food=null;p.rest=0;p.beg=0;
     if(HB(p).shy>.45||p.f.fry){const [hx,hy]=hideSpot(p);p.tx=hx;p.ty=hy}else{p.tx=Math.max(60,Math.min(W-60,p.x+(p.x-x)/e*300));p.ty=Math.max(TOP+40,Math.min(SAND-30,p.y+(p.y-y)/e*150))}};
@@ -1081,10 +1091,12 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
     // mồi
     for(let i=food.length-1;i>=0;i--){const fd=food[i];fd.age+=dt;fd.ph+=dt*3;
       if(fd.kind==='f'){if(fd.y<SAND){fd.vy=Math.min(26,fd.vy+dt*6);fd.y+=fd.vy*dt;fd.x+=Math.sin(fd.ph)*8*dt}else fd.y=SAND;if(fd.age>45){fd.el.remove();food.splice(i,1);try{tkDirt(.01)}catch(e){}continue}}
+      else if(fd.kind==='lw'){if(fd.y<SAND-8){fd.vy=Math.min(24,fd.vy+dt*8);fd.y+=fd.vy*dt}else fd.y=SAND-8;fd.x+=Math.sin(fd.ph*2.5+i)*12*dt;fd.dir=Math.sin(fd.ph*1.3)>0?1:-1}
+      else if(fd.kind==='lc'){fd.y=TOP+6+Math.sin(fd.ph*2)*1.5;fd.x+=Math.sin(fd.ph*.5+i)*22*dt;if(fd.x<30)fd.x=30;if(fd.x>W-30)fd.x=W-30;fd.dir=Math.cos(fd.ph*.5+i)>0?1:-1}
       else{let ax=Math.sin(fd.ph*.7+i)*60,ay=Math.cos(fd.ph*.9+i)*40;let near=null,nd=1e9;fish.forEach(o=>{if(o.dead)return;const d=Math.hypot(o.x-fd.x,o.y-fd.y);if(d<nd){nd=d;near=o}});
-        if(near&&nd<170){ax+=(fd.x-near.x)/nd*300;ay+=(fd.y-near.y)/nd*300}fd.vx+=ax*dt;fd.vy+=ay*dt;const sp=Math.hypot(fd.vx,fd.vy),mx=near&&nd<170?120:55;if(sp>mx){fd.vx*=mx/sp;fd.vy*=mx/sp}
+        if(near&&nd<170){ax+=(fd.x-near.x)/nd*300;ay+=(fd.y-near.y)/nd*300}fd.vx+=ax*dt;fd.vy+=ay*dt;const sp=Math.hypot(fd.vx,fd.vy),mx=(near&&nd<170?120:55)*(fd.kind==='lg'?1.45:1);if(sp>mx){fd.vx*=mx/sp;fd.vy*=mx/sp}
         fd.x+=fd.vx*dt;fd.y+=fd.vy*dt;if(fd.x<30){fd.x=30;fd.vx=Math.abs(fd.vx)}if(fd.x>W-30){fd.x=W-30;fd.vx=-Math.abs(fd.vx)}if(fd.y<TOP+20){fd.y=TOP+20;fd.vy=Math.abs(fd.vy)}if(fd.y>SAND-10){fd.y=SAND-10;fd.vy=-Math.abs(fd.vy)}if(Math.abs(fd.vx)>5)fd.dir=fd.vx>0?1:-1}
-      const z=fd.kind==='f'?7:46;fd.el.style.transform=`translate(${(fd.x-z/2)*s}px,${(fd.y-z/4)*s}px)`+(fd.kind==='l'?` scaleX(${fd.dir})`:'');if(fd.kind==='l')fd.el.style.width=z*s+'px';else{fd.el.style.width=fd.el.style.height=z*s+'px'}}
+      const z=fd.kind==='f'?7:fd.kind==='lw'?34:46;fd.el.style.transform=`translate(${(fd.x-z/2)*s}px,${(fd.y-z/4)*s}px)`+(fd.kind[0]==='l'?` scaleX(${fd.dir})`:'');if(fd.kind[0]==='l')fd.el.style.width=z*s+'px';else{fd.el.style.width=fd.el.style.height=z*s+'px'}}
     // cá
     fish.forEach(o=>{const f=o.f,sp=o.sp,size=tkSize(f),Lw=sp.len*size*240/152;
       if(o.dead){o.y+=(TOP+10-o.y)*dt*.3;o.x+=Math.sin(now/3000+o.ph)*6*dt;o.ang=Math.PI;o.el.style.width=Lw*s+'px';o.el.style.transform=`translate(${(o.x-Lw/2)*s}px,${(o.y-Lw*70/240)*s}px)`;o.fi.style.transform=`scaleX(${o.dir}) rotate(180deg)`;return}
@@ -1093,8 +1105,8 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
       // tìm mồi
       if(hungry&&food.length){if(!o.food||!food.includes(o.food)){if(o.notice<=0)o.notice=(.25+Math.random()*(sp.beh==='bottom'||sp.beh==='sit'?1.6:sp.beh==='school'?.4:.9))/Math.max(.35,Math.min(1,o.act));o.notice-=dt;
           if(o.notice<=0){let best=null,bd=1e9;food.forEach(fd=>{if(!canSee(o,fd))return;const d=Math.hypot(fd.x-o.x,fd.y-o.y);if(d<bd){bd=d;best=fd}});o.food=best;o.notice=0}}
-        if(o.food){const fd=o.food;const lead=fd.kind==='l'?.35:0;o.tx=fd.x+(fd.vx||0)*lead;o.ty=fd.y+(fd.vy||0)*lead;const d=Math.hypot(fd.x-o.x,fd.y-o.y);
-          spd=sp.spd*70*(.9+size*.4)*weak*(fd.kind==='l'?1.7:1.25)*((sp.beh==='ambush'||sp.beh==='lurktop'||sp.beh==='sit'||sp.beh==='hover')&&d<300?2.6:1)*(sp.beh==='dash'?1.2:1);o.tt=.5}}
+        if(o.food){const fd=o.food;const lead=fd.kind[0]==='l'?.35:0;o.tx=fd.x+(fd.vx||0)*lead;o.ty=fd.y+(fd.vy||0)*lead;const d=Math.hypot(fd.x-o.x,fd.y-o.y);
+          spd=sp.spd*70*(.9+size*.4)*weak*(fd.kind[0]==='l'?1.7:1.25)*((sp.beh==='ambush'||sp.beh==='lurktop'||sp.beh==='sit'||sp.beh==='hover')&&d<300?2.6:1)*(sp.beh==='dash'?1.2:1);o.tt=.5}}
       else o.food=null;
       if(o.jump>0){o.jump-=dt;const pj=Math.min(1,1-o.jump/1.4);o.x=Math.max(Lw*.4,Math.min(W-Lw*.4,o.x+o.dir*90*dt));o.y=o.jy-Math.sin(Math.PI*pj)*Math.max(60,o.jy-TOP+40);o.vx=o.dir*90;o.vy=-Math.cos(Math.PI*pj)*140;if(o.jump<=0){o.y=Math.max(TOP+25,o.jy);o.vy=40;for(let i=0;i<12;i++)spawnBub(o.x+(Math.random()-.5)*50,TOP+10,2+Math.random()*4);o.tt=0}}else{
       const dx=o.tx-o.x,dy=o.ty-o.y,dd=Math.hypot(dx,dy)||1;const want=dd<20?0:spd;const k=Math.min(1,dt*(o.food?3.2:1.4));
@@ -1126,7 +1138,7 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
 /* ---- màn Bể cá ---- */
 let TKV=null,TKTAB='fish';
 function tkFeed(id,kind){const T=tank();const f=T.fish[id];if(!f)return;const sp=TK_SP[f.sp]||TK_SP.piranha,now=Date.now();
-  const val=kind==='l'?4:1;const v=Math.max(0,tkFat(f,now)),b=tkBel(f,now);f.fat=v;f.bel=Math.min(1,b+val/sp.cap);f.fa=now;f.eat=(f.eat||0)+Math.round(val*(1-.6*tkWater(now))*(f.sick?.3:1)*(f.groUntil>now?1.5:1)*100)/100;f.mt=now;tkDirt(.002*val);T.fish=Object.assign({},T.fish,{[id]:Object.assign({},f)});
+  const val=(TK_PREY[kind]||{val:1}).val;const v=Math.max(0,tkFat(f,now)),b=tkBel(f,now);f.fat=v;f.bel=Math.min(1,b+val/sp.cap);f.fa=now;f.eat=(f.eat||0)+Math.round(val*(1-.6*tkWater(now))*(f.sick?.3:1)*(f.groUntil>now?1.5:1)*100)/100;f.mt=now;tkDirt(.002*val);T.fish=Object.assign({},T.fish,{[id]:Object.assign({},f)});
   tkAdd('spent',kind,1);clearTimeout(tkFeed.t);tkFeed.t=setTimeout(save,700);tkPanel()}
 function tkStarter(){const T=tank();
   shell(`${header()}<div class="h">${L('Chọn con cá đầu tiên','Pick your first fish')}</div><div class="tiny" style="margin:-4px 4px 14px">${L('Chọn một con để nuôi. Học thẻ ra xu, lấy xu mua mồi cho nó ăn. Bỏ đói lâu thì cá gầy rồi chết.','Pick one to raise. Studying earns coins; buy food with them. Starve it too long and it dies.')}</div>
@@ -1156,7 +1168,7 @@ function tankScreen(){if(!TKIN)return tkSavesScreen();const T=tank();tkCheckDeat
    <div class="tkhud"><div class="hudl"><button class="hbtn" id="tksaves" title="${L('Đổi bể','Switch tank')}">${TKI.grid}</button><button class="hbtn" id="tkview2" title="${L('Ngắm bể','Watch mode')}">${TKI.eye}</button><span class="hname">${esc(tkName(TKCUR))}</span></div><div class="hudr" id="tkinv"></div></div>
    <div class="tkhint" id="tkmsg"></div>
    <div class="tkfoot"><div class="tkdock">
-     <button class="dk ${TKTOOL==='l'?'on':''}" data-tktool="l"><span class="dki"><img src="${tkPreyArt('shrimp')}" alt=""></span><span class="dkl">${L('Thả mồi','Feed')}</span><em id="tklc"></em></button>
+     <button class="dk ${TKTOOL==='l'?'on':''}" data-tktool="l" id="tkfeedb"><span class="dki"><img id="tkpimg" src="${tkPreyArt(TK_PREY[TKPREY].art)}" alt=""></span><span class="dkl">${L('Thả mồi','Feed')}</span><em id="tklc"></em></button><div class="tkppop" id="tkppop"></div>
      <button class="dk ${TKTOOL==='k'?'on':''}" data-tktool="k"><span class="dki">${TKI.hand}</span><span class="dkl">${L('Gõ kính','Knock')}</span></button>
      <button class="dk wash" id="tkwash"><span class="dki">${TKI.bucket}</span><span class="dkl">${L('Thay nước','Water')}</span><em id="tkwashc"></em></button></div>
     <nav class="tkmenu">${tabs.map(([k,l,ic])=>`<button data-tks="${k}" class="mk mk-${k} ${TKOPEN&&TKTAB===k?'on':''}"><span class="dki">${TKI[ic]}</span><span class="dkl">${l}</span></button>`).join('')}</nav></div>
@@ -1167,11 +1179,19 @@ function tankScreen(){if(!TKIN)return tkSavesScreen();const T=tank();tkCheckDeat
   // âm thanh cần một lần chạm mới phát được; rời tab thì tắt
   const stg=$('#tkstage');stg.addEventListener('pointerdown',()=>TKSND.wake(hasAir()),{once:true});if(TKSND.wakeOk)TKSND.wake(hasAir());
   clearInterval(tankScreen.iv);tankScreen.iv=setInterval(()=>{if(!document.querySelector('.tkgame #tkview')){TKSND.stop();clearInterval(tankScreen.iv);return}if(document.hidden)TKSND.stop()},1000);
-  const drop=(k,x,y)=>{const T=tank();const have=tkSum(T,k)-TKV.foodCount(k);if(have<=0){toast(L('Hết mồi sống. Mở Cửa hàng mua thêm nhé.','No live prey. Buy more in the Shop.'));return}
+  const drop=(k,x,y)=>{const T=tank();const have=tkSum(T,k)-TKV.foodCount(k);if(have<=0){const other=TK_PK.some(q=>q!==k&&tkSum(T,q)-TKV.foodCount(q)>0);toast(other?L(`Hết ${TK_PREY[k].n[0].toLowerCase()}. Đè nút Thả mồi để chọn loại mồi khác.`,`Out of ${TK_PREY[k].n[1].toLowerCase()}. Hold Feed to pick another prey.`):L('Hết mồi sống. Mở Cửa hàng mua thêm nhé.','No live prey. Buy more in the Shop.'));return}
     if(TKV.foodCount(k)>=10)return;if(!Object.values(T.fish).some(f=>!f.del&&!f.dead))toast(L('Trong bể chưa có cá nào còn sống.','No living fish in the tank.'));TKV.food(k,x,y);TKSND.play('drop');try{tkFeedNote(x/(TKV.W||1000))}catch(e){}tkInv()};
-  let ht=0;const tmsg=(show)=>{if(TKTOOL==='f')TKTOOL='l';const m=$('#tkmsg');if(!m)return;m.textContent=TKTOOL==='k'?L('Chạm vào bể để gõ kính chỗ đó','Tap the tank to knock there'):L('Chạm vào bể để thả mồi sống','Tap the tank to drop live prey');if(show){m.classList.add('on');clearTimeout(ht);ht=setTimeout(()=>m.classList.remove('on'),2600)}};tmsg(true);
-  $$('[data-tktool]').forEach(b=>b.onclick=()=>{TKTOOL=b.dataset.tktool;$$('[data-tktool]').forEach(x=>x.classList.toggle('on',x===b));tmsg(true)});
-  $('#tkview').addEventListener('click',e=>{if(e.target.closest('.tk-it'))return;const x=TKV.toX(e.clientX),y=TKV.toY(e.clientY);if(TKTOOL==='k'){TKV.knock(x,y);TKSND.play('knock');return}drop('l',x,y)});
+  let ht=0;const tmsg=(show)=>{if(TKTOOL==='f')TKTOOL='l';const m=$('#tkmsg');if(!m)return;m.textContent=TKTOOL==='k'?L('Chạm vào bể để gõ kính chỗ đó','Tap the tank to knock there'):L(`Chạm vào bể để thả ${TK_PREY[TKPREY].n[0].toLowerCase()} · đè nút để đổi mồi`,`Tap the tank to drop ${TK_PREY[TKPREY].n[1].toLowerCase()} · hold to switch`);if(show){m.classList.add('on');clearTimeout(ht);ht=setTimeout(()=>m.classList.remove('on'),2600)}};tmsg(true);
+  const pop=$('#tkppop'),fb=$('#tkfeedb');let lp=0,lpd=false;
+  const popDraw=()=>{const T=tank();pop.innerHTML=`<div class="tkpp-h">${L('Chọn mồi','Choose prey')}</div>`+TK_PK.map(k=>{const P=TK_PREY[k],n=tkSum(T,k)-(TKV?TKV.foodCount(k):0);return `<button data-tkpk="${k}" class="${k===TKPREY?'on':''} ${n>0?'':'empty'}"><img src="${tkPreyArt(P.art)}" alt=""><span><b>${L(P.n[0],P.n[1])}</b><small>${L(P.d[0],P.d[1])}</small></span><em>${Math.max(0,n)}</em></button>`}).join('');
+    $$('[data-tkpk]',pop).forEach(b=>b.onclick=e=>{e.stopPropagation();tkSetPrey(b.dataset.tkpk);TKTOOL='l';$$('[data-tktool]').forEach(x=>x.classList.toggle('on',x.dataset.tktool==='l'));$('#tkpimg').src=tkPreyArt(TK_PREY[TKPREY].art);pop.classList.remove('open');tkInv();tmsg(true)})};
+  const popOpen=()=>{popDraw();pop.classList.add('open');if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}};
+  fb.addEventListener('pointerdown',()=>{lpd=false;clearTimeout(lp);lp=setTimeout(()=>{lpd=true;popOpen()},420)});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>fb.addEventListener(ev,()=>clearTimeout(lp)));
+  fb.addEventListener('contextmenu',e=>{e.preventDefault();lpd=true;popOpen()});
+  document.addEventListener('pointerdown',e=>{if(pop.classList.contains('open')&&!e.target.closest('#tkppop,#tkfeedb'))pop.classList.remove('open')},true);
+  $$('[data-tktool]').forEach(b=>b.onclick=()=>{if(b===fb&&lpd){lpd=false;return}TKTOOL=b.dataset.tktool;$$('[data-tktool]').forEach(x=>x.classList.toggle('on',x===b));tmsg(true)});
+  $('#tkview').addEventListener('click',e=>{if(e.target.closest('.tk-it'))return;const x=TKV.toX(e.clientX),y=TKV.toY(e.clientY);if(TKTOOL==='k'){TKV.knock(x,y);TKSND.play('knock');return}drop(TKPREY,x,y)});
   $('#tkwash').onclick=()=>{const c=tkWaterCost();if(tkSum(tank(),'c')<c){toast(L(`Cần ${c} xu để thay nước`,`Need ${c} coins`));return}tkAdd('spent','c',c);const T=tank();T.water={d:0,at:Date.now()};T.mt=Date.now();save();const m=document.querySelector('#tkview .tk-murk');if(m)m.style.opacity=0;TKSND.play('splash');toast(L('Đã thay nước sạch','Water changed'));tkInv()};
   $('#tksaves').onclick=()=>{TKIN=false;TKSND.stop();render()};
   document.body.classList.remove('tkviewing');{const G=$('.tkgame'),stg=$('.tkstage');$('#tkview2').onclick=e=>{e.stopPropagation();setOpen(false);G.classList.add('view');document.body.classList.add('tkviewing');toast(L('Chạm vào bể để thoát chế độ ngắm','Tap the tank to exit'))};
@@ -1180,13 +1200,13 @@ function tankScreen(){if(!TKIN)return tkSavesScreen();const T=tank();tkCheckDeat
   $$('[data-tks]').forEach(b=>b.onclick=()=>{if(TKOPEN&&TKTAB===b.dataset.tks){if(!b.closest('.tkshtabs'))setOpen(false);return}TKTAB=b.dataset.tks;$('#tksht').textContent=(tabs.find(x=>x[0]===TKTAB)||tabs[0])[1];tkPanel();$('#tkshb').scrollTop=0;setOpen(true)});
   $('#tkshx').onclick=()=>setOpen(false);
   tkInv();tkPanel()}
-function tkInv(){const e=$('#tkinv');if(!e)return;const T=tank(),fl=k=>TKV?TKV.foodCount(k):0,d=tkWater(),ph=tkPhase(),lv=tkSum(T,'l')-fl('l');
+function tkInv(){const e=$('#tkinv');if(!e)return;const T=tank(),fl=k=>TKV?TKV.foodCount(k):0,d=tkWater(),ph=tkPhase(),lv=TK_PK.reduce((a,k)=>a+tkSum(T,k)-fl(k),0),lc1=tkSum(T,TKPREY)-fl(TKPREY);
   e.innerHTML=`<span class="hpill coin"><svg class="hcoin2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#f3c24a"/><circle cx="12" cy="12" r="8" fill="none" stroke="#d9a22c" stroke-width="1.4"/><rect x="9.6" y="9.6" width="4.8" height="4.8" rx=".6" fill="none" stroke="#b98316" stroke-width="1.6"/></svg><b>${tkSum(T,'c')}</b></span><span class="hpill"><img class="hic" src="${tkPreyArt('shrimp')}" alt=""><b>${lv}</b></span>
    <span class="hpill water ${d>=.5?'bad':''}" title="${esc(tkWaterLbl(d))}"><svg class="hdrop" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5C9 7 5.5 10.6 5.5 14.6a6.5 6.5 0 0 0 13 0C18.5 10.6 15 7 12 2.5z" fill="${d>=.5?'#9aa56a':'#5cb8e6'}"/><path d="M9 15.2a3 3 0 0 0 2.4 2.9" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".8"/></svg><b>${Math.round((1-d)*100)}%</b></span>
    <span class="hpill ph ph-${ph}">${TKI[ph==='day'?'sun':ph==='night'?'moon':'dusk']}<b>${tkPhaseLbl(ph)}</b></span>
    <button class="hbtn ${TKSND.mus?'':'off'}" id="tkmus" title="${L('Nhạc nền','Music')}">${TKI.note}</button><button class="hbtn ${TKSND.on?'':'off'}" id="tksnd" title="${L('Âm thanh','Sound')}">${TKSND.on?TKI.snd:TKI.mute}</button>`;
   $('#tksnd').onclick=()=>{TKSND.toggle();tkInv()};$('#tkmus').onclick=()=>{TKSND.toggleMus();tkInv()};
-  const lc=$('#tklc');if(lc)lc.textContent=lv;const wc=$('#tkwashc');if(wc)wc.textContent=tkWaterCost();const w=$('#tkwash');if(w)w.classList.toggle('alert',d>=.5)}
+  const lc=$('#tklc');if(lc)lc.textContent=lc1;const wc=$('#tkwashc');if(wc)wc.textContent=tkWaterCost();const w=$('#tkwash');if(w)w.classList.toggle('alert',d>=.5)}
 const TKI=(()=>{const w=d=>`<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;return {
   clock:w('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),bowl:w('<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7c0-1 1-2 1-3M14 7c0-1 1-2 1-3"/>'),
   ruler:w('<path d="M3 17 17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'),bolt:w('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'),
@@ -1243,7 +1263,7 @@ function tkMedRow(id,f,part){const T=tank(),now=Date.now(),own=k=>tkSum(T,k),lbl
   if(part==='sick')return h;h='';h+=`<div class="tkmeds">${tags.map(t=>`<span class="tkbuff">${t}</span>`).join('')}${f.vit>now?'':`<button class="btn line sm" data-tkmed="${id}|vit">${L('Vitamin','Vitamins')} · ${lbl('vit')}</button>`}${f.groUntil>now||f.fry&&tkSize(f)<(TK_SP[f.sp]||TK_SP.piranha).min?'':`<button class="btn line sm" data-tkmed="${id}|gro">${L('Kích lớn','Booster')} · ${lbl('gro')}</button>`}</div>`;return h}
 function tkPanel(){tkInv();const p=$('#tkpanel');if(!p)return;const T=tank(),now=Date.now();const cfg=tkCfg();
   if(TKTAB==='fish'){const list=Object.entries(T.fish).filter(([,f])=>!f.del).sort((a,b)=>(a[1].born||0)-(b[1].born||0));
-    const FD=T.feeder||{};const fdHTML=FD.own?`<div class="card tkfeeder"><span class="tkpill k-feed">${TKI.bowl}</span><div><b>${L('Máy cho ăn tự động','Auto feeder')}</b><div class="tiny">${FD.on?L(`Đang bật. Mỗi ngày tự cho ăn bằng mồi sống trong kho (còn ${tkSum(T,'l')} con).`,`On. Feeds daily from stock (${tkSum(T,'l')} left).`):L('Đang tắt.','Off.')}</div></div><button class="btn ${FD.on?'line':'bee'} sm" id="tkfdon">${FD.on?L('Tắt','Turn off'):L('Bật','Turn on')}</button></div>`:'';
+    const FD=T.feeder||{};const fdHTML=FD.own?`<div class="card tkfeeder"><span class="tkpill k-feed">${TKI.bowl}</span><div><b>${L('Máy cho ăn tự động','Auto feeder')}</b><div class="tiny">${FD.on?L(`Đang bật. Mỗi ngày tự cho ăn bằng mồi sống trong kho (còn ${tkLive(T)} con).`,`On. Feeds daily from stock (${tkLive(T)} left).`):L('Đang tắt.','Off.')}</div></div><button class="btn ${FD.on?'line':'bee'} sm" id="tkfdon">${FD.on?L('Tắt','Turn off'):L('Bật','Turn on')}</button></div>`:'';
     p.innerHTML=fdHTML+(list.length?list.map(([id,f])=>{const sp=TK_SP[f.sp]||TK_SP.piranha,v=tkFat(f,now),[st,stl]=tkState(f.dead?0:v),sz=tkSize(f),A=tkArt(f.sp,Math.max(0,v),!!f.dead,f.m),tr=tkTier(f.sp,f.m);
       const left=tkLeft(f),gd=TK_GUARD[f.sp]||0;
       return `<div class="tkfc card st-${st}"><div class="tkfp"><img src="${A.tail}" alt=""><img src="${A.body}" alt=""><img src="${A.jaw}" alt=""></div>
@@ -1274,7 +1294,7 @@ function tkPanel(){tkInv();const p=$('#tkpanel');if(!p)return;const T=tank(),now
        const own=owned(o);return card(decoArt(o),tierB(o.t)+L(decoName(o)[0],decoName(o)[1]),`<div class="tkchips">${tkChip('home',o.kind==='it'?L('Trang trí, kéo để đổi chỗ','Decor, drag to move'):o.kind==='light'?L('Đèn bể','Light'):L('Cát nền','Sand'))}</div>`,o.price,`data-tkbuy="${i}" ${gone||own?'disabled':''}`,gone?L('Đã mua','Bought'):own?L('Đã có','Owned'):'',`tier${o.t}${gone?' gone':''}`)}).join('')}</div>
      <div class="tkshh">${L('Thiết bị','Equipment')}</div><div class="tkgrid packs">${card(`<span class="tkpill k-feed">${TKI.bowl}</span>`,L('Máy cho ăn tự động','Auto feeder'),L('Mỗi ngày tự thả mồi sống trong kho cho con nào bụng còn dưới nửa, kể cả khi anh không mở app.','Feeds fish from your live prey stock every day, even when the app is closed.'),TK_FEEDER,`data-tkfeed="1" ${(T.feeder||{}).own?'disabled':''}`,(T.feeder||{}).own?L('Đã có','Owned'):'')}</div>
      <div class="tkshh">${L('Thuốc, bán mọi lúc','Medicine, always in stock')}</div><div class="tkgrid packs meds">${Object.keys(TK_MED).map(k=>{const m=TK_MED[k],own=tkSum(T,k);return card(`<span class="tkpill k-${k}"><i></i></span>`,L(m.n[0],m.n[1]),(m.cure?L(`Chữa ${TK_SICK[m.cure].n[0].toLowerCase()}.`,`Cures ${TK_SICK[m.cure].n[1].toLowerCase()}.`):L(m.d[0],m.d[1]))+(own?' '+L(`Đang có ${own}.`,`Have ${own}.`):''),m.price,`data-tkbm="${k}"`)}).join('')}</div>
-     <div class="tkshh">${L('Mồi sống, bán mọi lúc','Live prey, always in stock')}</div><div class="tkgrid packs">${TK_PACK.map(([k,n,pr,nm],i)=>card(`<span class="tkpreys">${Array.from({length:Math.min(4,Math.ceil(Math.sqrt(n)))},(_,j)=>`<img src="${tkPreyArt(j%2?'guppy':'shrimp')}" alt="">`).join('')}</span>`,L(nm[0],nm[1]),'',pr,`data-tkbp="${i}"`)).join('')}</div>
+     <div class="tkshh">${L('Mồi sống, bán mọi lúc','Live prey, always in stock')}</div><div class="tkgrid packs">${TK_PACK.map(([k,n,pr],i)=>{const P=TK_PREY[k];return card(`<span class="tkpreys">${Array.from({length:Math.min(4,Math.ceil(Math.sqrt(n)))},()=>`<img src="${tkPreyArt(P.art)}" alt="">`).join('')}</span>`,`${n} ${L(P.n[0].toLowerCase(),P.n[1].toLowerCase())}`,`<div class="tkchips">${tkChip('bowl','×'+P.val,'',L('Độ no mỗi con','Fullness per piece'))}${tkChip('home',L(P.d[0],P.d[1]))}</div>${tkSum(T,k)?`<div class="tiny">${L(`Đang có ${tkSum(T,k)}`,`Have ${tkSum(T,k)}`)}</div>`:''}`,pr,`data-tkbp="${i}"`)}).join('')}</div>
      ${(T.lights||[]).length>1||(T.sands||[]).length>1?`<div class="tkshh">${L('Đèn và cát đã có','Owned lights and sand')}</div><div class="seg tkown">${(T.lights||['day']).map(k=>`<button data-tkul="${k}" class="${T.light===k?'on':''}">${L(TK_LIGHT[k].n[0],TK_LIGHT[k].n[1])}</button>`).join('')}</div><div class="seg tkown" style="margin-top:8px">${(T.sands||['light']).map(k=>`<button data-tkus="${k}" class="${T.sand===k?'on':''}">${L(TK_SAND[k].n[0],TK_SAND[k].n[1])}</button>`).join('')}</div>`:''}`;
     const cd=()=>{const e=$('#tkcd');if(!e)return false;if(dayKey()!==day){tkPanel();return false}const ms=dayEnd()-Date.now(),h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4),sc=Math.floor(ms%6e4/1e3);e.textContent=L(`Đổi hàng sau ${h}:${String(m).padStart(2,'0')}:${String(sc).padStart(2,'0')}`,`New stock in ${h}:${String(m).padStart(2,'0')}:${String(sc).padStart(2,'0')}`);return true};
     clearInterval(tkPanel.cd);if(cd())tkPanel.cd=setInterval(()=>{if(!cd())clearInterval(tkPanel.cd)},1000);
@@ -1291,7 +1311,7 @@ function tkPanel(){tkInv();const p=$('#tkpanel');if(!p)return;const T=tank(),now
       T.mt=now;save();tkPanel()});
     $$('[data-tkul]').forEach(b=>b.onclick=()=>{T.light=b.dataset.tkul;T.smt=T.mt=Date.now();save();apply('tk-l-',/tk-l-\w+/,T.light);tkPanel()});
     $$('[data-tkus]').forEach(b=>b.onclick=()=>{T.sand=b.dataset.tkus;T.smt=T.mt=Date.now();save();apply('tk-s-',/tk-s-\w+/,T.sand);tkPanel()});
-    $$('[data-tkbp]').forEach(b=>b.onclick=()=>{const [k,n,pr]=TK_PACK[+b.dataset.tkbp];if(!pay(pr))return;tkAdd('earn',k,n);save();toast(L(`Đã mua ${n} mồi`,`Bought ${n}`));tkPanel()});return}
+    $$('[data-tkbp]').forEach(b=>b.onclick=()=>{const [k,n,pr]=TK_PACK[+b.dataset.tkbp];if(!pay(pr))return;tkAdd('earn',k,n);save();toast(L(`Đã mua ${n} ${TK_PREY[k].n[0].toLowerCase()}`,`Bought ${n} ${TK_PREY[k].n[1].toLowerCase()}`));tkPanel();tkInv()});return}
   if(TKTAB==='market'){const yd=new Date(Date.parse(dayKey())-864e5).toDateString();
     p.innerHTML=`<div class="card"><div class="tiny" style="margin-bottom:10px">${L('Giá chợ đổi mỗi ngày. Dòng cá nào anh bán nhiều thì rớt giá, vài ngày không bán thì hồi lại. 100% là giá bình thường.','Prices change daily. Selling a lot of one kind drops its price; it recovers over a few days. 100% is normal.')}</div>
      ${Object.keys(TK_SP).map(k=>{const M=tkMarket(k),Y=tkMarket(k,yd),pc=Math.round(M.m*100),d=pc-Math.round(Y.m*100);return `<div class="tkmk"><span>${L(TK_SP[k].n[0],TK_SP[k].n[1])}</span><div class="meter ${pc<70?'low':pc>110?'high':''}"><i style="width:${Math.min(100,pc/1.3)}%"></i></div><b>${pc}%</b><span class="tkdl ${d>0?'up':d<0?'dn':''}">${d>0?'▲ '+d:d<0?'▼ '+(-d):'·'}</span>${M.glut>.3?`<span class="tiny tkglut">${L('đang ế','oversupplied')}</span>`:''}</div>`}).join('')}</div>`;return}
@@ -1311,7 +1331,7 @@ function tkMiniHTML(){if(S.tankHome===0)return '';const T=tank();tkCheckDeaths()
   const fs=Object.values(T.fish).filter(f=>!f.del);const warn=fs.filter(f=>!f.dead&&(tkFat(f,now)<.35||tkLeft(f)<1)),dead=fs.filter(f=>f.dead);
   const nm=f=>f.name||tkFname(f.sp,f.m);
   const wd=tkWater(now);const msg=wd>=.6&&fs.some(f=>!f.dead)?L('Nước bể bẩn rồi, vào thay nước cho cá nhé','The water is dirty, change it'):!T.started&&!fs.length?L('Bấm vào để chọn con cá đầu tiên','Tap to pick your first fish'):dead.length?L(`${dead.map(nm).join(', ')} đã chết đói`,`${dead.map(nm).join(', ')} starved`):warn.length?L(`${warn.map(nm).join(', ')} đang đói lắm, cho ăn đi anh`,`${warn.map(nm).join(', ')} is very hungry`):fs.length?L('Cá đang khỏe','All fish are fine'):L('Bể trống','Empty tank');
-  return `<button class="card tkmini" id="tkmini"><div class="tkmv" id="tkmv"></div><div class="tkmt"><b>${L('Bể cá','Fish tank')}</b><span class="tiny ${dead.length||warn.length||wd>=.6?'warn':''}">${esc(msg)}</span><span class="tiny"><i class="tkdot live"></i>${tkSum(T,'l')} · <i class="tkdot coin"></i>${tkSum(T,'c')}</span></div></button>`}
+  return `<button class="card tkmini" id="tkmini"><div class="tkmv" id="tkmv"></div><div class="tkmt"><b>${L('Bể cá','Fish tank')}</b><span class="tiny ${dead.length||warn.length||wd>=.6?'warn':''}">${esc(msg)}</span><span class="tiny"><i class="tkdot live"></i>${tkLive(T)} · <i class="tkdot coin"></i>${tkSum(T,'c')}</span></div></button>`}
 function tkMiniMount(){const v=$('#tkmv');if(!v)return;tkMount(v,{});const b=$('#tkmini');if(b)b.onclick=()=>{TKIN=true;TAB='tank';render()}}
 
 /* ---------- lock ---------- */
