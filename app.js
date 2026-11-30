@@ -333,7 +333,7 @@ function sys(){
     $$('[data-sf]').forEach(b=>b.onclick=()=>{SFX.set(b.dataset.sf==='1');draw()});
     $('#sfv').oninput=e=>{S.sfxv=+e.target.value/100;save()};$('#sfv').onchange=()=>SFX.play('ok');
     $$('[data-try]').forEach(b=>b.onclick=()=>SFX.play(b.dataset.try));
-    const chk=()=>{const e=$('#schk');if(e)SYNC.check().then(r=>{const x=$('#schk');if(x)x.textContent=`${r.code} · ${r.due} ${L('thẻ đến hạn','due')} · ${r.n} ${L('thẻ','cards')}`}).catch(()=>{})};chk();
+    const chk=()=>{const e=$('#schk');if(e)SYNC.check().then(r=>{const x=$('#schk');if(x)x.textContent=`${r.code} · ${r.due} ${L('thẻ đến hạn','due')} · ${r.n} ${L('thẻ','cards')} · ${L('bản','v')} ${window.APPV||''}`}).catch(()=>{})};chk();
     if($('#ssync'))$('#ssync').onclick=async()=>{await SYNC.run();chk()};
     if($('#sfull'))$('#sfull').onclick=async()=>{const b=$('#sfull');b.disabled=true;b.textContent=L('Đang gửi…','Sending…');let n=0;try{n=await SYNC.full()}catch(e){}b.disabled=false;b.textContent=L('Gửi lại toàn bộ','Resend everything');toast(L(`Đã gửi lại ${n} thẻ có thay đổi`,`Resent ${n} changed cards`));chk()};
     $$('[data-dk]').forEach(b=>b.onclick=()=>{S.deco=b.dataset.dk;save();decoFill();draw()});
@@ -831,7 +831,9 @@ function daily(){const k=dayKey();if(!S.daily||S.daily.day!==k)S.daily={day:k,n:
 function mergeDaily(a,b){if(!a||!a.day)return b;if(!b||!b.day)return a;
   if(a.day!==b.day){const ta=Date.parse(a.day)||0,tb=Date.parse(b.day)||0;return tb>ta?b:a}
   const mx=(x,y)=>Math.max(+x||0,+y||0);const mo=(x,y)=>{const o=Object.assign({},x||{});for(const k in (y||{}))o[k]=mx(o[k],y[k]);return o};
-  return {day:a.day,n:mx(a.n,b.n),ms:mx(a.ms,b.ms),again:mx(a.again,b.again),dbt:mx(a.dbt,b.dbt),nw:mo(a.nw,b.nw),rv:mo(a.rv,b.rv)}}
+  const o={day:a.day,n:mx(a.n,b.n),ms:mx(a.ms,b.ms),again:mx(a.again,b.again),dbt:mx(a.dbt,b.dbt),nw:mo(a.nw,b.nw),rv:mo(a.rv,b.rv)};
+  if(a.dq!=null&&b.dq!=null&&a.dqp===b.dqp){o.dq=mx(a.dq,b.dq);o.dqp=a.dqp}else{const p=a.dq!=null?a:b;if(p.dq!=null){o.dq=p.dq;o.dqp=p.dqp}}
+  return o}
 function deckTree(st){
   const nodes={};const get=name=>nodes[name]||(nodes[name]={name,id:null,kids:[],cards:[]});
   st.decks.forEach(d=>{const n=get(d.name);n.id=d.id;n.deck=d;const parts=d.name.split('::');for(let i=1;i<parts.length;i++){const p=parts.slice(0,i).join('::'),c=parts.slice(0,i+1).join('::');const pn=get(p);if(!pn.kids.includes(c))pn.kids.push(c);get(c)}});
@@ -842,6 +844,15 @@ function deckTree(st){
 }
 function nodeSet(st,tree,name){const s=new Set();const walk=n=>{const x=tree.nodes[n];if(x.id)s.add(x.id);x.kids.forEach(walk)};walk(name);return s}
 function retr(c,now){const k=c.card;if(!k.stability||!k.last_review)return 1;const t=Math.max(0,(now-new Date(k.last_review))/864e5);return Math.pow(1+19/81*t/k.stability,-0.5)}
+// bản 90: thẻ nợ trả theo phần trăm (S.debtPct). Mốc tính là số nợ lớn nhất của đợt nợ này (S.debtBase): nợ 1000, 10% thì mỗi ngày 100 cho tới khi hết.
+// Nợ tăng thêm thì mốc tăng theo; hết nợ thì mốc về 0. Số thẻ của hôm nay chốt một lần trong ngày (D.dq).
+const debtPct=()=>S.debtPct===undefined?10:+S.debtPct||0;
+function debtNow(cards,decks){const ds=dayEnd()-864e5,fl=flipIds(decks||[]);let n=0;cards.forEach(c=>{if(!c.susp&&!fl.has(c.deck)&&c.card.state===2&&new Date(c.card.due).getTime()<ds)n++});return n}
+function dripToday(cards,decks){const pct=debtPct();if(!(pct>0))return S.debtDrip===undefined?50:S.debtDrip;
+  const D=daily();if(D.dq!=null&&D.dqp===pct)return D.dq;
+  const tot=debtNow(cards,decks)+(D.dbt||0);let base=+S.debtBase||0;if(!tot)base=0;else if(tot>base)base=tot;
+  if(base!==(+S.debtBase||0))S.debtBase=base;
+  D.dq=Math.ceil(base*pct/100);D.dqp=pct;save();return D.dq}
 function ankiQueue(cards,deckSet,decks,topName){
   const now=Date.now(),de=dayEnd(),dk=dayKey(),D=daily();
   const byId={};(decks||[]).forEach(d=>byId[d.id]=d);
@@ -855,7 +866,7 @@ function ankiQueue(cards,deckSet,decks,topName){
   let R=rev.slice();
   if(TP.revOrder==='random')R=shuffle(R);else if(TP.revOrder==='retr')R.sort((a,b)=>retr(a,now)-retr(b,now));else R.sort((a,b)=>new Date(a.card.due)-new Date(b.card.due));
   // kho nợ: thẻ quá hạn từ hôm trước chỉ được đưa vào phần ôn mỗi ngày tối đa S.debtDrip thẻ (sắp quên nhất trước), còn lại nằm trong kho
-  const drip=S.debtDrip===undefined?50:S.debtDrip;
+  const drip=dripToday(cards,decks);
   if(drip>=0&&drip<99999){const ds=de-864e5;const dbt=R.filter(c=>new Date(c.card.due).getTime()<ds).sort((a,b)=>retr(a,now)-retr(b,now));const ks=new Set(dbt.slice(0,Math.max(0,drip-(D.dbt||0))));R=R.filter(c=>new Date(c.card.due).getTime()>=ds||ks.has(c))}
   R=cap(R,'rv','revDay');
   let N=fresh.slice();N.sort((a,b)=>(a.created||parseInt(String(a.id).slice(1),10)||0)-(b.created||parseInt(String(b.id).slice(1),10)||0));if(TP.newOrder==='random')N=shuffle(N);
@@ -900,7 +911,11 @@ function gianoDialog(st,done){
     ${(()=>{const n=debtCards(st).length;return n?`<div class="debtbig"><b>${n}</b><span>${L('thẻ nợ trong kho','cards in your debt box')}</span></div>${(()=>{const pp=postponed(st,B.de).length;return pp?`<div class="tiny" style="margin:-8px 0 14px">${L(`Trong đó ${pp} thẻ đã giãn, đang chờ tới ngày của nó. Muốn ôn sớm thì trả luôn ở đây.`,`${pp} of them were postponed and are waiting for their day.`)}</div>`:''})()}<div class="ot">${L('Trả một lượt','Pay a round')}</div>
     <div class="seg">${[20,50,100,0].filter(k=>!k||k<n).map(k=>`<button data-gpay="${k}">${k?k+L(' thẻ',''):L('Hết','All')}</button>`).join('')}</div>
     <div class="ot" style="margin-top:16px">${L('Mỗi ngày tự đưa vào phần ôn','Added to daily reviews')}</div>
-    <div class="seg">${[[0,'0'],[20,'20'],[50,'50'],[100,'100'],[99999,L('Tất cả','All')]].map(([k,l])=>`<button data-gdrip="${k}" class="${(S.debtDrip===undefined?50:S.debtDrip)===k?'on':''}">${l}</button>`).join('')}</div>
+    <div class="tiny" style="margin:0 0 6px">${L('Theo phần trăm số nợ','As a share of the debt')}</div>
+    <div class="seg">${[5,10,20,30].map(k=>`<button data-gpct="${k}" class="${debtPct()===k?'on':''}">${k}%</button>`).join('')}</div>
+    ${debtPct()>0?(()=>{const q=dripToday(st.cards,st.decks),b=+S.debtBase||0;return b?`<div class="tiny" style="margin-top:6px">${L(`Đợt nợ này lớn nhất ${b} thẻ, nên mỗi ngày đưa vào ${q} thẻ nợ cho tới khi hết, khoảng ${Math.ceil(n/Math.max(1,q))} ngày nữa. Nợ tăng thêm thì số mỗi ngày tăng theo.`,`Largest debt this round: ${b}. ${q} debt cards a day until it is cleared, about ${Math.ceil(n/Math.max(1,q))} more days.`)}</div>`:''})():''}
+    <div class="tiny" style="margin:12px 0 6px">${L('Hoặc số thẻ cố định','Or a fixed number')}</div>
+    <div class="seg">${[[0,'0'],[20,'20'],[50,'50'],[100,'100'],[99999,L('Tất cả','All')]].map(([k,l])=>`<button data-gdrip="${k}" class="${!(debtPct()>0)&&(S.debtDrip===undefined?50:S.debtDrip)===k?'on':''}">${l}</button>`).join('')}</div>
     <div class="tiny" style="margin-top:6px">${L('Mỗi lượt ôn những thẻ nợ sắp quên nhất trước. Không vào trả thì mỗi ngày app tự lấy vài thẻ nợ (sắp quên nhất) cho vào phần ôn, số còn lại nằm chờ trong kho.','Each round starts with the debt cards you are closest to forgetting.')}</div>`:''})()}
     <div class="ot" style="margin-top:22px">${L('Hoặc giãn ra nhiều ngày','Or spread over several days')}</div>
     <p class="small muted" style="margin:0 0 14px">${tot?L(`Đang có <b>${tot}</b> thẻ ôn đến hạn, trong đó <b>${B.over}</b> thẻ quá hạn từ hôm trước.`,`<b>${tot}</b> reviews due, <b>${B.over}</b> overdue from earlier days.`):L('Không có thẻ ôn nào đến hạn.','No reviews due.')}</p>
@@ -915,7 +930,8 @@ function gianoDialog(st,done){
     ${snap?`<button class="btn line" id="gnun" style="width:100%;margin-top:10px">${L(`Hoàn tác lần giãn trước (${Object.keys(snap.ids).length} thẻ)`,`Undo last postpone (${Object.keys(snap.ids).length} cards)`)}</button>`:''}
     <div class="tiny" style="margin-top:12px">${L('Không xóa thẻ, không đổi độ nhớ. Thẻ lùi mà sau đó vẫn nhớ thì lần sau còn giãn xa hơn. Muốn ôn ít nợ lâu dài thì giảm số thẻ mới mỗi ngày.','Nothing is deleted. Postponed cards you still remember get even longer intervals. To keep reviews low long-term, lower new cards per day.')}</div></div>`;
     v.querySelector('#gnx').onclick=()=>{v.remove();done&&done()};
-    v.querySelectorAll('[data-gdrip]').forEach(b=>b.onclick=()=>{S.debtDrip=+b.dataset.gdrip;save();dropState();draw()});
+    v.querySelectorAll('[data-gdrip]').forEach(b=>b.onclick=()=>{S.debtDrip=+b.dataset.gdrip;S.debtPct=0;delete daily().dq;save();dropState();draw()});
+    v.querySelectorAll('[data-gpct]').forEach(b=>b.onclick=()=>{S.debtPct=+b.dataset.gpct;delete daily().dq;save();dropState();draw()});
     v.querySelectorAll('[data-gpay]').forEach(b=>b.onclick=()=>{v.remove();startDebt(+b.dataset.gpay)});
     const k=v.querySelector('#gnk');if(k)k.oninput=()=>{keep=+k.value;S.gianoKeep=keep;save();draw();const k2=v.querySelector('#gnk');if(k2)k2.focus()};
     v.querySelectorAll('[data-gd]').forEach(b=>b.onclick=()=>{days=+b.dataset.gd;S.gianoDays=days;save();draw()});
