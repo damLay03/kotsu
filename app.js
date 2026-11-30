@@ -933,7 +933,8 @@ function gianoDialog(st,done){
     v.querySelectorAll('[data-gdrip]').forEach(b=>b.onclick=()=>{S.debtDrip=+b.dataset.gdrip;S.debtPct=0;delete daily().dq;save();dropState();draw()});
     v.querySelectorAll('[data-gpct]').forEach(b=>b.onclick=()=>{S.debtPct=+b.dataset.gpct;delete daily().dq;save();dropState();draw()});
     v.querySelectorAll('[data-gpay]').forEach(b=>b.onclick=()=>{v.remove();startDebt(+b.dataset.gpay)});
-    const k=v.querySelector('#gnk');if(k)k.oninput=()=>{keep=+k.value;S.gianoKeep=keep;save();draw();const k2=v.querySelector('#gnk');if(k2)k2.focus()};
+    // bản 91: đang kéo chỉ đổi con số, thả tay mới vẽ lại bảng. Trước đây vẽ lại ngay khi kéo nên thanh kéo bị thay mới và tuột khỏi tay.
+    const k=v.querySelector('#gnk');if(k){k.oninput=()=>{keep=+k.value;const lb=k.parentElement.querySelector('b');if(lb)lb.textContent=keep};k.onchange=()=>{keep=+k.value;S.gianoKeep=keep;save();draw()}}
     v.querySelectorAll('[data-gd]').forEach(b=>b.onclick=()=>{days=+b.dataset.gd;S.gianoDays=days;save();draw()});
     const go=v.querySelector('#gngo');if(go)go.onclick=async()=>{go.disabled=true;const ids={};const rows=P.asg.map(([c,k])=>{const old=c.card.due;ids[c.id]=typeof old==='string'?old:new Date(old).toISOString();
         const t=B.de+(k-1)*864e5+6e4;c.card=Object.assign({},c.card,{due:typeof old==='string'?new Date(t).toISOString():new Date(t),pp:Date.now()});return c});
