@@ -1365,3 +1365,63 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;bor
 @keyframes tkrip{from{transform:scale(.3);opacity:1}to{transform:scale(4.5);opacity:0}}
 .tkph{font-size:.82em;padding:2px 10px;border-radius:999px;background:var(--soft,rgba(0,0,0,.05));margin-right:8px}
 .prog.akprog span.fvcnt{position:static;font-size:15px}
+/* v101: màn 900–1279px: bể nhỏ nằm cột phải dưới các nút, không chừa trống */
+@media (min-width:900px) and (max-width:1279px){
+  .hcol>:first-child{grid-row:1/span 2}
+  .hcol>.tools{grid-column:2;grid-row:1}
+  .hcol>.tkmini{grid-column:2;grid-row:2;margin-top:0;align-self:start}
+  .hcol>#impMsg{grid-row:3}
+}
+/* v101: cửa hàng dạng lưới thẻ */
+.tkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin:12px 0 22px}
+.tkgrid .tksh{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:12px 12px 14px;margin:0;position:relative;transition:transform .2s}
+.tkgrid .tksh:hover{transform:translateY(-3px)}
+.tkgrid .tkshp{height:128px;border-radius:14px;background:radial-gradient(120% 90% at 50% 30%,#e3f4f7,#9cc9d6);position:relative;overflow:hidden}
+.tkgrid .tkshp::after{content:"";position:absolute;inset:auto 0 0;height:18px;background:linear-gradient(transparent,rgba(214,190,140,.55))}
+.tkgrid .tkshp img{max-width:160px;max-height:100px;position:relative;z-index:1}
+.tkgrid .tkfp.sm{width:150px}
+.tkgrid .tier1 .tkshp{background:radial-gradient(120% 90% at 50% 30%,#e6f0ff,#93b6e6)}
+.tkgrid .tier2 .tkshp{background:radial-gradient(120% 90% at 50% 30%,#f3e8ff,#b597e0)}
+.tkgrid .tier3 .tkshp{background:radial-gradient(120% 90% at 50% 30%,#fff5d1,#f0b84a)}
+.tkgrid .tier3 .tkshp::before{content:"";position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.55) 50%,transparent 60%);animation:tkshine 3.2s ease-in-out infinite}
+@keyframes tkshine{from{transform:translateX(-60%)}to{transform:translateX(60%)}}
+.tkgrid .tkshm b{font-size:15px;line-height:1.3}
+.tkgrid .tkshm .tiny{margin-top:4px;line-height:1.45}
+.tkgrid .tksh>.btn{width:100%;margin-top:auto}
+.tkgrid .tksh .tktier{position:absolute;top:20px;left:20px;z-index:2;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.tkgrid.packs{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.tkgrid.packs .tkshp{height:74px;background:var(--line)}
+.tkgrid.packs .tkshp::after{display:none}
+.tkshh .tkcd{background:var(--line);padding:3px 10px;border-radius:999px;font-weight:700;text-transform:none;letter-spacing:0;font-variant-numeric:tabular-nums}
+.tkshh .tkbal{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:800;color:var(--ink)}
+.tksh.gone{opacity:.55}
+.tkpreys{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;max-width:120px}.tkpreys img{width:44px}
+@media (max-width:600px){.tkgrid{grid-template-columns:1fr 1fr;gap:10px}.tkgrid .tkshp{height:96px}.tkgrid .tkfp.sm{width:112px}.tkgrid .tkshp img{max-width:120px;max-height:76px}.tkgrid .tkshm b{font-size:14px}.tkgrid .tkshm .tiny{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}.tkgrid .tksh .tktier{top:16px;left:16px}}
+/* v101: chip thông số, bệnh, thuốc */
+.tkchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.tkchip{display:inline-flex;align-items:center;gap:4px;font:700 12px/1 var(--ui);padding:5px 8px;border-radius:999px;background:var(--line);color:var(--ink2);white-space:nowrap}
+.tkchip svg{flex:none;opacity:.8}
+.tkchip.act{background:#fff1c9;color:#8a5a00}[data-mode="night"] .tkchip.act{background:#4a3d1c;color:#ffd77a}
+.tkchip.hab{background:#e3f1ec;color:#2f6f57}[data-mode="night"] .tkchip.hab{background:#203b33;color:#9fe0c4}
+.tkchip.warn{background:#fde2e2;color:#b23b3b}[data-mode="night"] .tkchip.warn{background:#4a2626;color:#ff9c9c}
+.tkchip.gold{background:#fff4cf;color:#7a5600}[data-mode="night"] .tkchip.gold{background:#463a17;color:#ffd970}
+.tkmore{margin-top:8px}.tkmore summary{cursor:pointer;font:700 12.5px var(--ui);color:var(--ink3);list-style:none}.tkmore summary::before{content:"▸ ";}.tkmore[open] summary::before{content:"▾ "}
+.tkmore .tiny{margin-top:6px}
+.tksick{margin-top:8px;padding:10px 12px;border-radius:12px;background:#fde8e4;color:#7a2b22;font-size:13px;line-height:1.45;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+[data-mode="night"] .tksick{background:#432522;color:#ffc2b8}
+.tkmeds{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.tkbuff{font:700 12px var(--ui);padding:5px 9px;border-radius:999px;background:#e6efff;color:#2b56a0}[data-mode="night"] .tkbuff{background:#22304a;color:#9fc0ff}
+.tk-f.sick .tk-fi{filter:saturate(.35) brightness(1.12)}
+.tkpill{width:46px;height:46px;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.tkpill i{width:26px;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--pc1,#e86a6a) 50%,#f4f1ea 50%);transform:rotate(-30deg)}
+.tkpill.k-mich{--pc1:#6aa4e8}.tkpill.k-mfung{--pc1:#a07ad6}.tkpill.k-mrot{--pc1:#e86a6a}.tkpill.k-vit{--pc1:#f2b13c}.tkpill.k-gro{--pc1:#4fb57d}
+.tkgrid.meds .tkshm .tiny{font-size:12px}
+.tkst .tkchips{justify-content:center}
+/* v101: danh sách cá dạng lưới, gọn hơn */
+#tkpanel:has(>.tkfc){display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:14px}
+#tkpanel>.tkfc{margin:0;grid-template-columns:110px 1fr;gap:14px;align-items:start;padding:16px}
+#tkpanel>.tkfc .tkfp{margin-top:20px}
+.tkfc .tkfm>.btn{margin-top:10px}
+.tkfc .tkmeds .btn,.tkfc .tksick .btn{padding:5px 10px;font-size:12px}
+@media (max-width:600px){#tkpanel:has(>.tkfc){grid-template-columns:1fr}#tkpanel>.tkfc{grid-template-columns:84px 1fr}}
+.tkchip{max-width:100%;overflow:hidden;text-overflow:ellipsis}
