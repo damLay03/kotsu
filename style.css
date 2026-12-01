@@ -1823,3 +1823,17 @@ body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
 .tkgame .tksheet .tkgrid>*,.tkgame .tksheet .tklist>*{min-width:0;max-width:100%}.tkgame .tksheet .tkchips{flex-wrap:wrap}
 @media (max-width:999px){.tkgame #tkpanel{grid-template-columns:minmax(0,1fr)!important}}
 @media (max-width:420px){.tkgame .tksheet .tkshtabs button{padding:13px 7px 11px!important;gap:5px;font-size:13.5px!important}.tkgame .tksheet .tkshtabs button svg{width:16px;height:16px}.tkgame .tksheet .tkshtabs{justify-content:space-between}}
+
+/* v115: hai nút tạo bể: bể dùng kho chung, file save riêng */
+.tksv-news{display:contents}
+.tksv-news .tksv.new{min-height:0}
+.tksv.new.solo .tksv-plus{background:#8c6de8}
+
+/* v115: nút Thuốc cạnh nút mồi */
+.tkgame #tkmedb{--c:#8c6de8}
+.tkmpop{left:auto;right:auto}
+.tkmpop .tkpill{width:40px;height:30px;margin:0 2px}
+.tkmpop img{width:44px;height:26px;object-fit:contain}
+.tkmpop em small{font:700 12px var(--ui);color:#7d7795;white-space:nowrap}
+.tkmback{display:inline-block;cursor:pointer;font-size:18px;line-height:1;padding:0 6px 0 0;color:var(--ol)}
+.tkmpop{max-height:min(420px,60vh);overflow:auto}
