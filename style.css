@@ -1945,3 +1945,4 @@ body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
 .fc .face::-webkit-scrollbar{width:6px}.fc .face::-webkit-scrollbar-track{background:transparent;margin:22px 0}.fc .face::-webkit-scrollbar-thumb{background:var(--line2);border-radius:6px}
 .starmark{top:16px;right:22px}
 .starbtn{top:14px;right:20px}
+.tkq{display:inline-flex;align-items:center;gap:6px}.tkq input{width:64px}
