@@ -992,6 +992,9 @@ function mergeTank(a,b){if(!a||!a.fish)return b;if(!b||!b.fish)return a;
 /* ---- vẽ cá kiểu màu nước (SVG, sinh ra từ chỉ số loài và độ no) ---- */
 const TKA={};
 function tkUrl(svg){return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
+const TKRAS=new Map(),TKSHARP=(()=>{try{return matchMedia('(pointer:coarse)').matches}catch(e){return false}})();
+function tkRas(url){if(TKRAS.has(url))return TKRAS.get(url);const pr=new Promise(ok=>{const im=new Image();im.onload=()=>{try{const W=im.naturalWidth||960,H=im.naturalHeight||560,c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(im,0,0,W,H);c.toBlob(b=>ok(b?URL.createObjectURL(b):url),'image/png')}catch(e){ok(url)}};im.onerror=()=>ok(url);im.src=url});TKRAS.set(url,pr);return pr}
+function tkSrc(img,url){img._u=url;if(!TKSHARP||!url||url.slice(0,5)!=='data:'){img.src=url;return}const c=TKRAS.get(url);if(c&&c.v){img.src=c.v;return}if(!img.src)img.src=url;tkRas(url).then(u=>{const q=TKRAS.get(url);if(q)q.v=u;if(img._u===url)img.src=u})}
 function tkSmooth(P){let d=`M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;for(let i=0;i<P.length-1;i++){const p0=P[i-1]||P[i],p1=P[i],p2=P[i+1],p3=P[i+2]||p2;
   d+=` C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)},${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)},${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`}return d}
 function tkShade(hex,k){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(k<0?v*(1+k):v+(255-v)*k)));return '#'+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
@@ -1034,7 +1037,7 @@ function tkArt(spk,fat,dead,mk){const sp=TK_SP[spk]||TK_SP.piranha;mk=TK_MORPH[m
   const mouthY=70+G.hb*.12+(G.ny||0)*.6,mx0=x1-Lb*(sp.snout?.16:.11);
   const teethU=sp.teeth?[...Array(sp.teeth*2+2)].map((_,i)=>{const x=mx0+3+i*(x1-mx0-4)/(sp.teeth*2+2);return `<path d="M${x},${mouthY-1} l1.4,${2.2+sp.teeth*.4} l1.4,${-2.2-sp.teeth*.4} Z" fill="#fbfaf2" stroke="${c.ink}" stroke-width=".4"/>`}).join(''):'';
   const pal=dead?`<feColorMatrix type="saturate" values=".25"/>`:'';
-  const bodySvg=`<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 240 140">${tkDefs(id,seed)}<defs>${clip}<linearGradient id="b${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.back}"/><stop offset=".48" stop-color="${c.mid}"/><stop offset="1" stop-color="${c.belly}"/></linearGradient>${pal?`<filter id="p${id}">${pal}</filter>`:''}</defs>
+  const bodySvg=`<svg xmlns="http://www.w3.org/2000/svg" width="720" height="420" viewBox="0 0 240 140">${tkDefs(id,seed)}<defs>${clip}<linearGradient id="b${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.back}"/><stop offset=".48" stop-color="${c.mid}"/><stop offset="1" stop-color="${c.belly}"/></linearGradient>${pal?`<filter id="p${id}">${pal}</filter>`:''}</defs>
    <g filter="url(#w${id})"><g ${pal?`filter="url(#p${id})"`:''}>${fins}
    <path d="M${mx0},${mouthY} L${x1+1},${mouthY+.5} L${x1-2},${mouthY+G.hb*.55} L${mx0-4},${mouthY+G.hb*.5} Z" fill="#5a2a2a"/>
    <path d="${body}" fill="url(#b${id})"/>
@@ -1053,12 +1056,12 @@ function tkArt(spk,fat,dead,mk){const sp=TK_SP[spk]||TK_SP.piranha;mk=TK_MORPH[m
   const tailPath=sp.tail==='fork'?`M${bx},${70-G.ph*.95} C${x0-10},${70-G.ph-4} ${tx+8},${70-th*.7} ${tx},${70-th} Q${x0-22},70 ${tx},${70+th} C${tx+8},${70+th*.7} ${x0-10},${70+G.ph+4} ${bx},${70+G.ph*.95} Z`
    :`M${bx},${70-G.ph} C${x0-8},${70-th} ${tx-2},${70-th*.95} ${tx},70 C${tx-2},${70+th*.95} ${x0-8},${70+th} ${bx},${70+G.ph} Z`;
   const rays=[...Array(7)].map((_,i)=>{const a=-.8+i*.27;return `<path d="M${bx-3},70 L${bx-3-40*Math.cos(a)},${70+th*Math.sin(a)*1.05}" stroke="${c.ink}" stroke-width=".55" opacity=".3"/>`}).join('');
-  const tailSvg=`<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 240 140">${tkDefs(id+'t',seed+1)}<g filter="url(#w${id}t)"><g ${dead?'opacity=".75"':''}><path d="${tailPath}" fill="${c.tail}" fill-opacity=".82"/>${rays}${spk==='tiger'?`<path d="${tailPath}" fill="none" stroke="#2a2a2a" stroke-width="2.2" opacity=".55"/>`:''}${spk==='piranha'?`<path d="M${tx+10},${70-th*.5} Q${x0-14},70 ${tx+10},${70+th*.5}" stroke="#2c2f33" stroke-width="5" fill="none" opacity=".45"/>`:''}<path d="${tailPath}" fill="none" stroke="${c.ink}" stroke-width="1" opacity=".65"/></g></g></svg>`;
+  const tailSvg=`<svg xmlns="http://www.w3.org/2000/svg" width="720" height="420" viewBox="0 0 240 140">${tkDefs(id+'t',seed+1)}<g filter="url(#w${id}t)"><g ${dead?'opacity=".75"':''}><path d="${tailPath}" fill="${c.tail}" fill-opacity=".82"/>${rays}${spk==='tiger'?`<path d="${tailPath}" fill="none" stroke="#2a2a2a" stroke-width="2.2" opacity=".55"/>`:''}${spk==='piranha'?`<path d="M${tx+10},${70-th*.5} Q${x0-14},70 ${tx+10},${70+th*.5}" stroke="#2c2f33" stroke-width="5" fill="none" opacity=".45"/>`:''}<path d="${tailPath}" fill="none" stroke="${c.ink}" stroke-width="1" opacity=".65"/></g></g></svg>`;
   // hàm dưới (há ra khi đớp)
   const jx=mx0-4,jy=mouthY,jl=(x1-mx0+4)*Math.min(1.12,sp.jaw);
   const jh=Math.min(G.hb*.34,hh*.32);const jawPath=`M${jx},${jy} L${jx+jl},${jy+.4} Q${jx+jl-1},${jy+jh*.55} ${jx+jl-8},${jy+jh*.8} Q${jx+jl*.45},${jy+jh*1.05} ${jx-5},${jy+jh*.75} Z`;
   const teethL=sp.teeth?[...Array(sp.teeth*2+1)].map((_,i)=>{const x=jx+5+i*(jl-7)/(sp.teeth*2+1);return `<path d="M${x},${jy+.6} l1.3,${-2-sp.teeth*.5} l1.3,${2+sp.teeth*.5} Z" fill="#fbfaf2" stroke="${c.ink}" stroke-width=".4"/>`}).join(''):'';
-  const jawSvg=`<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 240 140">${tkDefs(id+'j',seed+2)}<g filter="url(#w${id}j)"><g ${dead?'opacity=".8"':''}><path d="${jawPath}" fill="${spk==='piranha'?tkShade(c.belly,.1):tkShade(c.belly,-.08)}"/>${teethL}<path d="${jawPath}" fill="none" stroke="${c.ink}" stroke-width="1" opacity=".7"/></g></g></svg>`;
+  const jawSvg=`<svg xmlns="http://www.w3.org/2000/svg" width="720" height="420" viewBox="0 0 240 140">${tkDefs(id+'j',seed+2)}<g filter="url(#w${id}j)"><g ${dead?'opacity=".8"':''}><path d="${jawPath}" fill="${spk==='piranha'?tkShade(c.belly,.1):tkShade(c.belly,-.08)}"/>${teethL}<path d="${jawPath}" fill="none" stroke="${c.ink}" stroke-width="1" opacity=".7"/></g></g></svg>`;
   return TKA[key]={body:tkUrl(bodySvg),tail:tkUrl(tailSvg),jaw:tkUrl(jawSvg),tox:(bx-2)/240,joX:jx/240,joY:jy/140,mouth:{x:(x1+3)/240,y:mouthY/140}}}
 function tkPreyArt(k){const key='prey|'+k;if(TKA[key])return TKA[key];let s;
   if(k==='shrimp')s=`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120" viewBox="0 0 60 30">${tkDefs('ps',5)}<g filter="url(#wps)"><path d="M6,16 C10,6 30,4 44,10 C50,13 52,17 48,20 C38,24 18,24 6,16 Z" fill="#f0a88a" fill-opacity=".85"/><path d="M6,16 L1,10 M6,16 L0,19 M6,16 L2,23" stroke="#c76a4c" stroke-width="1.2"/><path d="M48,12 C56,6 58,2 59,1 M47,13 C55,10 58,9 60,9" stroke="#b55a3c" stroke-width=".7" fill="none"/>${[14,20,26,32,38].map(x=>`<path d="M${x},9 q2,6 0,13" stroke="#c76a4c" stroke-width=".8" fill="none" opacity=".7"/>`).join('')}<circle cx="45" cy="13" r="1.6" fill="#1b1b1b"/><path d="M6,16 C10,6 30,4 44,10 C50,13 52,17 48,20 C38,24 18,24 6,16 Z" fill="none" stroke="#8d4a36" stroke-width=".8"/></g></svg>`;
@@ -1091,7 +1094,7 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
   let SAND=H*.9;const TOP=18;fit();
   // đồ trang trí
   const items=[];
-  const drawItems=()=>{IT.innerHTML='';items.length=0;Object.entries(T.items||{}).filter(([,v])=>!v.del).forEach(([id,v])=>{const a=tkItemArt(v.k);const w=TK_ITW[v.k]||110,h=w*a.h/a.w;const im=document.createElement('img');im.src=a.src;im.className='tk-it tk-'+v.k;im.draggable=false;im.dataset.id=id;IT.appendChild(im);const o={id,k:v.k,el:im,w,h};items.push(o)});place()};
+  const drawItems=()=>{IT.innerHTML='';items.length=0;Object.entries(T.items||{}).filter(([,v])=>!v.del).forEach(([id,v])=>{const a=tkItemArt(v.k);const w=TK_ITW[v.k]||110,h=w*a.h/a.w;const im=document.createElement('img');tkSrc(im,a.src);im.className='tk-it tk-'+v.k;im.draggable=false;im.dataset.id=id;IT.appendChild(im);const o={id,k:v.k,el:im,w,h};items.push(o)});place()};
   const place=()=>items.forEach(o=>{const v=T.items[o.id];const x=(v.x||.5)*W;o.x=x;o.el.style.width=o.w*s+'px';o.el.style.transform=`translate(${(x-o.w/2)*s}px,${(SAND+12-o.h)*s}px)`});
   drawItems();
   // cá
@@ -1099,7 +1102,7 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
   const mkFish=(id,f)=>{const sp=TK_SP[f.sp]||TK_SP.piranha;const d=document.createElement('div');d.className='tk-f';d.dataset.id=id;d.innerHTML='<div class="tk-fi"><img class="tk-t" alt=""><img class="tk-b" alt=""><img class="tk-j" alt=""></div>';FL.appendChild(d);
     const o={id,f,sp,el:d,fi:d.firstChild,t:d.querySelector('.tk-t'),b:d.querySelector('.tk-b'),j:d.querySelector('.tk-j'),x:W*(.2+Math.random()*.6),y:H*(.3+Math.random()*.4),vx:(Math.random()-.5)*40,vy:0,dir:Math.random()<.5?1:-1,ang:0,ph:Math.random()*6,jaw:0,tx:0,ty:0,tt:0,mode:'wander',wait:0,burst:0,art:'',notice:0,food:null,act:1,gulpT:20+Math.random()*60,jumpT:40+Math.random()*160,tcd:Math.random()*3,scare:0,scareT:0,chase:null,chaseT:0,home:null,rest:0,beg:0,begT:15+Math.random()*25,kid:null,par:null,guard:0,jump:0,jy:0};
     o.tx=o.x;o.ty=o.y;fish.push(o);skin(o);return o};
-  const skin=o=>{const fat=tkFat(o.f),dead=!!o.f.dead||fat<=0;const k=Math.round(Math.max(0,Math.min(1,fat))*10)+'|'+dead+'|'+(o.f.sick?1:0);if(o.art===k)return;o.art=k;const A=tkArt(o.f.sp,Math.max(0,fat),dead,o.f.m);o.A=A;o.b.src=A.body;o.t.src=A.tail;o.j.src=A.jaw;
+  const skin=o=>{const fat=tkFat(o.f),dead=!!o.f.dead||fat<=0;const k=Math.round(Math.max(0,Math.min(1,fat))*10)+'|'+dead+'|'+(o.f.sick?1:0);if(o.art===k)return;o.art=k;const A=tkArt(o.f.sp,Math.max(0,fat),dead,o.f.m);o.A=A;tkSrc(o.b,A.body);tkSrc(o.t,A.tail);tkSrc(o.j,A.jaw);
     o.t.style.transformOrigin=`${A.tox*100}% 50%`;o.j.style.transformOrigin=`${A.joX*100}% ${A.joY*100}%`;o.dead=dead;o.el.classList.toggle('dead',dead);o.el.classList.toggle('tk-leg',tkTier(o.f.sp,o.f.m)>=3&&!dead);o.el.classList.toggle('sick',!!o.f.sick&&!dead)};
   const sync=()=>{const live=Object.entries(T.fish||{}).filter(([,f])=>!f.del);live.forEach(([id,f])=>{let o=fish.find(x=>x.id===id);if(!o)o=mkFish(id,f);else{o.f=f;skin(o)}});
     for(let i=fish.length-1;i>=0;i--)if(!live.some(([id])=>id===fish[i].id)){fish[i].el.remove();fish.splice(i,1)}};
@@ -1107,7 +1110,7 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
   // mồi và bọt
   const food=[],bub=[];
   const spawnBub=(x,y,r)=>{if(bub.length>40)return;const e=document.createElement('i');e.className='tk-bub';FX.appendChild(e);bub.push({x,y,r:r||3+Math.random()*4,vy:-(40+Math.random()*40),ph:Math.random()*6,el:e})};
-  const addFood=(kind,x,y0,fid)=>{const e=document.createElement(kind==='f'?'i':'img');if(kind==='f')e.className='tk-pel';else{e.className='tk-prey';e.src=tkPreyArt((TK_PREY[kind]||TK_PREY.l).art);if(kind==='lw')e.classList.add('worm');e.draggable=false}FX.appendChild(e);
+  const addFood=(kind,x,y0,fid)=>{const e=document.createElement(kind==='f'?'i':'img');if(kind==='f')e.className='tk-pel';else{e.className='tk-prey';tkSrc(e,tkPreyArt((TK_PREY[kind]||TK_PREY.l).art));if(kind==='lw')e.classList.add('worm');e.draggable=false}FX.appendChild(e);
     const o={kind,x:x==null?W*(.15+Math.random()*.7):x,y:kind==='f'||kind==='lc'?TOP+6:(y0==null?TOP+30:Math.max(TOP+20,Math.min(SAND-10,y0))),vx:(Math.random()-.5)*30,vy:kind==='f'?20:kind==='lw'?6:40,age:0,el:e,ph:Math.random()*6,dir:1,fid:fid||null};food.push(o);return o};
   const eat=(o,fd)=>{fd.el.remove();food.splice(food.indexOf(fd),1);o.jaw=1;o.food=null;
     for(let i=0;i<5;i++)spawnBub(fd.x+(Math.random()-.5)*14,fd.y,1.5+Math.random()*2);
