@@ -1934,3 +1934,9 @@ body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
 :root[data-mode="night"] .tksv.new{background:rgba(255,255,255,.06);border-color:var(--line2)}
 :root[data-mode="night"] .tksv.new b{color:#f4eef8}
 :root[data-mode="night"] .tksv.new span:not(.tksv-plus){color:#cfc4d6}
+.tkbi-h{display:flex;align-items:baseline;gap:10px;margin:18px 2px 8px}.tkbi-h b{font:800 16px/1.2 var(--ui);color:var(--ol)}.tkbi-h span{font-size:12.5px;color:#8a85a0}
+.tkbi-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.tkbi{display:flex;gap:12px;padding:12px;align-items:flex-start;opacity:.55;filter:saturate(.35)}.tkbi.on{opacity:1;filter:none}
+.tkbi-a{flex:0 0 64px;height:64px;border-radius:14px;background:rgba(120,170,200,.14);display:grid;place-items:center;overflow:hidden}.tkbi-a img{max-width:54px;max-height:54px}.tkbi-a .tkswl{width:46px;height:46px;border-radius:12px}
+.tkbi-m{min-width:0;flex:1}.tkbi-m b{font:800 14.5px/1.25 var(--ui);margin-right:6px}.tkbi-m .tiny{margin-top:3px}
+.tkbi-s{margin-top:6px;font:700 12px/1.2 var(--ui);color:#8a85a0}.tkbi-s.on{color:#2f8a50}.tkbi .btn{margin-top:8px}
