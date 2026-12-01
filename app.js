@@ -694,7 +694,7 @@ function render(){document.body.classList.remove("tkviewing");
 const TK_DEV=(()=>{let d=ls.get('kotsu-dev','');if(!d){d=Math.random().toString(36).slice(2,10);ls.set('kotsu-dev',d)}return d})();
 // bản 117: xu nhân 10 cho chẵn số (bản 116 từng nhân 1000). Sổ thu chi (earn/spent/gift) vẫn lưu đơn vị cũ, đọc ra thì nhân TK_XU.
 const TK_XU=10;const XU=n=>Math.floor((+n||0)+1e-6).toLocaleString('vi-VN');
-const TK_CFG={gs:4,coin:6,dcoin:10,hardc:3,qcoin:20,bcoin:600,tlcoin:15,hard:1};const TK_RATEK=['coin','dcoin','hardc','qcoin','bcoin','tlcoin','tankp'];
+const TK_CFG={shoph:4,gs:4,coin:6,dcoin:10,hardc:3,qcoin:20,bcoin:600,tlcoin:15,hard:1};const TK_RATEK=['coin','dcoin','hardc','qcoin','bcoin','tlcoin','tankp'];
 // tự lướt: cứ 15 giây đang lướt (có lật hay chuyển thẻ trong 60 giây gần nhất) thì cộng xu theo phút
 let FVACT=0;setInterval(()=>{try{if(document.hidden||!document.querySelector('.fvstage')||Date.now()-FVACT>60000)return;const r=+tkCfg().tlcoin||0;if(r>0)tkEarn({c:r/4})}catch(e){}},15000);
 // chỉ số từng loài: starve = số ngày từ no căng tới chết đói, cap = số mồi viên để no căng, grow = lượng mồi để gần trưởng thành
@@ -732,7 +732,8 @@ const tkPrice=(sp,m)=>Math.round((TK_SP[sp].price*TK_TIER[(TK_MORPH[m]||TK_MORPH
 const tkFname=(sp,m)=>{const a=TK_SP[sp]||TK_SP.piranha,b=TK_MORPH[m]||TK_MORPH.base;return L(a.n[0]+(b.n[0]?' '+b.n[0]:''),(b.n[1]?b.n[1]+' ':'')+a.n[1])};
 // hàng trong ngày: sinh theo hạt là ngày, nên máy nào cũng thấy cùng 4 con cá và 2 món trang trí
 function tkRng(seed){let h=2166136261;for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619)}return ()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296}}
-function tkOffers(day){const r=tkRng('kotsu-shop|'+day);const W=[56,30,11,3];const fishAll=[];Object.keys(TK_SP).forEach(sp=>Object.keys(TK_MORPH).forEach(m=>fishAll.push({kind:'fish',sp,m,t:tkTier(sp,m),price:tkPrice(sp,m)})));
+// k = số đợt hàng mỗi ngày; đổi hàng nhanh gấp k thì đồ hiếm ra ít đi k lần, để tính cả ngày vẫn như cũ
+function tkOffers(day,k){k=Math.max(1,k||1);const r=tkRng('kotsu-shop|'+day);const W=[0,30/k,11/k,3/k];W[0]=100-W[1]-W[2]-W[3];const fishAll=[];Object.keys(TK_SP).forEach(sp=>Object.keys(TK_MORPH).forEach(m=>fishAll.push({kind:'fish',sp,m,t:tkTier(sp,m),price:tkPrice(sp,m)})));
   const decAll=[...Object.keys(TK_IT).map(k=>({kind:'it',k,t:TK_DTIER[k]||0,price:TK_IT[k].price*TK_XU})),...Object.keys(TK_LIGHT).filter(k=>k!=='day').map(k=>({kind:'light',k,t:TK_DTIER[k]||0,price:TK_LIGHT[k].price*TK_XU})),...Object.keys(TK_SAND).filter(k=>k!=='light').map(k=>({kind:'sand',k,t:TK_DTIER[k]||0,price:TK_SAND[k].price*TK_XU}))];
   const out=[],same=(a,b)=>a.kind===b.kind&&a.sp===b.sp&&a.m===b.m&&a.k===b.k;
   for(let i=0;i<4;i++){let x=r()*100,t=0;while(t<3&&x>=W[t]){x-=W[t];t++}const wantFish=r()<.6;let pool=(wantFish?fishAll:decAll).filter(a=>a.t===t&&!out.some(o=>same(o,a)));if(!pool.length)pool=fishAll.filter(a=>a.t===t&&!out.some(o=>same(o,a)));if(!pool.length)pool=fishAll.filter(a=>!out.some(o=>same(o,a)));out.push(pool[Math.floor(r()*pool.length)])}
@@ -856,7 +857,7 @@ async function tkAlertSetup(){try{if(!('serviceWorker' in navigator))return;TKAL
   try{const st=await navigator.permissions.query({name:'periodic-background-sync'});if(st.state==='granted'&&TKAL.reg.periodicSync)await TKAL.reg.periodicSync.register('kotsu-fish',{minInterval:3*3600e3})}catch(e){}}catch(e){}}
 function tkAlertList(){const out=[];['main',...Object.keys(S.tank2||{})].filter(tkValid).forEach(id=>tkWith(id,()=>{const T=tkObj(id);for(const fid in T.fish){const f=T.fish[fid];if(!f||f.del||f.dead)continue;const nm=f.name||tkFname(f.sp,f.m),bn=tkName(id),at=tkDeathAt(f);
     out.push({key:id+'|'+fid+'|s|'+Math.round(at/36e5),at,title:L(`${nm} sắp chết đói`,`${nm} is starving`),body:L(`${nm} ở ${bn} còn khoảng {h} là chết đói. Vào cho ăn nhé.`,`${nm} in ${bn} starves in about {h}. Feed it soon.`)});
-    if(f.sick&&TK_SICK[f.sick.k]){const sk=TK_SICK[f.sick.k];out.push({key:id+'|'+fid+'|k|'+f.sick.at,at:f.sick.at+TK_SICKDAYS*864e5,title:L(`${nm} đang bệnh`,`${nm} is sick`),body:L(`${nm} ở ${bn} bị ${sk.n[0].toLowerCase()}, không chữa thì còn khoảng {h}.`,`${nm} in ${bn} has ${sk.n[1].toLowerCase()}: about {h} left untreated.`)})}}}));return out}
+    if(f.sick&&TK_SICK[f.sick.k]){const sk=TK_SICK[f.sick.k];out.push({key:id+'|'+fid+'|k|'+f.sick.at,at:f.sick.at+TK_SICKDAYS*tkD(),title:L(`${nm} đang bệnh`,`${nm} is sick`),body:L(`${nm} ở ${bn} bị ${sk.n[0].toLowerCase()}, không chữa thì còn khoảng {h}.`,`${nm} in ${bn} has ${sk.n[1].toLowerCase()}: about {h} left untreated.`)})}}}));return out}
 async function tkAlertCheck(test){try{if(typeof S==='undefined'||!S||(!S.tkAlert&&!test)||typeof Notification==='undefined'||Notification.permission!=='granted')return;
   const now=Date.now(),H=Math.max(1,+S.tkAlertH||24),U=[L(' giờ',' h'),L(' ngày',' d')],fmt=ms=>{const h=Math.max(1,Math.round(ms/36e5));return h<48?h+U[0]:Math.round(h/24)+U[1]};
   const show=async(t,o)=>{try{if(!TKAL.reg&&'serviceWorker' in navigator)TKAL.reg=await navigator.serviceWorker.getRegistration()||null}catch(e){}try{if(TKAL.reg)await TKAL.reg.showNotification(t,o);else new Notification(t,o)}catch(e){}};
@@ -904,15 +905,21 @@ const TK_FILTER0=[{k:1,n:['Không có lọc','No filter']},{k:.6,n:['Lọc bông
 const TK_FILTER=TK_FILTER0.map(x=>x.pr?Object.assign({},x,{pr:x.pr*TK_XU}):x);
 function tkWater(now){const T=tkCurObj(),w=T.water||{d:0,at:Date.now()};now=now||Date.now();let r=0;Object.values(T.fish||{}).forEach(f=>{if(!f.del&&!f.dead)r+=(TK_SP[f.sp]||TK_SP.piranha).len*tkSize(f)/150*.06;else if(f.dead&&!f.del)r+=.15});
   TK_PK.forEach(k=>r+=tkPinN(T,k)*.004);r*=(TK_FILTER[T.filter|0]||TK_FILTER[0]).k;
-  return Math.min(1,(w.d||0)+r*Math.max(0,now-(w.at||now))/864e5)}
+  return Math.min(1,(w.d||0)+r*Math.max(0,now-(w.at||now))/tkD())}
 function tkDirt(x){const T=tank(),now=Date.now();T.water={d:Math.max(0,Math.min(1,tkWater(now)+x)),at:now};T.mt=now}
 const tkWaterCost=()=>{const T=tank();return (5+Object.values(T.fish).filter(f=>!f.del&&!f.dead).length*2)*TK_XU};
 const tkWaterLbl=d=>d<.25?L('Nước trong','Clear water'):d<.5?L('Nước hơi đục','A bit cloudy'):d<.8?L('Nước đục, nên thay','Cloudy, change it soon'):L('Nước rất bẩn, cá đang khổ','Very dirty, the fish suffer');
 const tkDown=f=>tkGs()*(1+tkWater()*.8)*(f.sick?1.8:1)/((TK_SP[f.sp]||TK_SP.piranha).starve*(+tkCfg().hard||1)),tkUp=f=>tkDown(f)*2.5/(1+tkWater()*.8);
-let TKGS_OVR=0;const tkGs=()=>TKGS_OVR||Math.max(.25,Math.min(50,+tkCfg().gs||1));const tkDig=()=>TK_DIG/tkGs();
+let TKGS_OVR=0;const tkGs=()=>TKGS_OVR||Math.max(.25,Math.min(50,+tkCfg().gs||1));const tkDig=()=>TK_DIG/tkGs();const tkD=()=>864e5/tkGs();
+function tkGDay(){const g=tkGs();if(g<=1)return dayKey();const st=dayEnd()-864e5,len=864e5/g;return dayKey()+' @'+Math.min(Math.ceil(g)-1,Math.floor((Date.now()-st)/len))}
 // đổi tốc độ (hoặc lần đầu có tốc độ) thì chốt độ no / độ béo của từng con theo tốc độ cũ, để khỏi tính ngược thời gian đã qua
 function tkGsSync(){const T=tank(),c=T.cfg||{},g=tkGs(),old=+c.gsA||1;if(old===g)return;const now=Date.now();TKGS_OVR=old;
-  try{Object.values(T.fish||{}).forEach(f=>{if(f.del||f.dead)return;const v=Math.max(0,tkFat(f,now)),b=tkBel(f,now);f.fat=v;f.bel=b;f.fa=now;f.mt=now});}finally{TKGS_OVR=0}
+  try{T.water={d:tkWater(now),at:now};const k=old/g,past=t=>t&&t<now?Math.round(now-(now-t)*k):t,fut=t=>t&&t>now?Math.round(now+(t-now)*k):t;
+    Object.values(T.fish||{}).forEach(f=>{if(f.del||f.dead)return;const v=Math.max(0,tkFat(f,now)),b=tkBel(f,now);f.fat=v;f.bel=b;f.fa=now;f.mt=now;
+      if(f.sick)f.sick=Object.assign({},f.sick,{at:past(f.sick.at)});f.hurt=past(f.hurt);f.gro=past(f.gro);f.born=past(f.born);f.vit=fut(f.vit);f.groUntil=fut(f.groUntil);
+      for(const q in f)if(f[q]===undefined)delete f[q]});
+    if(T.lastBreed){const lb={};for(const q in T.lastBreed)lb[q]=past(T.lastBreed[q]);T.lastBreed=lb}
+    if(T.feeder&&T.feeder.last)T.feeder=Object.assign({},T.feeder,{last:past(T.feeder.last)});}finally{TKGS_OVR=0}
   T.fish=Object.assign({},T.fish);T.cfg=Object.assign({},c,{gsA:g});T.cmt=now;T.mt=now;save()}
 function tkBel(f,now){if(f.dead)return 0;return Math.max(0,(f.bel||0)-((now||Date.now())-(f.fa||0))/(tkDig()*864e5))}
 function tkFat(f,now){if(f.dead)return 0;now=now||Date.now();const fa=f.fa||now,te=fa+(f.bel||0)*tkDig()*864e5;
@@ -921,7 +928,7 @@ function tkDeathAt(f){const fa=f.fa||Date.now(),te=fa+(f.bel||0)*tkDig()*864e5,f
 function tkSize(f){const sp=TK_SP[f.sp]||TK_SP.piranha;const lo=f.fry?sp.min*.4:sp.min;return lo+(sp.max-lo)*(1-Math.exp(-(f.eat||0)/(sp.grow*TK_GROWK)))}
 const tkGrowP=f=>{const sp=TK_SP[f.sp]||TK_SP.piranha;return Math.max(0,Math.min(1,(tkSize(f)-sp.min)/(sp.max-sp.min)))};
 // cá đói lâu (gầy, bụng rỗng) mà có con khác loài nhỏ hơn nhiều thì ăn thịt nó
-function tkCannibal(){const T=tank(),now=Date.now(),day=dayKey();const live=Object.entries(T.fish).filter(([,f])=>!f.del&&!f.dead);const out=[];T.cannDay=T.cannDay||{};
+function tkCannibal(){const T=tank(),now=Date.now(),day=tkGDay();const live=Object.entries(T.fish).filter(([,f])=>!f.del&&!f.dead);const out=[];T.cannDay=T.cannDay||{};
   live.forEach(([id,f])=>{if(f.del||f.fry&&tkSize(f)<(TK_SP[f.sp]||TK_SP.piranha).min)return;const starving=tkFat(f,now)<.35&&tkBel(f,now)<=0;let lim=.45;
     if(!starving){if(tkBel(f,now)>=.8||T.cannDay[id]===day)return;T.cannDay[id]=day;if(tkRng('kotsu-snack|'+id+'|'+day)()>.3)return;lim=.3}
     const Lf=(TK_SP[f.sp]||TK_SP.piranha).len*tkSize(f);
@@ -930,7 +937,7 @@ function tkCannibal(){const T=tank(),now=Date.now(),day=dayKey();const live=Obje
   for(const k in T.cannDay)if(!T.fish[k]||T.fish[k].del)delete T.cannDay[k];
   if(out.length){T.fish=Object.assign({},T.fish);T.mt=now;save();out.forEach(([f,g,st])=>tkNote(st?L(`${f.name||tkFname(f.sp,f.m)} đói quá nên đã ăn thịt ${g.name||tkFname(g.sp,g.m)}`,`${f.name||tkFname(f.sp,f.m)} was starving and ate ${g.name||tkFname(g.sp,g.m)}`):L(`${f.name||tkFname(f.sp,f.m)} đã đớp gọn ${g.name||tkFname(g.sp,g.m)} vì vừa miệng`,`${f.name||tkFname(f.sp,f.m)} swallowed ${g.name||tkFname(g.sp,g.m)}`)))}return out.length}
 // đánh nhau: loài hung hăng, cỡ ngang nhau (0,6–1,6 lần) mỗi ngày có thể cắn nhau; con thua bị thương, gầy đi, mất giá 3 ngày, dễ bệnh; yếu quá thì chết
-function tkFightTick(){const T=tank(),now=Date.now(),day=dayKey();if(T.fightDay===day)return;T.fightDay=day;const live=Object.entries(T.fish).filter(([,f])=>!f.del&&!f.dead&&!(f.fry&&tkSize(f)<(TK_SP[f.sp]||TK_SP.piranha).min));
+function tkFightTick(){const T=tank(),now=Date.now(),day=tkGDay();if(T.fightDay===day)return;T.fightDay=day;const live=Object.entries(T.fish).filter(([,f])=>!f.del&&!f.dead&&!(f.fry&&tkSize(f)<(TK_SP[f.sp]||TK_SP.piranha).min));
   const len=f=>(TK_SP[f.sp]||TK_SP.piranha).len*tkSize(f);const r=tkRng('kotsu-fight|'+day+'|'+live.length);const msg=[];let n=0;
   for(let i=0;i<live.length&&n<2;i++)for(let j=i+1;j<live.length&&n<2;j++){const [ia,a]=live[i],[ib,b]=live[j];const ra=len(a)/len(b);if(ra<.6||ra>1.6)continue;
     const ag=Math.max(tkHab(a.sp).agg,tkHab(b.sp).agg);if(a.sp===b.sp&&!tkHab(a.sp).terr&&!tkHab(a.sp).cann)continue;if(r()>ag*.25)continue;n++;
@@ -942,11 +949,11 @@ function tkFightTick(){const T=tank(),now=Date.now(),day=dayKey();if(T.fightDay=
 // nhớ giờ cho ăn: giờ nào anh cho ăn từ 3 ngày khác nhau trở lên thì tới giờ đó cá ra chỗ hay thả mồi chờ sẵn
 function tkFeedNote(xr){const T=tank(),h=new Date().getHours(),day=dayKey();T.feedH=T.feedH||Array(24).fill(0);T.feedD=T.feedD||{};if(T.feedD[h]!==day){T.feedD[h]=day;T.feedH=T.feedH.map((v,i)=>i===h?Math.min(10,v+1):v)}if(xr!=null)T.feedX=Math.round(((T.feedX??.5)*.8+xr*.2)*1000)/1000}
 function tkFeedHab(){const T=tkCurObj(),H=T.feedH;if(!H)return 0;const h=new Date().getHours();const c=H[h]+.5*((H[(h+23)%24]||0)+(H[(h+1)%24]||0));return c>=3?(T.feedX??.5):0}
-function tkFeederTick(){const T=tank(),F=T.feeder;if(!F||!F.own||!F.on)return;const now=Date.now();if(!F.last){F.last=now;T.mt=now;save();return}const days=Math.floor((now-F.last)/864e5);if(days<1)return;let used=0;
-  for(let k=1;k<=Math.min(days,30);k++){const t=F.last+k*864e5;for(const id in T.fish){const f=T.fish[id];if(f.del||f.dead||(f.fa||0)>t||tkFat(f,t)<=0)continue;const sp=TK_SP[f.sp]||TK_SP.piranha;const b=tkBel(f,t);if(b>.5)continue;
-    let need=Math.max(1,(.85-b)*sp.cap),got=0,j=0;for(const k of ['l','lw','lg','lc']){while(need>0&&tkSum(T,k)>0){tkAte(T,'fd-'+id+'-'+Math.floor(t/864e5)+'-'+(j++),k,now);used++;got+=TK_PREY[k].val;need-=TK_PREY[k].val}}if(!got)continue;
+function tkFeederTick(){const T=tank(),F=T.feeder;if(!F||!F.own||!F.on)return;const now=Date.now();if(!F.last){F.last=now;T.mt=now;save();return}const D=tkD(),days=Math.floor((now-F.last)/D);if(days<1)return;let used=0;
+  for(let k=1;k<=Math.min(days,30);k++){const t=F.last+k*D;for(const id in T.fish){const f=T.fish[id];if(f.del||f.dead||(f.fa||0)>t||tkFat(f,t)<=0)continue;const sp=TK_SP[f.sp]||TK_SP.piranha;const b=tkBel(f,t);if(b>.5)continue;
+    let need=Math.max(1,(.85-b)*sp.cap),got=0,j=0;for(const k of ['l','lw','lg','lc']){while(need>0&&tkSum(T,k)>0){tkAte(T,'fd-'+id+'-'+Math.floor(t/6e4)+'-'+(j++),k,now);used++;got+=TK_PREY[k].val;need-=TK_PREY[k].val}}if(!got)continue;
     f.fat=Math.max(0,tkFat(f,t));f.bel=Math.min(1,b+got/sp.cap);f.fa=t;f.eat=(f.eat||0)+got*.8;f.mt=now}}
-  F.last=F.last+days*864e5;T.feeder=Object.assign({},F);T.fish=Object.assign({},T.fish);T.mt=now;save();if(used)tkNote(L(`Máy cho ăn đã thả ${used} mồi sống cho cá`,`Auto feeder used ${used} live prey`))}
+  F.last=F.last+days*D;T.feeder=Object.assign({},F);T.fish=Object.assign({},T.fish);T.mt=now;save();if(used)tkNote(L(`Máy cho ăn đã thả ${used} mồi sống cho cá`,`Auto feeder used ${used} live prey`))}
 const TK_FEEDER=250*TK_XU;
 // cảnh báo trước khi mua: cá trong bể có thể ăn con mới, con mới lớn lên có thể ăn cá khác, hay đánh nhau
 function tkRisk(spk){const T=tank(),now=Date.now(),sp=TK_SP[spk],nl=sp.len*sp.min,nmax=sp.len*sp.max,h=tkHab(spk),out=[];const live=Object.values(T.fish).filter(f=>!f.del&&!f.dead);
@@ -956,19 +963,19 @@ function tkRisk(spk){const T=tank(),now=Date.now(),sp=TK_SP[spk],nl=sp.len*sp.mi
   if(fight.length)out.push(L(`Hay đánh nhau với ${fight.slice(0,2).join(', ')}`,`Likely to fight ${fight.slice(0,2).join(', ')}`));return out}
 const tkRiskHTML=spk=>{const r=tkRisk(spk);return r.length?`<div class="tkchips">${r.map(t=>tkChip('bite',t,'warn')).join('')}</div>`:''};
 // đẻ: hai con cùng loài đã lớn (≥80%) và mập khỏe (≥0.6) thì cứ ít nhất 5 ngày có thể đẻ 1-2 cá con. Cá con thường giống màu bố mẹ, đôi khi ra màu khác, có khi hiếm.
-function tkBreed(){const T=tank(),now=Date.now(),day=dayKey();const live=Object.entries(T.fish).filter(([,f])=>!f.del&&!f.dead);if(live.length>=TK_MAXFISH)return 0;
+function tkBreed(){const T=tank(),now=Date.now(),day=tkGDay();const live=Object.entries(T.fish).filter(([,f])=>!f.del&&!f.dead);if(live.length>=TK_MAXFISH)return 0;
   const by={};live.forEach(([id,f])=>{const sp=TK_SP[f.sp]||TK_SP.piranha;if((tkSize(f)-sp.min)/(sp.max-sp.min)>=.8&&tkFat(f,now)>=.6)(by[f.sp]=by[f.sp]||[]).push(f)});
   let n=0;T.lastBreed=Object.assign({},T.lastBreed);
-  for(const sp in by){if(by[sp].length<2)continue;if(now-(T.lastBreed[sp]||0)<5*864e5)continue;const r=tkRng('kotsu-breed|'+sp+'|'+day);if(r()>=.5)continue;
+  for(const sp in by){if(by[sp].length<2)continue;if(now-(T.lastBreed[sp]||0)<5*tkD())continue;const r=tkRng('kotsu-breed|'+sp+'|'+day);if(r()>=.5)continue;
     const kids=1+(r()<.4?1:0);for(let k=0;k<kids&&live.length+n<TK_MAXFISH;k++){const par=by[sp][Math.floor(r()*2)];let m=par.m||'base';
       if(r()>=.7){const W=[60,28,10,2];let x=r()*100,t=0;while(t<3&&x>=W[t]){x-=W[t];t++}const ms=Object.keys(TK_MORPH).filter(q=>TK_MORPH[q].t===t);m=ms[Math.floor(r()*ms.length)]||m}
-      const id='b'+sp+'-'+Date.parse(day).toString(36)+'-'+k; // cùng id trên mọi máy nên đồng bộ không bị đẻ đôiT.fish=Object.assign({},T.fish,{[id]:{sp,m,name:'',born:now,eat:0,fat:.6,bel:.5,fa:now,mt:now,fry:1}});n++;
+      const id='b'+sp+'-'+tkSoldT(day).toString(36)+'-'+k; // cùng id trên mọi máy nên đồng bộ không bị đẻ đôiT.fish=Object.assign({},T.fish,{[id]:{sp,m,name:'',born:now,eat:0,fat:.6,bel:.5,fa:now,mt:now,fry:1}});n++;
       tkNote(L(`Cá đẻ! Có thêm một ${tkFname(sp,m)} con`,`New baby: ${tkFname(sp,m)}`))}
     T.lastBreed[sp]=now}
   if(n){T.mt=now;save()}return n}
-function tkFryEat(){const T=tank(),now=Date.now(),day=dayKey();const live=Object.entries(T.fish).filter(([,f])=>!f.del&&!f.dead);const len=f=>(TK_SP[f.sp]||TK_SP.piranha).len*tkSize(f);const out=[];
+function tkFryEat(){const T=tank(),now=Date.now(),day=tkGDay();const live=Object.entries(T.fish).filter(([,f])=>!f.del&&!f.dead);const len=f=>(TK_SP[f.sp]||TK_SP.piranha).len*tkSize(f);const out=[];
   live.forEach(([cid,c])=>{if(c.del||!c.fry||tkSize(c)>=(TK_SP[c.sp]||TK_SP.piranha).min)return;
-    const age=(now-(c.born||now))/864e5,gd=TK_GUARD[c.sp]||0;const guarded=gd&&age<gd&&live.some(([,p])=>!p.del&&p.sp===c.sp&&!p.fry&&tkFat(p,now)>=.4);if(guarded)return;
+    const age=(now-(c.born||now))/tkD(),gd=TK_GUARD[c.sp]||0;const guarded=gd&&age<gd&&live.some(([,p])=>!p.del&&p.sp===c.sp&&!p.fry&&tkFat(p,now)>=.4);if(guarded)return;
     const r=tkRng('kotsu-fry|'+cid+'|'+day);
     const pr=live.find(([pid,p])=>pid!==cid&&!p.del&&len(p)>len(c)*2.2&&tkBel(p,now)<.5&&(p.sp!==c.sp||!gd)&&r()<.35);
     if(!pr)return;const p=pr[1];c.del=1;c.eaten=pr[0];c.mt=now;p.bel=Math.min(1,tkBel(p,now)+.3);p.fat=Math.max(0,tkFat(p,now));p.fa=now;p.eat=(p.eat||0)+2;p.mt=now;out.push([p,c])});
@@ -984,20 +991,20 @@ for(const k in TK_MED)TK_MED[k].price*=TK_XU;
 const TK_SICKDAYS=6;
 // chốt thể trạng trước khi tốc độ gầy thay đổi
 function tkPin(f,now){const v=Math.max(0,tkFat(f,now)),b=tkBel(f,now);f.fat=v;f.bel=b;f.fa=now}
-function tkSickTick(){const T=tank(),now=Date.now(),day=dayKey();const live=Object.entries(T.fish).filter(([,f])=>!f.del&&!f.dead);const wd=tkWater(now);let ch=0;const msg=[];
+function tkSickTick(){const T=tank(),now=Date.now(),day=tkGDay();const live=Object.entries(T.fish).filter(([,f])=>!f.del&&!f.dead);const wd=tkWater(now);let ch=0;const msg=[];
   const anySick=live.some(([,f])=>f.sick);T.sickDay=T.sickDay||{};
-  live.forEach(([id,f])=>{if(f.sick){if(now-f.sick.at>TK_SICKDAYS*864e5){f.dead=Math.round(f.sick.at+TK_SICKDAYS*864e5);f.dcause='sick';f.mt=now;ch=1;msg.push(L(`${f.name||tkFname(f.sp,f.m)} đã chết vì ${TK_SICK[f.sick.k].n[0].toLowerCase()}`,`${f.name||tkFname(f.sp,f.m)} died of ${TK_SICK[f.sick.k].n[1].toLowerCase()}`))}return}
+  live.forEach(([id,f])=>{if(f.sick){if(now-f.sick.at>TK_SICKDAYS*tkD()){f.dead=Math.round(f.sick.at+TK_SICKDAYS*tkD());f.dcause='sick';f.mt=now;ch=1;msg.push(L(`${f.name||tkFname(f.sp,f.m)} đã chết vì ${TK_SICK[f.sick.k].n[0].toLowerCase()}`,`${f.name||tkFname(f.sp,f.m)} died of ${TK_SICK[f.sick.k].n[1].toLowerCase()}`))}return}
     if(T.sickDay[id]===day)return;T.sickDay[id]=day;ch=1;
-    const r=tkRng('kotsu-sick|'+id+'|'+day);const fat=tkFat(f,now),newb=now-(f.born||now)<2*864e5&&!f.fry;
-    let pr=.01+Math.max(0,wd-.3)*.4+(fat<.35?.08:0)+(newb?.04:0)+(anySick?.12:0)+(f.gro&&now-f.gro<14*864e5?.03:0)+(wd>.7?.12:0)+(f.hurt&&now-f.hurt<3*864e5?.08:0);if(f.vit&&now<f.vit)pr*=.25;
+    const r=tkRng('kotsu-sick|'+id+'|'+day);const fat=tkFat(f,now),newb=now-(f.born||now)<2*tkD()&&!f.fry;
+    let pr=.01+Math.max(0,wd-.3)*.4+(fat<.35?.08:0)+(newb?.04:0)+(anySick?.12:0)+(f.gro&&now-f.gro<14*tkD()?.03:0)+(wd>.7?.12:0)+(f.hurt&&now-f.hurt<3*tkD()?.08:0);if(f.vit&&now<f.vit)pr*=.25;
     if(r()<pr){const ks=Object.keys(TK_SICK),k=anySick&&r()<.7?(live.find(([,g])=>g.sick)[1].sick.k):wd>.6?'fung':ks[Math.floor(r()*ks.length)];tkPin(f,now);f.sick={k,at:now};f.mt=now;msg.push(L(`${f.name||tkFname(f.sp,f.m)} bị ${TK_SICK[k].n[0].toLowerCase()}, mua thuốc chữa cho nó nhé`,`${f.name||tkFname(f.sp,f.m)} has ${TK_SICK[k].n[1].toLowerCase()}`))}});
   for(const id in T.sickDay)if(!T.fish[id]||T.fish[id].del)delete T.sickDay[id];
   if(ch){T.fish=Object.assign({},T.fish);T.mt=now;save()}msg.forEach(m=>tkNote(m,'heart'))}
 function tkUseMed(id,k){const T=tank(),f=T.fish[id],m=TK_MED[k],now=Date.now();if(!f||f.dead||!m)return;if(tkSum(T,k)<1){if(tkSum(T,'c')<m.price){toast(L('Chưa đủ xu mua thuốc','Not enough coins'));return}tkCat('thuoc',()=>tkAdd('spent','c',m.price));tkAdd('earn',k,1)}
   tkAdd('spent',k,1);tkPin(f,now);
   if(m.cure){if(!f.sick||f.sick.k!==m.cure){toast(L('Thuốc này không đúng bệnh','Wrong medicine'));tkAdd('earn',k,1);return}f.sick=null;toast(L(`${f.name||tkFname(f.sp,f.m)} đã khỏi bệnh`,`${f.name||tkFname(f.sp,f.m)} is cured`))}
-  else if(k==='vit'){f.vit=now+7*864e5;f.fat=Math.min(1,f.fat+.08);toast(L('Đã cho uống vitamin','Vitamins given'))}
-  else if(k==='gro'){f.gro=now;f.groUntil=now+7*864e5;toast(L('Đã cho dùng thuốc kích lớn','Growth booster given'))}
+  else if(k==='vit'){f.vit=now+7*tkD();f.fat=Math.min(1,f.fat+.08);toast(L('Đã cho uống vitamin','Vitamins given'))}
+  else if(k==='gro'){f.gro=now;f.groUntil=now+7*tkD();toast(L('Đã cho dùng thuốc kích lớn','Growth booster given'))}
   f.mt=now;T.fish=Object.assign({},T.fish,{[id]:Object.assign({},f)});T.mt=now;save();if(TKV)TKV.sync();tkPanel()}
 function tkLog(m,ic){const T=tank(),now=Date.now();const L0=Array.isArray(T.log)?T.log:[];const id=now.toString(36)+Math.random().toString(36).slice(2,6);T.log=[...L0,{id,t:now,m,ic:ic||'fish'}].slice(-80);T.mt=now}
 const tkNote=(m,ic)=>{tkLog(m,ic);toast(m)};
@@ -1006,12 +1013,12 @@ function tkLogUnread(){const T=tkCurObj();return (T.log||[]).filter(x=>x.t>tkLog
 function tkCheckDeaths(){try{tkGsSync()}catch(e){}const T=tank(),now=Date.now();let ch=0;try{tkFeederTick();tkCannibal();tkFightTick();tkBreed();tkFryEat();tkSickTick()}catch(e){}for(const id in T.fish){const f=T.fish[id];if(f.del||f.dead)continue;const v=tkFat(f,now);if(v<=0){tkLog(L(`${f.name||tkFname(f.sp,f.m)} đã chết đói`,`${f.name||tkFname(f.sp,f.m)} starved to death`),'heart');f.dead=Math.round(Math.min(now,tkDeathAt(f)));f.mt=now;ch=1}}if(ch){T.mt=now;save()}}
 function tkState(v){return v<=0?['dead',L('Đã chết','Dead')]:v<.15?['dying',L('Sắp chết đói','Starving')]:v<.35?['thin',L('Gầy trơ xương','Very thin')]:v<.6?['hungry',L('Hơi gầy','A bit thin')]:v<.85?['ok',L('Khỏe','Healthy')]:['full',L('Mập mạp','Plump')]}
 function tkMarket(sp,day){const r=tkRng('kotsu-mkt|'+sp+'|'+(day||dayKey()));const base=.8+r()*.45;
-  const T=tkCurObj(),now=Date.now();let n=0;Object.values(T.sales||{}).forEach(x=>{if(x.sp===sp)n+=Math.exp(-(now-x.at)/(3*864e5))});
+  const T=tkCurObj(),now=Date.now();let n=0;Object.values(T.sales||{}).forEach(x=>{if(x.sp===sp)n+=Math.exp(-(now-x.at)/(3*tkD()))});
   return {m:Math.max(.2,base*Math.pow(.72,n)),base,glut:n}}
 function tkLeft(f){return Math.max(0,(tkDeathAt(f)-Date.now())/864e5)}
 // giá bán: theo giá mua, độ lớn và thể trạng. Lớn hết cỡ, mập mạp thì được khoảng gấp 3; gầy thì mất giá; chết thì không bán được.
 function tkValue(f){if(f.dead)return 0;const sp=TK_SP[f.sp]||TK_SP.piranha;const g=tkGrowP(f),v=Math.max(0,tkFat(f));const base=tkPrice(f.sp,f.m||'base');
-  return Math.max(5*TK_XU,Math.round(base*(.2+2.8*Math.pow(g,1.4))*(v>=.6?1:.45+.55*v/.6)*tkMarket(f.sp).m*(f.sick?.5:1)*(f.hurt&&Date.now()-f.hurt<3*864e5?.7:1)/(5*TK_XU))*5*TK_XU)}
+  return Math.max(5*TK_XU,Math.round(base*(.2+2.8*Math.pow(g,1.4))*(v>=.6?1:.45+.55*v/.6)*tkMarket(f.sp).m*(f.sick?.5:1)*(f.hurt&&Date.now()-f.hurt<3*tkD()?.7:1)/(5*TK_XU))*5*TK_XU)}
 // gộp hai bản bể cá từ hai máy: phần kiếm/tiêu của máy nào thì máy đó quyết, cá và đồ lấy bản sửa sau
 function mergeTank(a,b){if(!a||!a.fish)return b;if(!b||!b.fish)return a;
   const o=Object.assign({},b,a);const led=(x,y)=>{const r={};const ks=new Set([...Object.keys(x||{}),...Object.keys(y||{})]);ks.forEach(d=>{{const p=(x||{})[d]||{},q=(y||{})[d]||{};r[d]={};new Set([...Object.keys(p),...Object.keys(q)]).forEach(k=>r[d][k]=Math.max(+p[k]||0,+q[k]||0))}});return r};
@@ -1205,7 +1212,7 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
   // mỗi vài giây: giờ trong ngày, nước, ai là bố mẹ của cá con nào
   const upd=()=>{wq=tkWater();el.classList.toggle('dirty',wq>=.5);const ph=tkPhase();el.classList.toggle('tk-night',ph==='night');el.classList.toggle('tk-dusk',ph==='dusk');const now=Date.now();
     fish.forEach(o=>{o.act=tkAct(o.f.sp);o.kid=null});
-    fish.forEach(o=>{if(!o.f.fry||o.dead||tkSize(o.f)>=o.sp.min){o.par=null;o.guard=0;return}const gd=TK_GUARD[o.f.sp]||0,age=(now-(o.f.born||now))/864e5;
+    fish.forEach(o=>{if(!o.f.fry||o.dead||tkSize(o.f)>=o.sp.min){o.par=null;o.guard=0;return}const gd=TK_GUARD[o.f.sp]||0,age=(now-(o.f.born||now))/tkD();
       const par=fish.filter(p=>p!==o&&!p.dead&&p.f.sp===o.f.sp&&!(p.f.fry&&tkSize(p.f)<p.sp.min)).sort((a,b)=>Math.hypot(a.x-o.x,a.y-o.y)-Math.hypot(b.x-o.x,b.y-o.y))[0]||null;
       o.par=par;o.guard=!!(gd&&par&&age<gd&&tkFat(par.f,now)>=.4);if(o.guard&&!par.kid)par.kid=o})};
   upd();
@@ -1415,7 +1422,7 @@ const TKSND=(()=>{let ctx=null,out=null,amb=null,mus=null,bt=0,mt=0,air=false;co
     wake(a){air=!!a;try{init();start()}catch(e){}},stop,get on(){return on()},get mus(){return mon()},
     toggle(){S.tankSnd=on()?0:1;save();if(on())this.wake(air);else stop()},toggleMus(){S.tankMus=mon()?0:1;save();if(mon()&&on())startMus();else stopMus()}}})();
 function tkMedRow(id,f,part){const T=tank(),now=Date.now(),own=k=>tkSum(T,k),lbl=k=>own(k)>0?`${L('còn','have')} ${own(k)}`:`${XU(TK_MED[k].price)} ${L('xu','coins')}`;let h='';
-  if(f.sick){const S2=TK_SICK[f.sick.k],m=S2.med,dl=Math.max(0,TK_SICKDAYS-(now-f.sick.at)/864e5);h+=`<div class="tksick"><b>${L(S2.n[0],S2.n[1])}</b> · ${L(S2.d[0],S2.d[1])} ${L(`Không chữa thì khoảng ${Math.ceil(dl)} ngày nữa sẽ chết.`,`Dies in about ${Math.ceil(dl)} days untreated.`)}
+  if(f.sick){const S2=TK_SICK[f.sick.k],m=S2.med,dl=Math.max(0,(f.sick.at+TK_SICKDAYS*tkD()-now)/864e5);h+=`<div class="tksick"><b>${L(S2.n[0],S2.n[1])}</b> · ${L(S2.d[0],S2.d[1])} ${L(`Không chữa thì khoảng ${Math.ceil(dl)} ngày nữa sẽ chết.`,`Dies in about ${Math.ceil(dl)} days untreated.`)}
     <button class="btn bee sm" data-tkmed="${id}|${m}">${L(TK_MED[m].n[0],TK_MED[m].n[1])} · ${lbl(m)}</button></div>`}
   const tags=[];if(f.vit>now)tags.push(L(`Vitamin còn ${Math.ceil((f.vit-now)/864e5)} ngày`,`Vitamins ${Math.ceil((f.vit-now)/864e5)}d`));if(f.groUntil>now)tags.push(L(`Kích lớn còn ${Math.ceil((f.groUntil-now)/864e5)} ngày`,`Booster ${Math.ceil((f.groUntil-now)/864e5)}d`));
   if(part==='sick')return h;h='';h+=`<div class="tkmeds">${tags.map(t=>`<span class="tkbuff">${t}</span>`).join('')}</div>`;return tags.length?h:''}
@@ -1435,7 +1442,7 @@ function tkPanel(){tkInv();const p=$('#tkpanel');if(!p)return;const T=tank(),now
          <div class="tkmeter"><span>${L('Thể trạng','Body')}</span><div class="meter"><i style="width:${Math.max(0,Math.min(1,v))*100}%"></i></div><b class="tkst">${stl}</b></div>
          <div class="tkmeter"><span>${L('Lớn','Growth')}</span><div class="meter grow"><i style="width:${tkGrowP(f)*100}%"></i></div><b>${f.fry&&sz<sp.min?L('Cá con','Fry'):Math.round(tkGrowP(f)*100)+'%'}</b></div>
          ${!f.dead?tkMedRow(id,f,'sick'):''}
-         <div class="tkchips">${f.dead?tkChip('heart',f.dcause==='fight'?L(`Chết vì đánh nhau ${new Date(f.dead).toLocaleDateString('vi-VN')}`,`Died in a fight`):f.dcause==='sick'?L(`Chết vì bệnh ${new Date(f.dead).toLocaleDateString('vi-VN')}`,`Died of sickness ${new Date(f.dead).toLocaleDateString('en-GB')}`):L(`Chết đói ${new Date(f.dead).toLocaleDateString('vi-VN')}`,`Starved ${new Date(f.dead).toLocaleDateString('en-GB')}`),'warn'):tkChip('clock',L('Nhịn thêm được ','Can fast ')+(left<1?Math.round(left*24)+L(' giờ',' h'):String(Math.round(left*10)/10).replace('.',',')+L(' ngày',' d')),left<1.5?'warn':'',L('Không cho ăn thêm thì còn sống được','Time left without food'))}${f.fry?tkChip('baby',L('Đẻ trong bể','Born here')):''}${!f.dead&&f.hurt&&now-f.hurt<3*864e5?tkChip('bite',L('Bị thương','Hurt'),'warn',L('Vừa đánh nhau thua, mất giá và dễ bệnh 3 ngày','Lost a fight: lower value and more sickness for 3 days')):''}</div>
+         <div class="tkchips">${f.dead?tkChip('heart',f.dcause==='fight'?L(`Chết vì đánh nhau ${new Date(f.dead).toLocaleDateString('vi-VN')}`,`Died in a fight`):f.dcause==='sick'?L(`Chết vì bệnh ${new Date(f.dead).toLocaleDateString('vi-VN')}`,`Died of sickness ${new Date(f.dead).toLocaleDateString('en-GB')}`):L(`Chết đói ${new Date(f.dead).toLocaleDateString('vi-VN')}`,`Starved ${new Date(f.dead).toLocaleDateString('en-GB')}`),'warn'):tkChip('clock',L('Nhịn thêm được ','Can fast ')+(left<1?Math.round(left*24)+L(' giờ',' h'):String(Math.round(left*10)/10).replace('.',',')+L(' ngày',' d')),left<1.5?'warn':'',L('Không cho ăn thêm thì còn sống được','Time left without food'))}${f.fry?tkChip('baby',L('Đẻ trong bể','Born here')):''}${!f.dead&&f.hurt&&now-f.hurt<3*tkD()?tkChip('bite',L('Bị thương','Hurt'),'warn',L('Vừa đánh nhau thua, mất giá và dễ bệnh 3 ngày','Lost a fight: lower value and more sickness for 3 days')):''}</div>
          <details class="tkmore"><summary>${L('Tập tính','Behaviour')}</summary>${tkSpChips(f.sp)}${!f.dead?tkMedRow(id,f,'care'):''}<div class="tiny">${L(sp.d[0],sp.d[1])}</div></details>
          <div class="tkfbtn">${f.dead?`<button class="btn line sm" data-tkrm="${id}">${L('Vớt cá ra','Remove')}</button>`:`<button class="btn line sm" data-tksell="${id}">${L('Bán','Sell')} · ${XU(tkValue(f))} ${L('xu','coins')}</button>`}${!f.dead&&canMv?`<button class="btn line sm" data-tkmv="${id}">${L('Chuyển bể','Move')}</button>`:''}</div><div class="tkmvl" id="tkmvl-${id}" hidden></div></div></div>`}).join(''):`<div class="card tiny">${L('Bể đang trống. Vào Cửa hàng mua cá nhé.','The tank is empty. Buy a fish in the Shop.')}</div>`);
     const fdb=$('#tkfdon');if(fdb)fdb.onclick=()=>{const F=T.feeder;F.on=F.on?0:1;if(F.on)F.last=Date.now();T.feeder=Object.assign({},F);T.mt=Date.now();save();tkPanel()};
@@ -1448,7 +1455,7 @@ function tkPanel(){tkInv();const p=$('#tkpanel');if(!p)return;const T=tank(),now
       box.innerHTML=`<div class="tiny">${L('Chuyển sang bể nào? Cá giữ nguyên độ no, bệnh và độ lớn.','Move to which tank? Hunger, health and size stay the same.')}</div><div class="tkmvb">`+tkGroupIds().filter(x=>x!==TKCUR).map(x=>{const n=Object.values(tkObj(x).fish||{}).filter(f=>!f.del&&!f.dead).length,full=n>=TK_MAXFISH;return `<button class="btn ${full?'line':'bee'} sm" data-tkmvto="${x}" ${full?'disabled':''}>${esc(tkName(x))} · ${full?L('đầy','full'):n+L(' con',' fish')}</button>`}).join('')+'</div>';box.hidden=false;
       $$('[data-tkmvto]',box).forEach(c=>c.onclick=()=>tkMoveFish(id,c.dataset.tkmvto))});
     $$('[data-tkrm]').forEach(b=>b.onclick=()=>{const f=T.fish[b.dataset.tkrm];if(!f)return;f.del=1;f.mt=Date.now();T.mt=f.mt;save();if(TKV)TKV.sync();tkPanel()});return}
-  if(TKTAB==='shop'){const coins=tkSum(T,'c');const nf=Object.values(T.fish).filter(f=>!f.del&&!f.dead).length;const SL=tkShopSlot(),day=SL.key,O=tkOffers(day),sold=new Set(((T.sold||{})[day])||[]);
+  if(TKTAB==='shop'){const coins=tkSum(T,'c');const nf=Object.values(T.fish).filter(f=>!f.del&&!f.dead).length;const SL=tkShopSlot(),day=SL.key,O=tkOffers(day,SL.g),sold=new Set(((T.sold||{})[day])||[]);
     const card=(art,name,desc,price,attr,own,cls)=>`<div class="tksh card ${cls||''}"><div class="tkshp">${art}</div><div class="tkshm"><b>${name}</b><div class="tiny">${desc}</div></div><button class="btn ${own?'line':'bee'} sm" ${attr} ${!own&&price>coins?'disabled':''}>${own||(price?XU(price)+' '+L('xu','coins'):L('Miễn phí','Free'))}</button></div>`;
     const decoName=o=>o.kind==='it'?TK_IT[o.k].n:o.kind==='light'?TK_LIGHT[o.k].n:TK_SAND[o.k].n;
     const decoArt=o=>o.kind==='it'?`<img src="${tkItemArt(o.k).src}" alt="">`:`<i class="tkswl tk-${o.kind==='light'?'l':'s'}-${o.k}${o.kind==='sand'?' sand':''}"></i>`;
@@ -1457,7 +1464,7 @@ function tkPanel(){tkInv();const p=$('#tkpanel');if(!p)return;const T=tank(),now
     const sub=[['today',tkShopSlot().g>1?L('Hàng đợt này','This round'):L('Hàng hôm nay','Today')],['prey',L('Mồi sống','Live prey')],['med',L('Thuốc','Medicine')],['gear',L('Thiết bị','Equipment')]];if(!sub.some(x=>x[0]===TKSHOP))TKSHOP='today';
     const fishDesc=spk=>{const sp=TK_SP[spk]||TK_SP.piranha,hard=(+tkCfg().hard||1)/tkGs(),r=tkRisk(spk);return `<div class="tkchips">${tkChip('ruler',Math.round(sp.len*sp.max/10)+' cm','',L('Dài tối đa','Max length'))}${tkChip('bolt',sp.spd>=1.25?L('Nhanh','Fast'):sp.spd>=.8?L('Vừa','Medium'):L('Chậm','Slow'),'',L('Tốc độ bơi','Swim speed'))}${tkChip('clock',Math.round(sp.starve*hard)+L(' ngày',' d'),'',L('Nhịn đói được bao nhiêu ngày','Days it survives without food'))}</div><details class="tkdet ${r.length?'risk':''}"><summary>${r.length?TKI.bite+L(`${r.length} rủi ro trong bể này`,`${r.length} risks in this tank`):L('Tập tính','Behaviour')}</summary>${r.length?`<ul>${r.map(t=>`<li>${t}</li>`).join('')}</ul>`:''}${tkSpChips(spk)}</details>`};
     let body='';
-    if(TKSHOP==='today')body=`<div class="tksub"><span class="tkcd" id="tkcd"></span>${nf>=TK_MAXFISH?`<span class="tkfull">${L(`Bể đã đủ ${TK_MAXFISH} con, bán bớt mới mua thêm cá được`,`Tank is full (${TK_MAXFISH}); sell one to buy more`)}</span>`:`<span>${SL.g>1?L(`4 món mỗi đợt, ${24/SL.g} giờ đổi một lần, mua rồi thì hết`,`4 items per round, new every ${24/SL.g}h`):L('4 món mỗi ngày, mua rồi thì hết','4 items a day, each sells once')}</span>`}</div>
+    if(TKSHOP==='today')body=`<div class="tksub"><span class="tkcd" id="tkcd"></span>${nf>=TK_MAXFISH?`<span class="tkfull">${L(`Bể đã đủ ${TK_MAXFISH} con, bán bớt mới mua thêm cá được`,`Tank is full (${TK_MAXFISH}); sell one to buy more`)}</span>`:`<span>${SL.g>1?L(`4 món mỗi đợt, ${Math.round(24/SL.g*10)/10} giờ đổi một lần, mua rồi thì hết`,`4 items per round, new every ${24/SL.g}h`):L('4 món mỗi ngày, mua rồi thì hết','4 items a day, each sells once')}</span>`}</div>
      <div class="tkgrid">${O.map((o,i)=>{const gone=sold.has('s'+i);
        if(o.kind==='fish'){const A=tkArt(o.sp,.8,false,o.m);return card(`<div class="tkfp sm ${o.t>=3?'tk-leg':''}"><img src="${A.tail}"><img src="${A.body}"><img src="${A.jaw}"></div>`,tierB(o.t)+tkFname(o.sp,o.m),fishDesc(o.sp),o.price,`data-tkbuy="${i}" ${gone||nf>=TK_MAXFISH?'disabled':''}`,gone?L('Đã mua','Bought'):'',`tier${o.t}${gone?' gone':''}`)}
        const own=owned(o);return card(decoArt(o),tierB(o.t)+L(decoName(o)[0],decoName(o)[1]),o.kind==='it'?L('Đồ trang trí, kéo trong bể để đổi chỗ.','Decor, drag it around the tank.'):o.kind==='light'?L('Đèn bể, đổi màu nước.','Tank light.'):L('Cát nền.','Sand.'),o.price,`data-tkbuy="${i}" ${gone||own?'disabled':''}`,gone?L('Đã mua','Bought'):own?L('Đã có','Owned'):'',`tier${o.t}${gone?' gone':''}`)}).join('')}</div>`;
@@ -1532,6 +1539,7 @@ function tkPanel(){tkInv();const p=$('#tkpanel');if(!p)return;const T=tank(),now
        <div class="tiny" style="margin-top:8px">${L('Mã kiểm tra','Check code')} <b>${(h>>>0).toString(36).toUpperCase()}</b> · ${L('máy này','this device')} ${TK_DEV} · ${L('bản','v')} ${window.APPV||''}</div><div class="tiny">${L('Bể đang chơi','Current tank')}: ${L('mồi đang bơi','swimming')} ${Object.keys(T.pf||{}).length} · ${L('trong bể thấy','visible')} ${TKV?TK_PK.reduce((a,k)=>a+TKV.foodCount(k),0):'-'} · ${L('cá đớp','bites')} ${TKDBG.e} · ${L('đớp hụt','missed')} ${TKDBG.f} · ${L('bể gốc ẩn','main hidden')} ${S.tank&&S.tank.hide?L('có','yes'):L('không','no')}</div></div>`})()}<div class="card"><div class="ot">${L('Luật chơi','Rules')}</div>
     <label class="tkrate"><span>${L('Giá mở một bể mới (chung cho mọi bể)','Price of a new tank (all tanks)')}</span><input type="number" min="0" max="1000000000" step="10" class="field sm" data-tkr="tankp" value="${tkTankPrice()}"></label>
     <div class="tkrate"><span>${L('Độ khó nuôi (nhân số ngày chịu đói)','Care difficulty (multiplies starve days)')}</span><div class="seg">${[[2,L('Dễ','Easy')],[1,L('Thường','Normal')],[.6,L('Khó','Hard')]].map(([v,l])=>`<button data-tkh="${v}" class="${(+cfg.hard||1)===v?'on':''}">${l}</button>`).join('')}</div></div>
+    <label class="tkrate"><span>${L('Cửa hàng đổi hàng sau mấy giờ (24 = mỗi ngày)','Shop restock every N hours (24 = daily)')}</span><input type="number" min="1" max="24" step="1" class="field sm" id="tkshoph" value="${Math.max(1,Math.min(24,+tkCfg().shoph||24))}"></label>
     <div class="tkrate"><span>${L('Tốc độ game (đói, tiêu hóa, gầy béo nhanh gấp mấy lần, vẫn chạy theo giờ thật)','Game speed (hunger, digestion, weight change; still real time)')}</span><div class="seg">${[[1,L('Như thật','Real')],[2,'x2'],[4,'x4'],[8,'x8'],[24,'x24']].map(([v,l])=>`<button data-tkgs="${v}" class="${tkGs()===v?'on':''}">${l}</button>`).join('')}</div></div>
     </div>`;
   {const hs=$('#tkhomesel');if(hs)hs.onchange=()=>{if(hs.value==='off')S.tankHome=0;else{S.tankHome=1;S.tankHomeId=hs.value}save()}}
@@ -1542,6 +1550,7 @@ function tkPanel(){tkInv();const p=$('#tkpanel');if(!p)return;const T=tank(),now
   {const at=$('#tkaltest');if(at)at.onclick=()=>tkAlertCheck(true)}
   $$('[data-tkset]').forEach(b=>b.onclick=()=>{const [k,v]=b.dataset.tkset.split('|');S[k]=+v;save();if(k==='tankSnd'||k==='tankMus'){TKSND.stop();if(S.tankSnd!==0)TKSND.wake()}tkPanel()});
   $$('[data-tkr]').forEach(i=>i.onchange=()=>{if(i.dataset.tkr==='tankp'){if(S.tank&&S.tank.fish){const now=Date.now();S.tank.cfg=Object.assign({},tkCfgU(S.tank.cfg),{tankp:Math.max(0,Math.min(1e9,Math.round(+i.value||0))),u:TK_XU});S.tank.cmt=now;S.tank.mt=now;save()}return}T.cfg=Object.assign({},tkCfgU(T.cfg),{[i.dataset.tkr]:Math.max(0,Math.min(1e9,Math.round(+i.value||0))),u:TK_XU});T.cmt=Date.now();T.mt=T.cmt;save();tkInv()});
+  {const i=$('#tkshoph');if(i)i.onchange=()=>{const T2=tank();T2.cfg=Object.assign({},T2.cfg,{shoph:Math.max(1,Math.min(24,Math.round(+i.value||4)))});T2.cmt=T2.mt=Date.now();save();tkPanel()}}
   $$('[data-tkgs]').forEach(b=>b.onclick=()=>{const T2=tank();T2.cfg=Object.assign({},T2.cfg,{gs:+b.dataset.tkgs});tkGsSync();tkPanel()});
   $$('[data-tkh]').forEach(b=>b.onclick=()=>{const T2=tank();const now=Date.now(),nh=+b.dataset.tkh,oh=+tkCfg().hard||1;
     // giữ nguyên độ no hiện tại khi đổi độ khó
@@ -1739,7 +1748,7 @@ const dropState=()=>{ST=null};
 function dayHour(){const h=+S.dayHour;return Number.isInteger(h)&&h>=0&&h<24?h:4}
 function dayEnd(){const d=new Date();const e=new Date(d);e.setHours(dayHour(),0,0,0);if(e<=d)e.setDate(e.getDate()+1);return e.getTime()}
 const dayKey=()=>new Date(dayEnd()-864e5).toDateString();
-function tkShopSlot(){const g=Math.max(1,Math.min(24,Math.round(tkGs()))),len=864e5/g,st=dayEnd()-864e5,i=Math.min(g-1,Math.floor((Date.now()-st)/len));return {key:g<=1?dayKey():dayKey()+' @'+i,end:st+(i+1)*len,g}}
+function tkShopSlot(){const h=Math.max(1,Math.min(24,+tkCfg().shoph||24)),g=Math.max(1,Math.round(24/h)),len=864e5/g,st=dayEnd()-864e5,i=Math.min(g-1,Math.floor((Date.now()-st)/len));return {key:g<=1?dayKey():dayKey()+' @'+i,end:st+(i+1)*len,g}}
 const tkSoldT=k=>{const m=/^(.*) @(\d+)$/.exec(k);return (Date.parse(m?m[1]:k)||0)+(m?+m[2]*6e4:0)};
 function isDue(c,now,de){if(c.card.state===0)return false;const t=new Date(c.card.due).getTime();return c.card.state===2?t<=de:t<=now+20*60000}
 
