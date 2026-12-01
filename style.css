@@ -1837,3 +1837,4 @@ body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
 .tkmpop em small{font:700 12px var(--ui);color:#7d7795;white-space:nowrap}
 .tkmback{display:inline-block;cursor:pointer;font-size:18px;line-height:1;padding:0 6px 0 0;color:var(--ol)}
 .tkmpop{max-height:min(420px,60vh);overflow:auto}
+.tkgame .dk em:empty{display:none!important}
