@@ -1925,3 +1925,5 @@ body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
 .tkchk{overflow-x:auto}.tkchk table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
 .tkchk th,.tkchk td{padding:6px 8px;text-align:right;border-bottom:1px solid rgba(43,35,80,.08);white-space:nowrap}
 .tkchk th:first-child,.tkchk td:first-child{text-align:left}.tkchk th{font-weight:700;color:#6f6a88;font-size:12px}
+/* v126: trên điện thoại (Safari iPhone) lớp có will-change + drop-shadow bị vẽ ở độ phân giải thấp rồi phóng lên nên cá nhòe. Bỏ cả hai trên màn cảm ứng. */
+@media (pointer:coarse){.tank .tk-f,.tank .tk-prey,.tank .tk-it{will-change:auto}.tank .tk-f{filter:none}}
