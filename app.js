@@ -672,9 +672,9 @@ function render(){document.body.classList.remove("tkviewing");
    items{id:{k,x,mt,del}}  earn/spent{máy:{f,l,c}} (mồi viên, mồi sống, xu; mỗi máy chỉ ghi phần của mình nên gộp không mất)
    big[ngày] (xong mục tiêu ngày = bữa lớn), cfg (tỉ lệ thưởng, độ khó nuôi), light (đèn đang bật), sand */
 const TK_DEV=(()=>{let d=ls.get('kotsu-dev','');if(!d){d=Math.random().toString(36).slice(2,10);ls.set('kotsu-dev',d)}return d})();
-// bản 116: xu nhân 1000 cho chẵn số. Sổ thu chi (earn/spent/gift) vẫn lưu đơn vị cũ, đọc ra thì nhân TK_XU.
-const TK_XU=1000;const XU=n=>Math.floor((+n||0)+1e-6).toLocaleString('vi-VN');
-const TK_CFG={coin:600,dcoin:1000,hardc:300,qcoin:2000,bcoin:60000,tlcoin:1500,hard:1};const TK_RATEK=['coin','dcoin','hardc','qcoin','bcoin','tlcoin','tankp'];
+// bản 117: xu nhân 10 cho chẵn số (bản 116 từng nhân 1000). Sổ thu chi (earn/spent/gift) vẫn lưu đơn vị cũ, đọc ra thì nhân TK_XU.
+const TK_XU=10;const XU=n=>Math.floor((+n||0)+1e-6).toLocaleString('vi-VN');
+const TK_CFG={coin:6,dcoin:10,hardc:3,qcoin:20,bcoin:600,tlcoin:15,hard:1};const TK_RATEK=['coin','dcoin','hardc','qcoin','bcoin','tlcoin','tankp'];
 // tự lướt: cứ 15 giây đang lướt (có lật hay chuyển thẻ trong 60 giây gần nhất) thì cộng xu theo phút
 let FVACT=0;setInterval(()=>{try{if(document.hidden||!document.querySelector('.fvstage')||Date.now()-FVACT>60000)return;const r=+tkCfg().tlcoin||0;if(r>0)tkEarn({c:r/4})}catch(e){}},15000);
 // chỉ số từng loài: starve = số ngày từ no căng tới chết đói, cap = số mồi viên để no căng, grow = lượng mồi để gần trưởng thành
@@ -782,7 +782,7 @@ function tkCurObj(){if(TKCUR==='main'&&S.tank&&S.tank.hide)return tank();if(TKCU
 function tank(){if(TKCUR!=='main'){const t=(S.tank2||{})[TKCUR];if(t&&t.fish&&!t.del)return t;tkSetCur('main')}if(!S.tank||!S.tank.fish){S.tank=tkFresh();save()}if(S.tank.hide){const o=Object.keys(S.tank2||{}).find(k=>S.tank2[k]&&S.tank2[k].fish&&!S.tank2[k].del);if(o){tkSetCur(o);return S.tank2[o]}}return S.tank}
 function tkName(id){const t=id==='main'?S.tank:(S.tank2||{})[id];return (t&&t.name)||(id==='main'?L('Bể số 1','Tank 1'):L('Bể mới','New tank'))}
 function mergeTank2(a,b){if(!a)return b;if(!b)return a;const r={};new Set([...Object.keys(a),...Object.keys(b)]).forEach(k=>{const x=a[k],y=b[k];if((x&&x.del)||(y&&y.del))r[k]={del:1,mt:Math.max((x||{}).mt||0,(y||{}).mt||0)};else r[k]=mergeTank(x,y)||x||y});return r}
-const tkCfgU=c=>{c=Object.assign({},c||{});if(!c.u){TK_RATEK.forEach(k=>{if(c[k]!=null)c[k]=+c[k]*TK_XU})}return c};
+const tkCfgU=c=>{c=Object.assign({},c||{});const f=TK_XU/(+c.u||1);if(f!==1){TK_RATEK.forEach(k=>{if(c[k]!=null)c[k]=Math.round(+c[k]*f*100)/100})}c.u=TK_XU;return c};
 const tkCfg=()=>Object.assign({},TK_CFG,tkCfgU(tkCurObj().cfg));
 // giá mở bể mới: một con số chung, lưu ở bể số 1
 const tkTankPrice=()=>{const c=tkCfgU(S.tank&&S.tank.cfg);return c.tankp!=null?Math.max(0,+c.tankp||0):0};
@@ -1174,7 +1174,7 @@ function tkSavesScreen(){if(!S.tank||!S.tank.fish){S.tank=tkFresh();save()}const
       <div class="tksv-m"><input class="tksv-n" data-tksvn="${id}" value="${esc(tkName(id))}" aria-label="${L('Tên bể','Tank name')}"><div class="tkchips">${tkChip('fish',live+' '+L('con','fish'))}${t.solo?tkChip('coin',XU(tkSum(t,'c'))+' '+L('xu riêng','own coins'),'gold',L('File save riêng, kho riêng','Separate save with its own store')):tkChip('home',L('Kho chung','Shared store'))}${id===TKCUR?tkChip('heart',L('Đang chơi','Current'),'hab'):''}</div></div>
       <div class="tksv-b"><button class="tkbig" data-tksvgo="${id}">${L('Vào bể','Play')}</button><button class="tkbig ghost sm" data-tksvdel="${id}">${L('Xóa','Delete')}</button></div></div>`}).join('')}
     <div class="tksv-news"><button class="tksv new" id="tksvnew"><span class="tksv-plus">${TKI.plus}</span><b>${L('Bể mới','New tank')}</b><span>${L(`${tkTankPrice()?'Giá '+XU(tkTankPrice())+' xu. ':''}Bể trống, dùng chung xu, mồi và thuốc với các bể khác.`,`${tkTankPrice()?'Costs '+XU(tkTankPrice())+' coins. ':''}Empty tank sharing coins, prey and medicine.`)}</span></button>
-    <button class="tksv new solo" id="tksvsolo"><span class="tksv-plus">${TKI.plus}</span><b>${L('File save riêng','Separate save')}</b><span>${L('Chơi lại từ đầu với kho riêng: 60.000 xu, 14 tép và một con cá tự chọn. Học thẻ vẫn cộng xu cho file này.','Start over with its own store: 60,000 coins, 14 shrimp and a starter fish. Studying still pays this save.')}</span></button></div></div></div>`);
+    <button class="tksv new solo" id="tksvsolo"><span class="tksv-plus">${TKI.plus}</span><b>${L('File save riêng','Separate save')}</b><span>${L('Chơi lại từ đầu với kho riêng: 600 xu, 14 tép và một con cá tự chọn. Học thẻ vẫn cộng xu cho file này.','Start over with its own store: 600 coins, 14 shrimp and a starter fish. Studying still pays this save.')}</span></button></div></div></div>`);
   const go=id=>{tkSetCur(id);TKIN=true;TKOPEN=true;TKSND.play('open');render()};
   $$('[data-tksvgo]').forEach(b=>b.onclick=()=>go(b.dataset.tksvgo));
   $$('[data-tksvn]').forEach(i=>i.onchange=()=>{const id=i.dataset.tksvn,t=id==='main'?S.tank:S.tank2[id];if(!t)return;t.name=i.value.trim().slice(0,30);t.mt=Date.now();if(id!=='main')S.tank2=Object.assign({},S.tank2);save()});
@@ -1380,10 +1380,10 @@ function tkPanel(){tkInv();const p=$('#tkpanel');if(!p)return;const T=tank(),now
     ${segRow(L('Tiếng nước, bọt khí, tiếng thả mồi, gõ kính','Water, bubbles and action sounds'),'tankSnd',S.tankSnd===0?0:1)}
     ${segRow(L('Nhạc nền trong bể','Tank music'),'tankMus',S.tankMus===0?0:1)}
     ${segRow(L('Bể nhỏ ở trang chính','Mini tank on the home page'),'tankHome',S.tankHome===0?0:1)}</div>
-   <div class="card"><div class="ot">${L('Kiếm xu','Earning coins')}</div><div class="tiny tkexp">${L('Một ngày học đều (khoảng 200 thẻ) ra chừng 200.000 đến 250.000 xu: đủ nuôi cả bể và dành dần, khoảng một tuần mua được một con cá thường. Nguồn xu lớn nhất vẫn là nuôi cá lớn, mập rồi bán: cá lớn hết cỡ bán được gấp 3 giá mua.','A steady study day (about 200 cards) earns 200,000 to 250,000 coins: enough to feed the tank and save up for a common fish in about a week. The big money still comes from raising fish and selling them at about 3x the price.')}</div>
-    ${rows.map(([k,l])=>`<label class="tkrate"><span>${l}</span><input type="number" min="0" max="1000000000" step="100" class="field sm" data-tkr="${k}" value="${k==='tankp'?tkTankPrice():cfg[k]}"></label>`).join('')}
+   <div class="card"><div class="ot">${L('Kiếm xu','Earning coins')}</div><div class="tiny tkexp">${L('Một ngày học đều (khoảng 200 thẻ) ra chừng 2.000 đến 2.500 xu: đủ nuôi cả bể và dành dần, khoảng một tuần mua được một con cá thường. Nguồn xu lớn nhất vẫn là nuôi cá lớn, mập rồi bán: cá lớn hết cỡ bán được gấp 3 giá mua.','A steady study day (about 200 cards) earns 2,000 to 2,500 coins: enough to feed the tank and save up for a common fish in about a week. The big money still comes from raising fish and selling them at about 3x the price.')}</div>
+    ${rows.map(([k,l])=>`<label class="tkrate"><span>${l}</span><input type="number" min="0" max="1000000000" step="1" class="field sm" data-tkr="${k}" value="${k==='tankp'?tkTankPrice():cfg[k]}"></label>`).join('')}
     </div><div class="card"><div class="ot">${L('Luật chơi','Rules')}</div>
-    <label class="tkrate"><span>${L('Giá mở một bể mới (chung cho mọi bể)','Price of a new tank (all tanks)')}</span><input type="number" min="0" max="1000000000" step="1000" class="field sm" data-tkr="tankp" value="${tkTankPrice()}"></label>
+    <label class="tkrate"><span>${L('Giá mở một bể mới (chung cho mọi bể)','Price of a new tank (all tanks)')}</span><input type="number" min="0" max="1000000000" step="10" class="field sm" data-tkr="tankp" value="${tkTankPrice()}"></label>
     <div class="tkrate"><span>${L('Độ khó nuôi (nhân số ngày chịu đói)','Care difficulty (multiplies starve days)')}</span><div class="seg">${[[2,L('Dễ','Easy')],[1,L('Thường','Normal')],[.6,L('Khó','Hard')]].map(([v,l])=>`<button data-tkh="${v}" class="${(+cfg.hard||1)===v?'on':''}">${l}</button>`).join('')}</div></div>
     </div>`;
   $$('[data-tkset]').forEach(b=>b.onclick=()=>{const [k,v]=b.dataset.tkset.split('|');S[k]=+v;save();if(k==='tankSnd'||k==='tankMus'){TKSND.stop();if(S.tankSnd!==0)TKSND.wake()}tkPanel()});
