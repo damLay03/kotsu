@@ -795,7 +795,7 @@ function tkAddTo(T,box,k,n){if(k==='c')n/=TK_XU;T[box]=Object.assign({},T[box]);
 function tkAdd(box,k,n){const C=tank();if(C&&C.solo)return tkAddTo(C,box,k,n);if(k==='c')n/=TK_XU;const T=S.tank&&S.tank.fish?S.tank:C;T[box]=Object.assign({},T[box]);const e=Object.assign({f:0,l:0,c:0},T[box][TK_DEV]);e[k]=Math.max(0,Math.round(((+e[k]||0)+n)*1e5)/1e5);T[box][TK_DEV]=e;T.mt=Date.now()}
 // kiếm mồi, xu khi học. Trả về phần đã cộng để hoàn tác.
 function tkEarn(parts){tank();const out={};const M=S.tank&&S.tank.fish?S.tank:null;for(const k in parts){if(!parts[k])continue;if(M)tkAddTo(M,'earn',k,parts[k]);tkSolos().forEach(t=>tkAddTo(t,'earn',k,parts[k]));out[k]=parts[k]}if(tkSolos().length)S.tank2=Object.assign({},S.tank2);save();return out}
-function tkUnearn(parts){if(!parts||!S.tank)return;for(const k in parts){if(S.tank.fish)tkAddTo(S.tank,'earn',k,-parts[k]);tkSolos().forEach(t=>tkAddTo(t,'earn',k,-parts[k]))}save()}
+function tkUnearn(parts){if(!parts||!S.tank)return;for(const k in parts){if(S.tank.fish)tkAddTo(S.tank,'spent',k,parts[k]);tkSolos().forEach(t=>tkAddTo(t,'spent',k,parts[k]))}save()}
 function tkBig(){const d=dayKey(),M=S.tank&&S.tank.fish?S.tank:tank();if((M.big||[]).includes(d))return false;[M,...tkSolos()].forEach(T=>{if(!(T.big||[]).includes(d)){T.big=(T.big||[]).concat(d).slice(-400);T.mt=Date.now()}});save();return true}
 // độ no hiện tại (đã trừ phần tiêu hóa theo thời gian)
 const TK_DIG=1; // số ngày để tiêu hết một bụng no
@@ -910,7 +910,7 @@ function tkValue(f){if(f.dead)return 0;const sp=TK_SP[f.sp]||TK_SP.piranha;const
   return Math.max(5*TK_XU,Math.round(base*(.2+2.8*Math.pow(g,1.4))*(v>=.6?1:.45+.55*v/.6)*tkMarket(f.sp).m*(f.sick?.5:1)*(f.hurt&&Date.now()-f.hurt<3*864e5?.7:1)/(5*TK_XU))*5*TK_XU)}
 // gộp hai bản bể cá từ hai máy: phần kiếm/tiêu của máy nào thì máy đó quyết, cá và đồ lấy bản sửa sau
 function mergeTank(a,b){if(!a||!a.fish)return b;if(!b||!b.fish)return a;
-  const o=Object.assign({},b,a);const led=(x,y)=>{const r={};const ks=new Set([...Object.keys(x||{}),...Object.keys(y||{})]);ks.forEach(d=>{if(d===TK_DEV)r[d]=(x||{})[d]||(y||{})[d];else{const p=(x||{})[d]||{},q=(y||{})[d]||{};r[d]={};new Set([...Object.keys(p),...Object.keys(q)]).forEach(k=>r[d][k]=Math.max(+p[k]||0,+q[k]||0))}});return r};
+  const o=Object.assign({},b,a);const led=(x,y)=>{const r={};const ks=new Set([...Object.keys(x||{}),...Object.keys(y||{})]);ks.forEach(d=>{{const p=(x||{})[d]||{},q=(y||{})[d]||{};r[d]={};new Set([...Object.keys(p),...Object.keys(q)]).forEach(k=>r[d][k]=Math.max(+p[k]||0,+q[k]||0))}});return r};
   o.earn=led(a.earn,b.earn);o.spent=led(a.spent,b.spent);o.big=[...new Set([...(a.big||[]),...(b.big||[])])].sort().slice(-400);
   const mm=(x,y)=>{const r=Object.assign({},y||{});for(const k in x||{}){if(!r[k]||(x[k].mt||0)>=(r[k].mt||0))r[k]=x[k]}return r};
   o.fish=mm(a.fish,b.fish);o.items=mm(a.items,b.items);o.sales=mm(a.sales,b.sales);
@@ -1184,7 +1184,8 @@ function tkSavesScreen(){if(!S.tank||!S.tank.fish){S.tank=tkFresh();save()}const
     if(TKCUR===id||!left.includes(TKCUR))tkSetCur(left[0]);save();render()});
   $('#tksvnew').onclick=()=>{const pr=tkTankPrice();if(tkWallet()<pr){toast(L(`Cần ${XU(pr)} xu để mở bể mới`,`Need ${XU(pr)} coins for a new tank`));return}if(pr>0)tkAdd('spent','c',pr);const now=Date.now(),id='t'+now.toString(36);const t=tkFresh();t.gift={f:0,l:0,c:0};t.started=1;t.name=L(`Bể số ${ids.length+1}`,`Tank ${ids.length+1}`);t.created=now;S.tank2=Object.assign({},S.tank2,{[id]:t});save();go(id)};
   $('#tksvsolo').onclick=()=>{const now=Date.now(),id='t'+now.toString(36);const t=tkFresh();t.solo=1;t.started=0;t.name=L(`Save số ${ids.length+1}`,`Save ${ids.length+1}`);t.created=now;S.tank2=Object.assign({},S.tank2,{[id]:t});save();go(id)}}
-function tankScreen(){if(!TKIN)return tkSavesScreen();const T=tank();tkCheckDeaths();if(!T.started&&!Object.keys(T.fish).length)return tkStarter();
+let TKSYNCAT=0;
+function tankScreen(){try{if(typeof SYNC!=='undefined'&&SYNC.run&&Date.now()-TKSYNCAT>15000){TKSYNCAT=Date.now();Promise.resolve(SYNC.run()).catch(()=>{})}}catch(e){}if(!TKIN)return tkSavesScreen();const T=tank();tkCheckDeaths();if(!T.started&&!Object.keys(T.fish).length)return tkStarter();
   const tabs=[['fish',L('Cá của tui','My fish'),'fish'],['shop',L('Cửa hàng','Shop'),'shop'],['market',L('Chợ cá','Market'),'chart'],['earn',L('Cài đặt','Settings'),'gear']];
   shell(`${header()}<div class="tkgame"><div class="tkstage" id="tkstage"><div class="tkview" id="tkview"></div>
    <div class="tkhud"><div class="hudl"><button class="hbtn" id="tksaves" title="${L('Đổi bể','Switch tank')}">${TKI.grid}</button> <button class="hbtn" id="tkbell" title="${L('Chuyện trong bể','Tank news')}">${TKI.bell}<i class="tkbadge" id="tkbadge"></i></button><button class="hbtn" id="tkview2" title="${L('Ngắm bể','Watch mode')}">${TKI.eye}</button><span class="hname">${esc(tkName(TKCUR))}</span></div><div class="hudr" id="tkinv"></div></div>
