@@ -1246,7 +1246,7 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
       else if(fd.kind==='lw'){if(fd.y<SAND-8){fd.vy=Math.min(24,fd.vy+dt*8);fd.y+=fd.vy*dt}else fd.y=SAND-8;fd.x+=Math.sin(fd.ph*2.5+i)*12*dt;fd.dir=Math.sin(fd.ph*1.3)>0?1:-1}
       else if(fd.kind==='lc'){fd.y=TOP+6+Math.sin(fd.ph*2)*1.5;fd.x+=Math.sin(fd.ph*.5+i)*22*dt;if(fd.x<30)fd.x=30;if(fd.x>W-30)fd.x=W-30;fd.dir=Math.cos(fd.ph*.5+i)>0?1:-1}
       else{let ax=Math.sin(fd.ph*.7+i)*60,ay=Math.cos(fd.ph*.9+i)*40;let near=null,nd=1e9;fish.forEach(o=>{if(o.dead)return;const d=Math.hypot(o.x-fd.x,o.y-fd.y);if(d<nd){nd=d;near=o}});
-        if(near&&nd<170){ax+=(fd.x-near.x)/nd*300;ay+=(fd.y-near.y)/nd*300}fd.vx+=ax*dt;fd.vy+=ay*dt;const sp=Math.hypot(fd.vx,fd.vy),mx=(near&&nd<170?120:55)*(fd.kind==='lg'?1.45:1);if(sp>mx){fd.vx*=mx/sp;fd.vy*=mx/sp}
+        if(near&&nd<170){ax+=(fd.x-near.x)/nd*300;ay+=(fd.y-near.y)/nd*300;fd.tire=(fd.tire||0)+dt}else fd.tire=Math.max(0,(fd.tire||0)-dt*.5);fd.vx+=ax*dt;fd.vy+=ay*dt;const sp=Math.hypot(fd.vx,fd.vy),mx=(near&&nd<170?120:55)*(fd.kind==='lg'?1.45:1)*Math.max(.4,1-(fd.tire||0)/12);if(sp>mx){fd.vx*=mx/sp;fd.vy*=mx/sp}
         fd.x+=fd.vx*dt;fd.y+=fd.vy*dt;if(fd.x<30){fd.x=30;fd.vx=Math.abs(fd.vx)}if(fd.x>W-30){fd.x=W-30;fd.vx=-Math.abs(fd.vx)}if(fd.y<TOP+20){fd.y=TOP+20;fd.vy=Math.abs(fd.vy)}if(fd.y>SAND-10){fd.y=SAND-10;fd.vy=-Math.abs(fd.vy)}if(Math.abs(fd.vx)>5)fd.dir=fd.vx>0?1:-1}
       const z=fd.kind==='f'?7:fd.kind==='lw'?34:46;fd.el.style.transform=`translate(${(fd.x-z/2)*s}px,${(fd.y-z/4)*s}px)`+(fd.kind[0]==='l'?` scaleX(${fd.dir})`:'');if(fd.kind[0]==='l')fd.el.style.width=z*s+'px';else{fd.el.style.width=fd.el.style.height=z*s+'px'}}
     // cá
@@ -1257,7 +1257,7 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
       // tìm mồi
       if(hungry&&food.length){if(!o.food||!food.includes(o.food)){if(o.notice<=0)o.notice=(.25+Math.random()*(sp.beh==='bottom'||sp.beh==='sit'?1.6:sp.beh==='school'?.4:.9))/Math.max(.35,Math.min(1,o.act));o.notice-=dt;
           if(o.notice<=0){let best=null,bd=1e9;food.forEach(fd=>{if(!canSee(o,fd))return;const d=Math.hypot(fd.x-o.x,fd.y-o.y);if(d<bd){bd=d;best=fd}});o.food=best;o.notice=0}}
-        if(o.food){const fd=o.food;const lead=fd.kind[0]==='l'?.35:0;o.tx=fd.x+(fd.vx||0)*lead;o.ty=fd.y+(fd.vy||0)*lead;const d=Math.hypot(fd.x-o.x,fd.y-o.y);
+        if(o.food){const fd=o.food;const lead=fd.kind[0]==='l'?.35:0,ml=(o.A.mouth.x-.5)*Lw,fx=fd.x+(fd.vx||0)*lead,sd=fx>=o.x?1:-1;o.tx=fx-sd*Math.cos(o.ang)*ml;o.ty=fd.y+(fd.vy||0)*lead-Math.sin(o.ang)*ml;const d=Math.hypot(fd.x-o.x,fd.y-o.y);
           spd=sp.spd*70*(.9+size*.4)*weak*(fd.kind[0]==='l'?1.7:1.25)*((sp.beh==='ambush'||sp.beh==='lurktop'||sp.beh==='sit'||sp.beh==='hover')&&d<300?2.6:1)*(sp.beh==='dash'?1.2:1);o.tt=.5}}
       else o.food=null;
       if(o.jump>0){o.jump-=dt;const pj=Math.min(1,1-o.jump/1.4);o.x=Math.max(Lw*.4,Math.min(W-Lw*.4,o.x+o.dir*90*dt));o.y=o.jy-Math.sin(Math.PI*pj)*Math.max(60,o.jy-TOP+40);o.vx=o.dir*90;o.vy=-Math.cos(Math.PI*pj)*140;if(o.jump<=0){o.y=Math.max(TOP+25,o.jy);o.vy=40;for(let i=0;i<12;i++)spawnBub(o.x+(Math.random()-.5)*50,TOP+10,2+Math.random()*4);o.tt=0}}else{
@@ -1270,7 +1270,7 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
       const ta=Math.max(-.45,Math.min(.45,Math.atan2(o.vy,Math.abs(o.vx)+10)+(sp.beh==='hover'&&!o.food?.18:0)));o.ang+=(ta-o.ang)*Math.min(1,dt*4);
       const v=Math.hypot(o.vx,o.vy);o.ph+=dt*(2.2+v/22)*(fat<.2?.6:1)*(o.rest?.45:1);
       // đớp
-      if(o.food){const A=o.A,mxl=(A.mouth.x-.5)*Lw,mx=o.x+o.dir*Math.cos(o.ang)*mxl,my=o.y+Math.sin(o.ang)*mxl;const fd=o.food;if(Math.hypot(fd.x-mx,fd.y-my)<12+10*size){eat(o,fd)}}
+      if(o.food){const A=o.A,mxl=(A.mouth.x-.5)*Lw,mx=o.x+o.dir*Math.cos(o.ang)*mxl,my=o.y+Math.sin(o.ang)*mxl;const fd=o.food;if(Math.hypot(fd.x-mx,fd.y-my)<Math.max(12+10*size,Lw*.16)){eat(o,fd)}}
       o.jaw=Math.max(0,o.jaw-dt*3.5);const jo=o.food&&Math.hypot(o.food.x-o.x,o.food.y-o.y)<Lw*.7?.7:0;
       o.el.style.width=Lw*s+'px';o.el.style.transform=`translate(${(o.x-Lw/2)*s}px,${(o.y-Lw*70/240)*s}px)`;
       o.fi.style.transform=`scaleX(${o.dir}) rotate(${o.ang.toFixed(3)}rad)`;{const pl=o.scare>0;if(o.pale!==pl){o.pale=pl;o.el.classList.toggle('pale',pl)}}
