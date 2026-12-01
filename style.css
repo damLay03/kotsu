@@ -1077,7 +1077,7 @@ body.padon .sess{bottom:calc(42px + env(safe-area-inset-bottom));transition:bott
 /* màn mở app */
 #intro,:root[data-mode="night"] #intro{background:radial-gradient(var(--dot) 1.5px,transparent 1.8px) 0 0/22px 22px,linear-gradient(180deg,var(--sky1),var(--sky2) 80%)}
 #intro .intro-sky{display:none}
-.intro-dog.spr .sf,:root[data-mode="night"] .intro-dog.spr .sf{background:url(img/st/mat.webp) center/contain no-repeat!important;animation:none!important;filter:drop-shadow(0 6px 8px rgba(140,55,80,.3))}
+.intro-dog.spr .sf,:root[data-mode="night"] .intro-dog.spr .sf{background:none!important;animation:none!important;filter:drop-shadow(0 6px 8px rgba(140,55,80,.3))}
 .intro-name,:root[data-mode="night"] .intro-name{font-weight:400;font-size:44px;color:var(--bee-deep);text-shadow:none}
 :root[data-mode="night"] .intro-name{color:var(--bee)}
 :root[data-mode="night"] .sky .deco .dk{opacity:.8}
@@ -1927,3 +1927,9 @@ body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
 .tkchk th:first-child,.tkchk td:first-child{text-align:left}.tkchk th{font-weight:700;color:#6f6a88;font-size:12px}
 /* v126: trên điện thoại (Safari iPhone) lớp có will-change + drop-shadow bị vẽ ở độ phân giải thấp rồi phóng lên nên cá nhòe. Bỏ cả hai trên màn cảm ứng. */
 @media (pointer:coarse){.tank .tk-f,.tank .tk-prey,.tank .tk-it{will-change:auto}.tank .tk-f{filter:none}}
+/* bản 131: bỏ sticker; logo cạnh tên app là icon コツ */
+.intro-dog{display:none!important}
+.dog.kicon{transform:none!important;filter:none!important;animation:none!important}
+.dog.kicon img{border-radius:24%;box-shadow:0 3px 10px rgba(0,0,0,.14)}
+.sky .deco{display:none}
+.dog.kicon{aspect-ratio:1;height:auto!important}.dog.kicon img{width:100%;height:100%;object-fit:contain}
