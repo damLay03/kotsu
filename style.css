@@ -1927,3 +1927,10 @@ body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
 .tkchk th:first-child,.tkchk td:first-child{text-align:left}.tkchk th{font-weight:700;color:#6f6a88;font-size:12px}
 /* v126: trên điện thoại (Safari iPhone) lớp có will-change + drop-shadow bị vẽ ở độ phân giải thấp rồi phóng lên nên cá nhòe. Bỏ cả hai trên màn cảm ứng. */
 @media (pointer:coarse){.tank .tk-f,.tank .tk-prey,.tank .tk-it{will-change:auto}.tank .tk-f{filter:none}}
+:root[data-mode="night"] .tksaves .tksv-h h2{color:#f4eef8;-webkit-text-stroke:0}
+:root[data-mode="night"] .tksv-sec.shared{background:var(--card-solid);border-color:var(--line2)}
+:root[data-mode="night"] .tksv-sh h3,:root[data-mode="night"] .tksv-sh .tksv-n{color:#f4eef8}
+:root[data-mode="night"] .tksv-sh p{color:#cfc4d6}
+:root[data-mode="night"] .tksv.new{background:rgba(255,255,255,.06);border-color:var(--line2)}
+:root[data-mode="night"] .tksv.new b{color:#f4eef8}
+:root[data-mode="night"] .tksv.new span:not(.tksv-plus){color:#cfc4d6}
