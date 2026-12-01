@@ -2866,11 +2866,12 @@ const PAD=(()=>{
     flip:[L('Lật thẻ','Flip card')],good:[L('Nhớ','Remembered')],again:[L('Quên','Forgot')],undo:[L('Hoàn tác','Undo')],
     next:[L('Thẻ sau','Next card')],prev:[L('Thẻ trước','Previous card')],star:[L('Gắn sao ★','Star ★')],
     sizeup:[L('Chữ to hơn','Bigger text')],sizedn:[L('Chữ nhỏ hơn','Smaller text')],menu:[L('Mở menu ⋯','Open ⋯ menu')],
-    tabn:[L('Tab kế tiếp','Next tab')],tabp:[L('Tab trước','Previous tab')]};
+    tabn:[L('Tab kế tiếp','Next tab')],tabp:[L('Tab trước','Previous tab')],
+    sup:[L('Cuộn lên','Scroll up')],sdn:[L('Cuộn xuống','Scroll down')]};
   // mặc định theo bộ nút anh đang dùng trong Contanki (Xbox Series)
   const DEF={all:{11:'click',0:'select',1:'back',4:'tabp',5:'tabn',6:'sizedn',7:'sizeup',8:'back',9:'menu',12:'up',13:'down',14:'left',15:'right'},
-    q:{0:'flip',1:'none',2:'none',3:'none',4:'undo',5:'none'},a:{0:'good',1:'again',2:'again',3:'good',4:'undo',5:'none'},
-    flip:{0:'flip',1:'back',3:'star',12:'star',14:'prev',15:'next',4:'prev',5:'next'}};
+    q:{0:'flip',1:'none',2:'none',3:'none',4:'undo',5:'none',12:'sup',13:'sdn'},a:{0:'good',1:'again',2:'again',3:'good',4:'undo',5:'none',12:'sup',13:'sdn'},
+    flip:{0:'flip',1:'back',3:'star',12:'sup',13:'sdn',14:'prev',15:'next',4:'prev',5:'next'}};
   const cfg=()=>S.pad||{};
   const on=()=>cfg().on!==0;
   const map=c=>Object.assign({},DEF[c]||{},(cfg().b||{})[c]||{});
@@ -2909,7 +2910,8 @@ const PAD=(()=>{
       case 'sizeup':size(1);break;case 'sizedn':size(-1);break;
       case 'menu':click('#akmenu,#opmenu,[data-menu],.dots');break;
       case 'tabn':tab(1);break;case 'tabp':tab(-1);break;
-      case 'click':mclick();break}}
+      case 'click':mclick();break;
+      case 'sup':scrollBy(-innerHeight*.5);break;case 'sdn':scrollBy(innerHeight*.5);break}}
   // con trỏ chuột bằng cần phải, giống Contanki
   let cur=null,cx=innerWidth/2,cy=innerHeight/2,cmoved=0,hov=null,lt=0;
   const cursorOn=()=>cur&&Date.now()-cmoved<3500;
