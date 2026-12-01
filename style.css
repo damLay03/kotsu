@@ -1725,3 +1725,4 @@ body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
 .tkgame .tkrow>.tksheet #tkshb{max-height:none!important;overflow:visible!important}
 @media (min-width:1000px){.tkgame .tkstage{height:min(62vh,600px)!important}.tkgame .tkrow>.tksheet #tkpanel .tkgrid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}}
 @media (min-width:1000px){.tkgame .tkrow>.tksheet #tkpanel:has(>.tkfc){display:grid!important;grid-template-columns:1fr 1fr!important;gap:14px}.tkgame #tkpanel>.tkfeeder{grid-column:1/-1}}
+.tksv-wal{margin-bottom:8px}.tksv-wal .tkchip{font-size:14px;padding:6px 12px}
