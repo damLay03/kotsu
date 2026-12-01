@@ -166,13 +166,13 @@ function stkRebuild(){const off=new Set(S.stkOff||[]);STK={};
 const pickOne=a=>a[Math.floor(Math.random()*a.length)];
 const stkSrc=n=>STKU[n]?STKU[n].src:'img/st/'+n+'.webp';
 const STKC={};stkRebuild();
-function dog(cls,id,name){cls=cls||'';const c0=cls.split(' ')[0];if(c0==='mini')return `<div class="dog mini kicon" aria-hidden="true"><img src="img/ruoi-192.png" alt="" draggable="false"></div>`;return '';
+function dog(cls,id,name){cls=cls||'';const c0=cls.split(' ')[0];
   const mood=/\byay\b/.test(cls)||name==='done'?'yay':/\bsad\b/.test(cls)?'sad':'';
   let n;if(mood)n=(name!=='done'&&STKC['m_'+mood])||pickOne(STK[mood]);else if(c0==='fb')n=pickOne(STK.fish.length?STK.fish:STK.home);else if(c0==='mini')n=STK.logo[0];else{const k=c0||name||'x';n=STKC[k]||(STKC[k]=pickOne(STK.home))}
   if(mood&&name!=='done'&&id)setTimeout(()=>{const el=document.getElementById(id);if(el&&el.dataset.n===n)sprAct(el,'calm')},2200);
   return `<div class="dog stk ${cls} st-${n}" ${id?`id="${id}"`:''} data-n="${n}" aria-hidden="true"><img src="${stkSrc(n)}" alt="" draggable="false"></div>`}
 // đổi sticker theo tâm trạng: yay (Nhớ), sad (Quên), talk (bấm vào mèo), calm (về dáng thường)
-function sprAct(el,cls,ms){return;const im=el.querySelector('img');if(!im)return;
+function sprAct(el,cls,ms){if(!el)return;const im=el.querySelector('img');if(!im)return;
   const pool=cls==='yay'?STK.yay:cls==='sad'?STK.sad:STK.home;let n=pickOne(pool);if(pool.length>1)while(n===el.dataset.n)n=pickOne(pool);
   if(cls==='calm'){const k=(el.className.match(/\b(perch|buddy|big|mini)\b/)||[])[1];if(k&&STKC[k])n=STKC[k]}
   if(cls==='yay'||cls==='sad')STKC['m_'+cls]=n;el.dataset.n=n;im.src=stkSrc(n);el.classList.remove('talk','yay','sad','pop');void el.offsetWidth;el.classList.add('pop');clearTimeout(el._s);el._s=setTimeout(()=>el.classList.remove('pop'),600)}
@@ -228,7 +228,7 @@ ${SPARK.map(([x,y,k],i)=>`<img class="spark" src="img/star.webp" alt="" style="l
 // sticker mèo dán lệch khắp nền như sổ dán sticker; mỗi lần mở app đổi bộ khác
 const DECO_SLOTS=[[90,93,-12],[82,3,10],[-7,30,8],[85,24,-9],[-5,53,-5],[84,47,12],[-6,76,10],[82,72,-7],[36,90,-4],[22,-2,6],[60,-3,-8],[48,38,5],[16,62,-10],[66,84,7]];
 const DECO_SIDE=[[-9,13,-12],[79,17,10],[-10,37,8],[81,41,-9],[-9,61,-5],[80,65,12],[-10,85,10],[79,89,-7]];
-function decoFill(){const d=document.querySelector('.sky .deco');if(!d)return;d.innerHTML='';return;const dm=S.deco||'many';if(dm==='off'){d.innerHTML='';return}
+function decoFill(){const d=document.querySelector('.sky .deco');if(!d)return;const dm=S.deco||'many';if(dm==='off'){d.innerHTML='';return}
   // bản 81: không đặt sẵn chỗ; DECOFREE tìm chỗ trống thật trên màn (không đè nội dung, không lọt ra mép) rồi mới hiện sticker
   const N=dm==='few'?6:16;const cats=[...STKALL].sort(()=>Math.random()-.5),fish=[...STK.fish].sort(()=>Math.random()-.5);let ci=0,fi=0;
   d.innerHTML=[...Array(N).keys()].map(k=>{const isF=k%4===3&&fish.length>0;const n=isF?fish[fi++%fish.length]:cats[ci++%cats.length];const r=((k*37)%25)-12;
@@ -320,10 +320,21 @@ function sys(){
     <div class="ot">${L('Giao diện','Appearance')}</div>
     <div class="seg" id="smode">${[['auto',L('Theo giờ','By time')],['day',L('Ban ngày','Day')],['night',L('Ban đêm','Night')]].map(([k,l])=>`<button data-m="${k}" class="${S.mode===k?'on':''}">${l}</button>`).join('')}</div>
     <div class="tiny" style="margin-top:6px">${L('Theo giờ: ban đêm từ 18:00 đến 6:00.','By time: starry night from 18:00 to 6:00.')}</div></div>
+   <div class="card"><div class="ot">${L('Sticker nền','Background stickers')}</div>
+    <div class="seg">${[['many',L('Dán dày','Lots')],['few',L('Dán ít','A few')],['off',L('Tắt','Off')]].map(([k,l])=>`<button data-dk="${k}" class="${(S.deco||'many')===k?'on':''}">${l}</button>`).join('')}</div>
+    <div class="tiny" style="margin-top:6px">${L('Sticker do Na vẽ, mỗi lần mở app đổi bộ khác.','Stickers drawn by Na; a new mix every time you open the app.')}</div>
+    <div class="tiny" style="margin:14px 0 6px">${L('Hiện sticker ở đâu (gồm sticker nền, sticker góc thẻ và sticker bật lên khi chấm)','Show stickers on (background, card corner and grading pop-ups)')}</div>
+    <div class="chips stkpl">${STKPLACES.map(([k,n])=>`<button class="chip ${(S.stkHide||[]).includes(k)?'':'on'}" data-stkpl="${k}">${L(n[0],n[1])}</button>`).join('')}</div></div>
    <div class="card"><div class="ot">${L('Màu chủ đạo','Theme colour')}</div>
     <div class="thm">${THEMES.map(([k,n,a,b])=>{const T=themeOf();return `<button class="thsw ${T.a===a&&T.b===b?'on':''}" data-th="${k}" style="--a:${a};--b:${b}"><i></i><span>${L(n[0],n[1])}</span></button>`}).join('')}</div>
     <div class="thcus"><label>${L('Màu chính','Main')}<input type="color" id="tha" value="${themeOf().a}"></label><label>${L('Màu phụ','Accent')}<input type="color" id="thb" value="${themeOf().b}"></label></div>
     <div class="tiny" style="margin-top:6px">${L('Đổi màu nút, nền chấm, băng dính. Bố cục giữ nguyên. Đồng bộ giữa các máy.','Changes buttons, dotted paper and tape. Layout stays the same. Synced across devices.')}</div></div>
+   <div class="card"><div class="ot">${L('Bộ sticker','Sticker set')}</div>
+    <div class="tiny" style="margin-bottom:8px">${L('Chạm vào sticker để tắt hoặc bật lại. Chạm vào tên nhóm để đổi tên.','Tap a sticker to turn it off or on. Tap a group name to rename it.')}</div>
+    ${STKROLES.map(([r])=>{const t=`<input class="stkrn" data-stkn="${r}" value="${esc(stkName(r))}" aria-label="${L('Tên nhóm','Group name')}">`;const off=new Set(S.stkOff||[]);const ns=[...new Set([...STK0[r],...Object.keys(STKU).filter(id=>(STKU[id].roles||[]).includes(r))])];
+      return `<div class="stkrole"><div class="stkrt">${t}</div><div class="stkgrid">${ns.map(n=>`<button class="stkt ${off.has(n)?'off':''}" data-stk="${n}" title="${n}"><img src="${stkSrc(n)}" alt="" loading="lazy">${STKU[n]?`<span class="stkx" data-stkdel="${n}" aria-label="${L('Xóa','Delete')}">×</span>`:''}</button>`).join('')}</div></div>`}).join('')}
+    <div class="stkadd"><select class="field sm" id="stkrole">${STKROLES.map(([k])=>`<option value="${k}">${esc(stkName(k))}</option>`).join('')}</select><label class="btn line sm">${L('+ Thêm sticker','+ Add stickers')}<input type="file" id="stkfile" accept="image/*" multiple hidden></label></div>
+    <div class="tiny" style="margin-top:6px">${L('Ảnh PNG nền trong suốt đẹp nhất. Sticker tự thêm chỉ nằm trên máy này; việc tắt/bật thì đồng bộ.','Transparent PNGs look best. Added stickers stay on this device; on/off choices sync.')}</div></div>
    <div class="card"><div class="ot">${L('Nhạc nền','Background music')}</div>
     <div class="row"><div class="seg grow">${[[1,L('Bật','On')],[0,L('Tắt','Off')]].map(([k,l])=>`<button data-mu="${k}" class="${(MUSIC.on?1:0)===k?'on':''}">${l}</button>`).join('')}</div></div>
     <div class="row" style="margin-top:12px"><span class="tiny">${L('Âm lượng','Volume')}</span><input type="range" id="smv" class="grow" min="0" max="100" value="${Math.round((S.vol??0.5)*100)}" style="accent-color:var(--bee-deep)"></div>
