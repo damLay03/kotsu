@@ -2952,7 +2952,7 @@ const PAD=(()=>{
   addEventListener('gamepadconnected',start);addEventListener('gamepaddisconnected',()=>{lastId='';if(!pads().length){toast(L('Đã ngắt tay cầm','Controller disconnected'));legend()}});
   setInterval(start,1500);
   const chip=b=>`<span class="pbtn pb${b}">${BTN[b]||('#'+b)}</span>`;
-  function legend(){const want=on()&&cfg().hint!==0&&pads().length&&(ctx()!=='all')&&Date.now()-shown<5000;
+  function legend(){const want=on()&&cfg().hint===1&&pads().length&&(ctx()!=='all')&&Date.now()-shown<5000;
     document.body.classList.toggle('padon',!!want);if(!want){if(hint){hint.remove();hint=null}return}
     if(!hint){hint=document.createElement('div');hint.className='padhint';document.body.appendChild(hint)}
     const c=ctx(),m=map(c),seen=new Set(),rows=Object.entries(m).filter(([b,a])=>a&&a!=='none'&&a!=='inherit'&&!seen.has(a)&&seen.add(a)).slice(0,5);
@@ -2962,7 +2962,7 @@ const PAD=(()=>{
     return `<div class="card"><div class="ot">${L('Tay cầm chơi game','Game controller')}</div>
     <div class="kv"><span>${L('Trạng thái','Status')}</span><b>${g?esc(g.id.replace(/\s*\(.*$/,'').slice(0,40)):L('chưa thấy, cắm vào rồi bấm 1 nút','not found, plug in and press a button')}</b></div>
     <div class="seg" style="margin-top:10px">${[[1,L('Bật','On')],[0,L('Tắt','Off')]].map(([k,l])=>`<button data-pon="${k}" class="${(on()?1:0)===k?'on':''}">${l}</button>`).join('')}</div>
-    <div class="tiny" style="margin-top:12px">${L('Bảng nút gợi ý khi học','Button hints while studying')}</div><div class="seg" style="margin-top:6px">${[[1,L('Hiện','Show')],[0,L('Ẩn','Hide')]].map(([k,l])=>`<button data-phi="${k}" class="${(cfg().hint===0?0:1)===k?'on':''}">${l}</button>`).join('')}</div>
+    <div class="tiny" style="margin-top:12px">${L('Bảng nút gợi ý khi học','Button hints while studying')}</div><div class="seg" style="margin-top:6px">${[[1,L('Hiện','Show')],[0,L('Ẩn','Hide')]].map(([k,l])=>`<button data-phi="${k}" class="${(cfg().hint===1?1:0)===k?'on':''}">${l}</button>`).join('')}</div>
     <button class="btn line" id="pmap" style="margin-top:12px">${L('Gán nút','Button mapping')}</button>
     <div class="tiny" style="margin-top:8px">${L('Mặc định giống Contanki: A lật thẻ / Nhớ, B Quên, LB hoàn tác. Cần phải là con trỏ chuột, bấm A hoặc nhấn cần phải để click. Cần trái để cuộn, mũi tên chọn mục, View để thoát.','Defaults follow Contanki: A flip / remembered, B forgot, LB undo. Right stick moves a mouse cursor, A or R3 clicks. Left stick scrolls, D-pad moves, View exits.')}</div></div>`}
   function bindSettings(redraw){
