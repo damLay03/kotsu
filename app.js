@@ -51,16 +51,21 @@ function applyLook(){const r=document.documentElement;r.lang=S.lang==='en'?'en':
 // bản 84: màu chủ đạo chọn ở Hệ thống. a = màu chính (nút, chữ nhấn), b = màu phụ (băng dính, điểm nhấn).
 const THEMES=[['hong',['Hồng cam','Pink'],'#ff6f91','#ff9f45'],['bien',['Biển','Sea'],'#3a86ff','#2ec4b6'],['la',['Lá','Leaf'],'#2f9e6b','#f4b400'],['tim',['Tím','Violet'],'#8b6cf0','#ff7ab6'],['cam',['Cam','Orange'],'#f97316','#facc15'],['do',['Đỏ','Red'],'#e5484d','#ff9f45'],['nau',['Nâu','Cocoa'],'#a0674b','#e9a86b']];
 // bản 127: icon app vẽ bằng canvas theo màu chủ đạo (chữ コツ là đường nét sẵn từ font Zen Maru Gothic 900, khỏi phụ thuộc font máy)
-const KOTSU_GLYPH='M88.1-13.7L33.5-13.7Q28.7-13.7 25.1-17.3Q21.5-20.9 21.5-25.9L21.5-25.9Q21.5-30.9 25.1-34.4Q28.7-37.9 33.5-37.9L33.5-37.9L88.1-37.9Q94.7-37.9 98.7-38.5Q102.6-39 104.7-41.0Q106.7-42.9 107.3-47.0Q108.0-51.0 108.0-58.0L108.0-58.0Q108.0-65.1 107.3-69.1Q106.7-73.2 104.7-75.1Q102.6-77.1 98.7-77.6Q94.7-78.2 88.1-78.2L88.1-78.2L35.3-78.2Q30.4-78.2 26.8-81.7Q23.2-85.3 23.2-90.3L23.2-90.3Q23.2-95.3 26.8-98.8Q30.4-102.3 35.3-102.3L35.3-102.3L88.1-102.3Q101.2-102.3 109.7-100.4Q118.2-98.4 123.2-93.6Q128.1-88.8 130.0-80.1Q132.0-71.4 132.0-58.0L132.0-58.0Q132.0-44.8 130.0-36.1Q128.1-27.5 123.2-22.5Q118.2-17.6 109.7-15.7Q101.2-13.7 88.1-13.7L88.1-13.7ZM208.7 3.4L208.7 3.4Q204.2 5.5 199.5 3.7Q194.8 1.9 192.8-2.7L192.8-2.7Q190.8-7.2 192.5-11.9Q194.2-16.5 198.7-18.6L198.7-18.6Q229.0-31.5 246.1-51.6Q263.2-71.6 268.9-101.6L268.9-101.6Q269.9-106.5 274.1-109.3Q278.3-112.0 283.1-110.9L283.1-110.9Q288.1-110.0 290.9-105.8Q293.6-101.7 292.5-96.7L292.5-96.7Q285.3-60.7 264.7-36.3Q244.0-11.9 208.7 3.4ZM205.3-54.1L205.3-54.1Q200.8-52.1 196.2-54.1Q191.7-56.0 189.5-60.7L189.5-60.7Q187.8-64.4 185.6-69.0Q183.3-73.6 180.9-78.2Q178.5-82.7 176.1-85.8L176.1-85.8Q173.2-90.0 173.9-95.2Q174.6-100.5 178.8-103.3L178.8-103.3Q183.0-105.9 188.0-105.4Q193.0-104.8 195.5-100.5L195.5-100.5Q197.8-96.7 200.8-91.5Q203.7-86.3 206.5-80.7Q209.4-75.2 211.4-70.5L211.4-70.5Q213.6-65.8 211.7-61.1Q209.8-56.3 205.3-54.1ZM239.6-63.8L239.6-63.8Q234.9-62.2 230.5-64.7Q226.0-67.1 224.6-71.9L224.6-71.9Q222.6-78.5 219.7-85.6Q216.8-92.8 214.2-97.8L214.2-97.8Q211.8-102.2 213.1-106.9Q214.3-111.7 218.7-114.2L218.7-114.2Q223.2-116.5 228.1-115.3Q232.9-114.0 235.1-109.5L235.1-109.5Q238.2-103.4 241.6-95.4Q245.1-87.4 247.7-78.8L247.7-78.8Q249.1-74.1 246.9-69.8Q244.6-65.5 239.6-63.8Z';
-function kotsuIcon(sz,mask,A,B){const T=themeOf(),a=A||T.a,b=B||T.b;const c=document.createElement('canvas');c.width=c.height=sz;const x=c.getContext('2d');x.scale(sz/512,sz/512);
-  const g=x.createRadialGradient(143,92,0,143,92,560);g.addColorStop(0,mixHex('#ffffff',a,.3));g.addColorStop(.72,a);g.addColorStop(1,a);x.fillStyle=g;x.fillRect(0,0,512,512);
-  if(mask){x.translate(256,256);x.scale(.8,.8);x.translate(-256,-256)}
+function kotsuIcon(sz,mask,A,B){const T=(typeof themeOf==='function')?themeOf():{a:'#ff6f91',b:'#ff9f45'},a=A||T.a,b=B||T.b;const c=document.createElement('canvas');c.width=c.height=sz;const x=c.getContext('2d');x.scale(sz/512,sz/512);
+  x.fillStyle=a;x.fillRect(0,0,512,512);const g=x.createRadialGradient(143,92,0,143,92,435);g.addColorStop(0,'rgba(255,255,255,.35)');g.addColorStop(.72,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,512,512);
+  if(mask){x.translate(256,256);x.scale(.78,.78);x.translate(-256,-262)}
   const rr=(X,Y,W,H,R)=>{x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+W,Y,X+W,Y+H,R);x.arcTo(X+W,Y+H,X,Y+H,R);x.arcTo(X,Y+H,X,Y,R);x.arcTo(X,Y,X+W,Y,R);x.closePath()};
-  x.fillStyle='rgba(0,0,0,.16)';rr(86,146,340,260,46);x.fill();x.fillStyle='#fffdf7';rr(86,126,340,260,46);x.fill();
-  x.save();x.translate(98.8,317.6);x.fillStyle='#253046';x.fill(new Path2D(KOTSU_GLYPH));x.restore();
-  x.fillStyle=a;x.beginPath();x.arc(415,137,49,0,7);x.fill();x.fillStyle=b;x.beginPath();x.arc(415,137,37,0,7);x.fill();return c.toDataURL('image/png')}
+  x.fillStyle='rgba(0,0,0,.16)';rr(96,192,320,270,120);x.fill();x.fillStyle='#fffdf7';rr(96,176,320,270,120);x.fill();
+  x.lineJoin='round';x.lineCap='butt';x.strokeStyle=b;x.lineWidth=46;x.beginPath();x.moveTo(132,226);x.lineTo(132,120);x.lineTo(380,120);x.lineTo(380,226);x.stroke();
+  x.fillStyle=b;x.fillRect(132,120,248,80);
+  x.fillStyle='rgba(255,253,247,.7)';for(let i=0;i<10;i++){x.beginPath();x.arc(150+i*23.5,150,4,0,7);x.fill()}
+  x.fillStyle='#fffdf7';x.beginPath();x.arc(256,82,34,0,7);x.fill();
+  x.strokeStyle='#253046';x.lineCap='round';x.lineWidth=30;x.beginPath();x.moveTo(196,256);x.lineTo(210,290);x.moveTo(254,246);x.lineTo(268,280);x.stroke();
+  x.lineWidth=32;x.beginPath();x.moveTo(336,252);x.bezierCurveTo(330,324,290,366,214,384);x.stroke();
+  x.fillStyle='rgba(255,143,163,.6)';x.beginPath();x.ellipse(178,336,26,15,0,0,7);x.fill();x.beginPath();x.ellipse(350,336,26,15,0,0,7);x.fill();
+  return c.toDataURL('image/png')}
 // tab trình duyệt và icon iPhone lấy đúng màu đang chọn; icon cài đặt (manifest) lấy bộ màu có sẵn gần nhất
-function applyIcon(){if(!window.KOTSU_ICON)return;try{const T=themeOf(),key=T.a+T.b;if(applyIcon.k===key)return;applyIcon.k=key;
+function applyIcon(){try{const T=themeOf(),key=T.a+T.b;if(applyIcon.k===key)return;applyIcon.k=key;
   const set=(sel,rel,href)=>{let l=document.querySelector(sel);if(!l){l=document.createElement('link');l.rel=rel;document.head.appendChild(l)}l.href=href};
   set('link[rel=icon]','icon',kotsuIcon(64));set('link[rel=apple-touch-icon]','apple-touch-icon',kotsuIcon(180));
   const d=h=>{const p=hexRgb(h),q=hexRgb(T.a);return p.reduce((s,v,i)=>s+(v-q[i])**2,0)};const near=THEMES.slice().sort((x,y)=>d(x[2])-d(y[2]))[0][0];
@@ -831,11 +836,11 @@ function tkAlertList(){const out=[];['main',...Object.keys(S.tank2||{})].filter(
 async function tkAlertCheck(test){try{if(typeof S==='undefined'||!S||(!S.tkAlert&&!test)||typeof Notification==='undefined'||Notification.permission!=='granted')return;
   const now=Date.now(),H=Math.max(1,+S.tkAlertH||24),U=[L(' giờ',' h'),L(' ngày',' d')],fmt=ms=>{const h=Math.max(1,Math.round(ms/36e5));return h<48?h+U[0]:Math.round(h/24)+U[1]};
   const show=async(t,o)=>{try{if(!TKAL.reg&&'serviceWorker' in navigator)TKAL.reg=await navigator.serviceWorker.getRegistration()||null}catch(e){}try{if(TKAL.reg)await TKAL.reg.showNotification(t,o);else new Notification(t,o)}catch(e){}};
-  if(test){await show(L('Thử thông báo của bể cá','Test alert'),{body:L('Khi có cá sắp chết đói hay bệnh nặng, thông báo sẽ hiện như thế này.','Danger alerts will look like this.'),tag:'kotsu-test',icon:'img/ruoi-192.png'});return}
+  if(test){await show(L('Thử thông báo của bể cá','Test alert'),{body:L('Khi có cá sắp chết đói hay bệnh nặng, thông báo sẽ hiện như thế này.','Danger alerts will look like this.'),tag:'kotsu-test',icon:kotsuIcon(192)});return}
   const list=tkAlertList().filter(x=>x.at>now);let sent={},c=null;
   try{c=await caches.open('kotsu-alert');const r=await c.match('alert');if(r)sent=(await r.json()).sent||{}}catch(e){try{sent=JSON.parse(localStorage.getItem('kotsu-tkal')||'{}')}catch(e2){}}
   for(const k in sent)if(sent[k]<now-10*864e5)delete sent[k];
-  for(const x of list){if(x.at-now>H*36e5||sent[x.key])continue;await show(x.title,{body:x.body.replace('{h}',fmt(x.at-now)),tag:x.key,icon:'img/ruoi-192.png'});sent[x.key]=now}
+  for(const x of list){if(x.at-now>H*36e5||sent[x.key])continue;await show(x.title,{body:x.body.replace('{h}',fmt(x.at-now)),tag:x.key,icon:kotsuIcon(192)});sent[x.key]=now}
   if(c)await c.put('alert',new Response(JSON.stringify({h:H,u:U,list,sent}),{headers:{'content-type':'application/json'}}));try{localStorage.setItem('kotsu-tkal',JSON.stringify(sent))}catch(e){}}catch(e){console.warn(e)}}
 setTimeout(()=>{try{if(S&&S.tkAlert)tkAlertSetup().then(()=>tkAlertCheck())}catch(e){}},5000);setInterval(()=>tkAlertCheck(),12e4);document.addEventListener('visibilitychange',()=>tkAlertCheck());
 function mergeTank2(a,b){if(!a)return b;if(!b)return a;const r={};new Set([...Object.keys(a),...Object.keys(b)]).forEach(k=>{const x=a[k],y=b[k];if((x&&x.del)||(y&&y.del))r[k]={del:1,mt:Math.max((x||{}).mt||0,(y||{}).mt||0)};else r[k]=mergeTank(x,y)||x||y});return r}
