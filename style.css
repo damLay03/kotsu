@@ -1921,3 +1921,7 @@ body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
  .tkdx{padding:8px 2px;border-radius:12px}.tkdx img{width:100%;max-width:60px;height:30px}.tkdx b{font-size:11px;line-height:1.2}.tkdx .tktier{font-size:9.5px;padding:1px 6px}.tkdx em{font-size:9.5px;padding:1px 6px}
 }
 @media (max-width:600px){.tkdx .tktier{white-space:nowrap;font-size:9px;padding:1px 5px}}
+
+.tkchk{overflow-x:auto}.tkchk table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.tkchk th,.tkchk td{padding:6px 8px;text-align:right;border-bottom:1px solid rgba(43,35,80,.08);white-space:nowrap}
+.tkchk th:first-child,.tkchk td:first-child{text-align:left}.tkchk th{font-weight:700;color:#6f6a88;font-size:12px}
