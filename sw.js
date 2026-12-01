@@ -7,6 +7,6 @@ self.addEventListener('notificationclick',e=>{e.notification.close();
 async function check(){const c=await caches.open('kotsu-alert');const r=await c.match('alert');if(!r)return;const d=await r.json();
   const now=Date.now(),H=(d.h||24)*36e5,sent=d.sent||{},u=d.u||[' giờ',' ngày'];let ch=0;
   for(const x of d.list||[]){if(x.at<=now||x.at-now>H||sent[x.key])continue;const h=Math.max(1,Math.round((x.at-now)/36e5));
-    await self.registration.showNotification(x.title,{body:x.body.replace('{h}',h<48?h+u[0]:Math.round(h/24)+u[1]),tag:x.key,icon:'img/icon-dao-192.png'});sent[x.key]=now;ch=1}
+    await self.registration.showNotification(x.title,{body:x.body.replace('{h}',h<48?h+u[0]:Math.round(h/24)+u[1]),tag:x.key,icon:'img/icon-hong-192.png'});sent[x.key]=now;ch=1}
   if(ch){d.sent=sent;await c.put('alert',new Response(JSON.stringify(d),{headers:{'content-type':'application/json'}}))}}
 self.addEventListener('periodicsync',e=>{if(e.tag==='kotsu-fish')e.waitUntil(check())});

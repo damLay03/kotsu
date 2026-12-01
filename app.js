@@ -49,9 +49,7 @@ function applyLook(){const r=document.documentElement;r.lang=S.lang==='en'?'en':
   const T=themeOf();r.style.setProperty('--acc1',T.a);r.style.setProperty('--acc2',T.b);r.style.setProperty('--on-acc',lum(T.a)>.6?'#2b1d22':'#ffffff');
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=isNight()?'#2a2226':mixHex(T.a,'#ffffff',.2);applyIcon()}
 // bản 84: màu chủ đạo chọn ở Hệ thống. a = màu chính (nút, chữ nhấn), b = màu phụ (băng dính, điểm nhấn).
-// bản 132: bộ màu mới (tròn mềm). Bộ cũ tự chuyển sang bộ gần nhất khi đọc, không ghi đè dữ liệu.
-const THEMES=[['dao',['Đào','Peach'],'#ff6b8a','#ffb36b'],['troi',['Trời','Sky'],'#3b82f6','#ffcf4a'],['la',['Lá non','Leaf'],'#2fa36b','#ffc23d'],['baha',['Bạc hà','Mint'],'#14a89a','#ff9f7a'],['oai',['Oải hương','Lavender'],'#8b74f2','#ffa1cf'],['quyt',['Quýt','Tangerine'],'#ff8a3d','#ffd447'],['dau',['Dâu','Berry'],'#e84a64','#ffbf69'],['cacao',['Ca cao','Cocoa'],'#9c6a50','#f2b880']];
-const THEME_OLD={'#ff6f91|#ff9f45':'dao','#3a86ff|#2ec4b6':'troi','#2f9e6b|#f4b400':'la','#8b6cf0|#ff7ab6':'oai','#f97316|#facc15':'quyt','#e5484d|#ff9f45':'dau','#a0674b|#e9a86b':'cacao'};
+const THEMES=[['hong',['Hồng cam','Pink'],'#ff6f91','#ff9f45'],['bien',['Biển','Sea'],'#3a86ff','#2ec4b6'],['la',['Lá','Leaf'],'#2f9e6b','#f4b400'],['tim',['Tím','Violet'],'#8b6cf0','#ff7ab6'],['cam',['Cam','Orange'],'#f97316','#facc15'],['do',['Đỏ','Red'],'#e5484d','#ff9f45'],['nau',['Nâu','Cocoa'],'#a0674b','#e9a86b']];
 // bản 127: icon app vẽ bằng canvas theo màu chủ đạo (chữ コツ là đường nét sẵn từ font Zen Maru Gothic 900, khỏi phụ thuộc font máy)
 function kotsuIcon(sz,mask,A,B){const T=(typeof themeOf==='function')?themeOf():{a:'#ff6f91',b:'#ff9f45'},a=A||T.a,b=B||T.b;const c=document.createElement('canvas');c.width=c.height=sz;const x=c.getContext('2d');x.scale(sz/512,sz/512);
   x.fillStyle=a;x.fillRect(0,0,512,512);const g=x.createRadialGradient(143,92,0,143,92,435);g.addColorStop(0,'rgba(255,255,255,.35)');g.addColorStop(.72,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,512,512);
@@ -72,7 +70,7 @@ function applyIcon(){try{const T=themeOf(),key=T.a+T.b;if(applyIcon.k===key)retu
   set('link[rel=icon]','icon',kotsuIcon(64));set('link[rel=apple-touch-icon]','apple-touch-icon',kotsuIcon(180));
   const d=h=>{const p=hexRgb(h),q=hexRgb(T.a);return p.reduce((s,v,i)=>s+(v-q[i])**2,0)};const near=THEMES.slice().sort((x,y)=>d(x[2])-d(y[2]))[0][0];
   const m=document.querySelector('link[rel=manifest]');if(m&&!m.href.endsWith('manifest-'+near+'.webmanifest'))m.href='manifest-'+near+'.webmanifest'}catch(e){}}
-function themeOf(){const t=S.theme||{};let a=/^#[0-9a-f]{6}$/i.test(t.a||'')?t.a.toLowerCase():'#ff6b8a',b=/^#[0-9a-f]{6}$/i.test(t.b||'')?t.b.toLowerCase():'#ffb36b';const o=THEME_OLD[a+'|'+b];if(o){const n=THEMES.find(x=>x[0]===o);a=n[2];b=n[3]}return {a,b}}
+function themeOf(){const t=S.theme||{};return {a:/^#[0-9a-f]{6}$/i.test(t.a||'')?t.a:'#ff6f91',b:/^#[0-9a-f]{6}$/i.test(t.b||'')?t.b:'#ff9f45'}}
 function hexRgb(h){h=h.replace('#','');return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16))}
 function lum(h){const c=hexRgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]}
 function mixHex(a,b,t){const x=hexRgb(a),y=hexRgb(b);return '#'+x.map((v,i)=>Math.round(v*t+y[i]*(1-t)).toString(16).padStart(2,'0')).join('')}
