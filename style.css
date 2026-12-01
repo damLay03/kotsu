@@ -1704,3 +1704,14 @@ body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
 .tklg.new{background:rgba(255,111,145,.12)}
 .tklg small{color:#7d7795;font-size:12px}
 .tklg-i{width:32px;height:32px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;color:#5b5480}.tklg-i svg{width:18px;height:18px}
+
+/* v110: bảng nằm ngoài bể — máy tính bên phải bể, điện thoại dưới dock */
+.tkgame .tkrow{display:flex;gap:16px;align-items:stretch}
+.tkgame .tkrow>.tkstage{flex:1;min-width:0}
+.tkgame .tkrow>.tksheet{position:relative!important;inset:auto!important;top:auto!important;bottom:auto!important;left:auto!important;right:auto!important;transform:none!important;visibility:visible;display:none;max-height:none!important;width:auto;box-shadow:0 10px 30px rgba(18,24,60,.14)!important;margin-top:6px}
+.tkgame.shopen .tkrow>.tksheet{display:flex}
+@media (min-width:1000px){.tkgame .tkrow>.tksheet{flex:0 0 min(440px,40%);height:calc(100dvh - 196px)}}
+@media (max-width:999px){.tkgame .tkrow{flex-direction:column}.tkgame .tkrow>.tksheet{order:3;margin-top:0;max-height:none!important}.tkgame{display:flex;flex-direction:column}.tkgame>.tkfoot{order:2}.tkgame .tkrow{display:contents}.tkgame .tkrow>.tkstage{order:1}.tkgame .tkrow>.tksheet{order:3;margin-top:14px;height:auto}.tkgame .tkrow>.tksheet #tkshb{max-height:none;overflow:visible}}
+.tkgame .tkfc .tkname,.tkgame .tkname{font-family:var(--ui)!important}
+.tkgame #tkshx{background:rgba(43,35,80,.08)!important;color:#2b2350!important;border:0!important;box-shadow:none!important}
+.tkgame #tkshx svg{color:#2b2350}
