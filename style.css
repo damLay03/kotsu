@@ -1940,3 +1940,8 @@ body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
 .tkbi-a{flex:0 0 64px;height:64px;border-radius:14px;background:rgba(120,170,200,.14);display:grid;place-items:center;overflow:hidden}.tkbi-a img{max-width:54px;max-height:54px}.tkbi-a .tkswl{width:46px;height:46px;border-radius:12px}
 .tkbi-m{min-width:0;flex:1}.tkbi-m b{font:800 14.5px/1.25 var(--ui);margin-right:6px}.tkbi-m .tiny{margin-top:3px}
 .tkbi-s{margin-top:6px;font:700 12px/1.2 var(--ui);color:#8a85a0}.tkbi-s.on{color:#2f8a50}.tkbi .btn{margin-top:8px}
+/* bản 147: thanh cuộn trong thẻ mảnh, ngôi sao lùi vào trong cho khỏi sát mép */
+.fc .face{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+.fc .face::-webkit-scrollbar{width:6px}.fc .face::-webkit-scrollbar-track{background:transparent;margin:22px 0}.fc .face::-webkit-scrollbar-thumb{background:var(--line2);border-radius:6px}
+.starmark{top:16px;right:22px}
+.starbtn{top:14px;right:20px}
