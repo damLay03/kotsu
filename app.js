@@ -65,7 +65,7 @@ function kotsuIcon(sz,mask,A,B){const T=(typeof themeOf==='function')?themeOf():
   x.fillStyle='rgba(255,143,163,.6)';x.beginPath();x.ellipse(178,336,26,15,0,0,7);x.fill();x.beginPath();x.ellipse(350,336,26,15,0,0,7);x.fill();
   return c.toDataURL('image/png')}
 // tab trình duyệt và icon iPhone lấy đúng màu đang chọn; icon cài đặt (manifest) lấy bộ màu có sẵn gần nhất
-function applyIcon(){try{const T=themeOf(),key=T.a+T.b;if(applyIcon.k===key)return;applyIcon.k=key;
+function applyIcon(){return;try{const T=themeOf(),key=T.a+T.b;if(applyIcon.k===key)return;applyIcon.k=key;
   const set=(sel,rel,href)=>{let l=document.querySelector(sel);if(!l){l=document.createElement('link');l.rel=rel;document.head.appendChild(l)}l.href=href};
   set('link[rel=icon]','icon',kotsuIcon(64));set('link[rel=apple-touch-icon]','apple-touch-icon',kotsuIcon(180));
   const d=h=>{const p=hexRgb(h),q=hexRgb(T.a);return p.reduce((s,v,i)=>s+(v-q[i])**2,0)};const near=THEMES.slice().sort((x,y)=>d(x[2])-d(y[2]))[0][0];
@@ -166,7 +166,7 @@ function stkRebuild(){const off=new Set(S.stkOff||[]);STK={};
 const pickOne=a=>a[Math.floor(Math.random()*a.length)];
 const stkSrc=n=>STKU[n]?STKU[n].src:'img/st/'+n+'.webp';
 const STKC={};stkRebuild();
-function dog(cls,id,name){cls=cls||'';const c0=cls.split(' ')[0];if(c0==='mini')return `<div class="dog mini kicon" aria-hidden="true"><img src="${kotsuIcon(128)}" alt="" draggable="false"></div>`;return '';
+function dog(cls,id,name){cls=cls||'';const c0=cls.split(' ')[0];if(c0==='mini')return `<div class="dog mini kicon" aria-hidden="true"><img src="img/ruoi-192.png" alt="" draggable="false"></div>`;return '';
   const mood=/\byay\b/.test(cls)||name==='done'?'yay':/\bsad\b/.test(cls)?'sad':'';
   let n;if(mood)n=(name!=='done'&&STKC['m_'+mood])||pickOne(STK[mood]);else if(c0==='fb')n=pickOne(STK.fish.length?STK.fish:STK.home);else if(c0==='mini')n=STK.logo[0];else{const k=c0||name||'x';n=STKC[k]||(STKC[k]=pickOne(STK.home))}
   if(mood&&name!=='done'&&id)setTimeout(()=>{const el=document.getElementById(id);if(el&&el.dataset.n===n)sprAct(el,'calm')},2200);
@@ -825,11 +825,11 @@ function tkAlertList(){const out=[];['main',...Object.keys(S.tank2||{})].filter(
 async function tkAlertCheck(test){try{if(typeof S==='undefined'||!S||(!S.tkAlert&&!test)||typeof Notification==='undefined'||Notification.permission!=='granted')return;
   const now=Date.now(),H=Math.max(1,+S.tkAlertH||24),U=[L(' giờ',' h'),L(' ngày',' d')],fmt=ms=>{const h=Math.max(1,Math.round(ms/36e5));return h<48?h+U[0]:Math.round(h/24)+U[1]};
   const show=async(t,o)=>{try{if(!TKAL.reg&&'serviceWorker' in navigator)TKAL.reg=await navigator.serviceWorker.getRegistration()||null}catch(e){}try{if(TKAL.reg)await TKAL.reg.showNotification(t,o);else new Notification(t,o)}catch(e){}};
-  if(test){await show(L('Thử thông báo của bể cá','Test alert'),{body:L('Khi có cá sắp chết đói hay bệnh nặng, thông báo sẽ hiện như thế này.','Danger alerts will look like this.'),tag:'kotsu-test',icon:kotsuIcon(192)});return}
+  if(test){await show(L('Thử thông báo của bể cá','Test alert'),{body:L('Khi có cá sắp chết đói hay bệnh nặng, thông báo sẽ hiện như thế này.','Danger alerts will look like this.'),tag:'kotsu-test',icon:'img/ruoi-192.png'});return}
   const list=tkAlertList().filter(x=>x.at>now);let sent={},c=null;
   try{c=await caches.open('kotsu-alert');const r=await c.match('alert');if(r)sent=(await r.json()).sent||{}}catch(e){try{sent=JSON.parse(localStorage.getItem('kotsu-tkal')||'{}')}catch(e2){}}
   for(const k in sent)if(sent[k]<now-10*864e5)delete sent[k];
-  for(const x of list){if(x.at-now>H*36e5||sent[x.key])continue;await show(x.title,{body:x.body.replace('{h}',fmt(x.at-now)),tag:x.key,icon:kotsuIcon(192)});sent[x.key]=now}
+  for(const x of list){if(x.at-now>H*36e5||sent[x.key])continue;await show(x.title,{body:x.body.replace('{h}',fmt(x.at-now)),tag:x.key,icon:'img/ruoi-192.png'});sent[x.key]=now}
   if(c)await c.put('alert',new Response(JSON.stringify({h:H,u:U,list,sent}),{headers:{'content-type':'application/json'}}));try{localStorage.setItem('kotsu-tkal',JSON.stringify(sent))}catch(e){}}catch(e){console.warn(e)}}
 setTimeout(()=>{try{if(S&&S.tkAlert)tkAlertSetup().then(()=>tkAlertCheck())}catch(e){}},5000);setInterval(()=>tkAlertCheck(),12e4);document.addEventListener('visibilitychange',()=>tkAlertCheck());
 function mergeTank2(a,b){if(!a)return b;if(!b)return a;const r={};new Set([...Object.keys(a),...Object.keys(b)]).forEach(k=>{const x=a[k],y=b[k];if((x&&x.del)||(y&&y.del))r[k]={del:1,mt:Math.max((x||{}).mt||0,(y||{}).mt||0)};else r[k]=mergeTank(x,y)||x||y});return r}
