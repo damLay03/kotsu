@@ -783,6 +783,30 @@ const TK_HAB={piranha:{act:'day',shy:.85,terr:0},snakehead:{act:'dusk',shy:.2,te
   barracuda:{act:'day',shy:.3,terr:0},arowana:{act:'day',shy:.4,terr:0,jump:1},goby:{act:'night',shy:.5,terr:0},peacock:{act:'day',shy:.2,terr:240},
   knife:{act:'night',shy:.75,terr:0,air:1},catfish:{act:'night',shy:.3,terr:0},grouper:{act:'dusk',shy:.3,terr:200},datnoid:{act:'dusk',shy:.8,terr:0},gar:{act:'dusk',shy:.2,terr:0,air:1}};
 const TK_AGG={piranha:.5,snakehead:.8,pike:.6,tiger:.7,barracuda:.3,arowana:.4,goby:.3,peacock:.7,knife:.1,catfish:.2,grouper:.5,datnoid:.4,gar:.2};
+// bản 135: thêm 6 loài săn mồi
+Object.assign(TK_SP,{
+  rodong:{tier:0,n:['Cá rô đồng','Climbing perch'],price:500,starve:12,cap:10,grow:150,min:.5,max:1,spd:1,beh:'dash',len:150,h:.38,mx:.42,nose:3,
+    c:{back:'#4a5530',mid:'#9aa060',belly:'#e4dcae',fin:'#7a7a44',tail:'#6c6c3c',eye:'#e0b040',ink:'#2a2e1c'},pat:'vbars',tail:'round',teeth:1,jaw:1.1,
+    d:['Cá đồng quê, gan lì, đớp gì cũng được, còn ngoi lên thở không khí.','A tough paddy fish that eats anything and gulps air.']},
+  oscar:{tier:0,n:['Cá tai tượng da beo','Oscar'],price:1200,starve:10,cap:16,grow:220,min:.5,max:1.15,spd:.8,beh:'hover',len:180,h:.5,mx:.45,nose:4,
+    c:{back:'#3a3430',mid:'#6e5a48',belly:'#e0763a',fin:'#4a403a',tail:'#463c34',eye:'#e04a2a',ink:'#221e1a'},pat:'marble',tail:'round',teeth:0,jaw:1.2,
+    d:['Khôn, nhận ra chủ, lượn chậm rồi đớp mồi một phát rất mạnh.','Smart and curious; cruises slowly then gulps prey hard.']},
+  bichir:{tier:1,n:['Cá khủng long','Bichir'],price:1900,starve:15,cap:14,grow:240,min:.5,max:1.2,spd:.55,beh:'bottom',len:220,h:.16,mx:.4,nose:1,
+    c:{back:'#4e4a3a',mid:'#8c8466',belly:'#ddd6b8',fin:'#6c664c',tail:'#5e5842',eye:'#d8a840',ink:'#2a2820'},pat:'blotch',tail:'round',teeth:1,jaw:1.05,snout:1,
+    d:['Hóa thạch sống, bò dưới đáy bằng vây ngực, lâu lâu ngoi lên hớp khí.','A living fossil that crawls on the bottom and gulps air.']},
+  wolf:{tier:1,n:['Cá sói','Wolf fish'],price:2400,starve:12,cap:14,grow:220,min:.5,max:1.2,spd:.9,beh:'ambush',len:200,h:.3,mx:.42,nose:3,
+    c:{back:'#3e3a34',mid:'#7a6e5e',belly:'#d6ccb8',fin:'#5a5046',tail:'#4c443c',eye:'#d84a2a',ink:'#221f1b'},pat:'spots',tail:'round',teeth:4,jaw:1.3,
+    d:['Nằm rình bất động hàng giờ, răng nanh to, đớp xong là nuốt chửng.','Waits motionless for hours, then bites with huge fangs.']},
+  jaguar:{tier:1,n:['Cá báo đốm','Jaguar cichlid'],price:2100,starve:8,cap:14,grow:200,min:.5,max:1.15,spd:1.1,beh:'dash',len:180,h:.44,mx:.45,nose:3,
+    c:{back:'#4a4636',mid:'#c8bc8a',belly:'#eee4c4',fin:'#8a7e56',tail:'#7a7050',eye:'#d8a030',ink:'#26241a'},pat:'dspots',tail:'round',teeth:1,jaw:1.2,
+    d:['Giữ lãnh thổ rất gắt, đuổi cả cá to hơn, miệng thò ra đớp mồi xa.','Very territorial; shoots its jaw out to grab prey.']},
+  payara:{tier:2,n:['Cá ma cà rồng','Payara'],price:4500,starve:5,cap:12,grow:220,min:.5,max:1.2,spd:1.5,beh:'cruise',len:220,h:.26,mx:.48,nose:2,
+    c:{back:'#5a6672',mid:'#c8d2d8',belly:'#f2f4f2',fin:'#9aa6b0',tail:'#7a8894',eye:'#e0c040',ink:'#2c3238'},pat:'speck',tail:'fork',teeth:4,jaw:1.25,
+    d:['Hai răng nanh dài như ma cà rồng, bơi nhanh không nghỉ, đói rất nhanh.','Two long vampire fangs; fast, restless and always hungry.']}});
+Object.assign(TK_HAB,{rodong:{act:'day',shy:.4,terr:0,air:1},oscar:{act:'day',shy:.3,terr:160},bichir:{act:'night',shy:.5,terr:0,air:1},
+  wolf:{act:'night',shy:.3,terr:180},jaguar:{act:'day',shy:.2,terr:260},payara:{act:'day',shy:.5,terr:0}});
+Object.assign(TK_AGG,{rodong:.4,oscar:.4,bichir:.2,wolf:.8,jaguar:.8,payara:.5});
+Object.assign(TK_GUARD,{oscar:8,jaguar:8});
 const tkHab=sp=>Object.assign({agg:TK_AGG[sp]||0},TK_HAB[sp]||{act:'day',shy:.4,terr:0});
 const TK_GROWK=.45; // cá lớn nhanh hơn: chỉ cần 45% lượng mồi so với trước
 // ngày hay đêm theo giao diện sáng/tối của app; đèn hoàng hôn hay xanh sâu làm bể tối như chạng vạng
