@@ -1694,10 +1694,11 @@ function examDetail(ex){
   <div class="card"><div style="font-size:21px;font-weight:800">${esc(examTitle(ex))}</div><div class="tiny" style="margin-top:2px">${esc(ex.note?L(ex.note,ex.note):'')}</div></div>
   ${ex.parts.map((p,i)=>{const qs=partQs(ex,p);return `<div class="card"><div style="font-size:17px;font-weight:800">${partName(p)}</div><div class="tiny">${qs.length} ${L('câu','questions')} · ${p.min} ${L('phút','min')}</div>
    <div class="row" style="margin-top:12px"><button class="btn bee" data-ex="${i}">${L('Thi thật','Timed test')}</button><button class="btn line" data-exp="${i}">${L('Luyện từng câu','One by one')}</button></div></div>`}).join('')}
-  ${hist.length?`<div class="h">${L('Lần làm gần đây','Recent attempts')}</div><div class="card">${hist.map(h=>`<div class="list-item"><div class="grow"><div>${esc(partName(ex.parts.find(p=>p.name===h.name)||{name:h.name}))}</div><div class="tiny">${new Date(h.at).toLocaleString(L('vi-VN','en-GB'))}</div></div><b>${h.c}/${h.n}</b></div>`).join('')}</div>`:''}
+  ${hist.length?`<div class="h">${L('Lần làm gần đây','Recent attempts')}</div><div class="card">${hist.map((h,hi)=>`<div class="list-item" data-hist="${hi}" style="cursor:pointer"><div class="grow"><div>${esc(partName(ex.parts.find(p=>p.name===h.name)||{name:h.name}))}</div><div class="tiny">${new Date(h.at).toLocaleString(L('vi-VN','en-GB'))}</div></div><b>${h.c}/${h.n}</b></div>`).join('')}</div>`:''}
   `);
   $('#exback').onclick=()=>{EXD=null;examList()};
   $$('[data-ex]').forEach(b=>b.onclick=()=>startExam(ex,ex.parts[+b.dataset.ex],true));
+  $$('[data-hist]').forEach(b=>b.onclick=()=>histResult(ex,hist[+b.dataset.hist]));
   $$('[data-exp]').forEach(b=>b.onclick=()=>startExam(ex,ex.parts[+b.dataset.exp],false));
 }
 
@@ -1793,18 +1794,24 @@ function finish(){
   if(s.kind==='exam'){
     s.qs.forEach(q=>{const ok=s.picks[q.id]===q.a;record(q,ok,'exam',0);if(!ok)rate(q.id,1);else if(S.cards[q.id])rate(q.id,3)});
     const c=s.qs.filter(q=>s.picks[q.id]===q.a).length;
-    (S.exams[s.ex.id]=S.exams[s.ex.id]||[]).push({at:Date.now(),name:s.part.name,c,n:s.qs.length,secs:Math.round((Date.now()-s.t0)/1000)});save();
+    (S.exams[s.ex.id]=S.exams[s.ex.id]||[]).push({at:Date.now(),name:s.part.name,c,n:s.qs.length,secs:Math.round((Date.now()-s.t0)/1000),ids:s.qs.map(q=>q.id),p:s.qs.map(q=>s.picks[q.id]!=null?s.picks[q.id]:-1)});save();
   }
   s.qs.forEach(q=>s.shown[q.id]=1);SS=null;resultScreen(s);
 }
+// lần làm cũ: lần nào lưu đáp án (từ bản 160) thì hiện đủ; lần trước đó chỉ biết đúng hay sai từng câu, lấy từ S.ans
+function histResult(ex,h){const part=ex.parts.find(p=>p.name===h.name)||{name:h.name,key:''};let qs,picks={};
+  if(h.ids){qs=h.ids.map(id=>QI[id]&&QI[id].q).filter(Boolean);h.ids.forEach((id,k)=>{const v=(h.p||[])[k];if(v!=null&&v>=0)picks[id]=v})}
+  else{qs=part.key?partQs(ex,part):[];qs.forEach(q=>{const a=(S.ans[q.id]||[]).find(x=>x.m==='exam'&&Math.abs(x.t-h.at)<15000);if(a)picks[q.id]=a.ok?q.a:-2})}
+  if(!qs.length){toast(L('Lần làm này không còn dữ liệu từng câu','No per-question data for this attempt'));return}
+  const s={kind:'exam',title:partName(part),ex,qs,i:0,picks,shown:{},t0:h.at-(h.secs||0)*1000,t1:h.at,part,old:!h.ids};qs.forEach(q=>s.shown[q.id]=1);resultScreen(s)}
 function resultScreen(s){
   const c=s.qs.filter(q=>s.picks[q.id]===q.a).length, n=s.qs.length;
   const byM={};s.qs.forEach(q=>{const k=typeName(q);const o=byM[k]=byM[k]||{c:0,n:0};o.n++;if(s.picks[q.id]===q.a)o.c++});
   shell(`<div class="top"><button class="iconbtn" id="back" aria-label="Back">${I.back}</button><div class="tiny">${esc(s.title)}</div><span style="width:40px"></span></div>
-   <div class="card center"><div class="big" style="font-size:46px">${c}<span class="muted" style="font-size:22px"> / ${n}</span></div><div class="muted small">${Math.round(c/n*100)}% · ${fmtTime((Date.now()-s.t0)/1000)}</div></div>
+   <div class="card center"><div class="big" style="font-size:46px">${c}<span class="muted" style="font-size:22px"> / ${n}</span></div><div class="muted small">${Math.round(c/n*100)}% · ${fmtTime(((s.t1||Date.now())-s.t0)/1000)}${s.t1?' · '+new Date(s.t1).toLocaleString(L('vi-VN','en-GB')):''}</div></div>
    <div class="h">${L('Theo dạng câu','By question type')}</div><div class="card">${Object.entries(byM).map(([k,o])=>`<div class="list-item"><div class="grow" style="font-size:15px">${esc(k)}</div><div class="meter ${o.c/o.n<.6?'low':''}" style="max-width:110px"><i style="width:${o.c/o.n*100}%"></i></div><b style="min-width:44px;text-align:right">${o.c}/${o.n}</b></div>`).join('')}</div>
-   <div class="h">${L('Xem lại từng câu','Review each question')}</div><div class="card">${s.qs.map((q,k)=>{const ok=s.picks[q.id]===q.a;return `<div class="list-item" data-rv="${k}" style="cursor:pointer"><span class="rvmark ${ok?'ok':'ng'}">${ok?'○':'×'}</span><div class="grow jp" style="font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(plain(q.q))}<div class="tiny" style="font-family:inherit">${esc(srcLabel(q,QI[q.id].ex))}</div></div><span class="tiny">${s.picks[q.id]!=null?s.picks[q.id]+1:'–'} → ${q.a+1}</span></div>`}).join('')}</div>`,{tabs:false});
-  $('#back').onclick=()=>{TAB='home';render()};
+   <div class="h">${L('Xem lại từng câu','Review each question')}</div><div class="card">${s.qs.map((q,k)=>{const ok=s.picks[q.id]===q.a;return `<div class="list-item" data-rv="${k}" style="cursor:pointer"><span class="rvmark ${ok?'ok':'ng'}">${ok?'○':'×'}</span><div class="grow jp" style="font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(plain(q.q))}<div class="tiny" style="font-family:inherit">${esc(srcLabel(q,QI[q.id].ex))}</div></div><span class="tiny">${s.picks[q.id]!=null&&s.picks[q.id]>=0?s.picks[q.id]+1:'–'} → ${q.a+1}</span></div>`}).join('')}</div>`,{tabs:false});
+  $('#back').onclick=()=>{if(s.t1&&s.ex){examDetail(s.ex);return}TAB='home';render()};
   if(s.sy)requestAnimationFrame(()=>window.scrollTo(0,s.sy));
   $$('[data-rv]').forEach(b=>b.onclick=()=>{s.sy=window.scrollY;SS=Object.assign({},s,{kind:'view',i:+b.dataset.rv,back:s});renderSession()});
 }
