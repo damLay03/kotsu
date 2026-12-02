@@ -1811,7 +1811,7 @@ function renderSession(){
     const label=q.hideOpts&&!shown?`<span class="tiny">${L('(nghe lựa chọn trong audio)','(options are in the audio)')}</span>`:(q.sec+q.m==='moji5'?ulWord(o,q.q):esc(o));
     let ex2='';
     if(shown){const why=k===q.a?q.why:(q.w&&q.w[k]);if(why)ex2=`<div class="ex">${k===q.a?`<b>${L('Đúng.','Correct.')}</b> `:''}${esc(why)}</div>`}
-    return `<button class="${cls}" data-k="${k}" ${shown?'disabled':''}><div class="l"><span class="n">${k+1}</span><span>${label}</span></div><div class="hint">${exam?L('Chạm lần nữa để chọn','Tap again to choose'):L('Chạm lần nữa để chốt','Tap again to confirm')}</div>${ex2}</button>`}).join('');
+    return `<div role="button" tabindex="0" class="${cls}" data-k="${k}" ${shown?'disabled aria-disabled="true"':''}><div class="l"><span class="n">${k+1}</span><span>${label}</span></div><div class="hint">${exam?L('Chạm lần nữa để chọn','Tap again to choose'):L('Chạm lần nữa để chốt','Tap again to confirm')}</div>${ex2}</div>`}).join('');
   let after='';
   if(shown){
     const ok=pick===q.a;
@@ -1840,7 +1840,8 @@ function renderSession(){
   if(SS.kind==='view')$('#quit').onclick=()=>{const b=SS.back;SS=null;resultScreen(b)};
   else $('#quit').onclick=()=>{if(exam&&!confirm(L('Thoát bài thi? Các câu đã chọn sẽ không được chấm.','Quit the test? Your answers will not be scored.')))return;SS=null;clearInterval(TIMER);render()};
   // chạm một lần để chọn, chạm lại để chốt
-  $$('.opt').forEach(b=>b.onclick=()=>{if(shown)return;const k=+b.dataset.k;
+  $$('.opt').forEach(b=>b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.click()}});
+  $$('.opt').forEach(b=>b.onclick=()=>{if(shown)return;const sl=window.getSelection();if(sl&&!sl.isCollapsed&&b.contains(sl.anchorNode))return;const k=+b.dataset.k;
     if(SS.picks[q.id]===k&&b.classList.contains('sel')){
       if(exam){if(!last){SS.i++;SS.qt=Date.now();renderSession()}else{b.classList.remove('sel');toast(L('Đã chọn. Bấm Nộp bài khi xong.','Chosen. Tap Submit when done.'))}}
       else check(q);
