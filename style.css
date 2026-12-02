@@ -2011,3 +2011,4 @@ body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
 .btable .brow.tr{line-height:1.2}
  .bhead{position:sticky;top:0;z-index:2;background:var(--card-solid);margin:0;scrollbar-gutter:auto;overflow:visible}
 #brows.btable{margin-top:8px}
+.vqentry{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;cursor:pointer;color:var(--ink);font:inherit}.vqentry .vqn{font-size:24px;font-weight:900}.vqi{align-items:flex-start}

@@ -1653,6 +1653,7 @@ const PSHORT={'moji':['Từ vựng','Vocabulary'],'bunpou+dokkai':['Ngữ pháp 
 function ring(pct,size=54){const r=(size-8)/2,c=2*Math.PI*r;return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" class="rb"/><circle cx="${size/2}" cy="${size/2}" r="${r}" class="rf" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-pct)}"/><text x="50%" y="50%" dy=".35em" text-anchor="middle">${Math.round(pct*100)}%</text></svg>`}
 let EXD=null; // đề đang mở (null = danh sách đề)
 function examList(){
+  if(VQV)return vqScreen();
   const exs=examsSorted();
   if(EXD&&exs.find(e=>e.id===EXD))return examDetail(exs.find(e=>e.id===EXD));
   const info=new Map(exs.map(e=>[e,examInfo(e)]));
@@ -1677,6 +1678,7 @@ function examList(){
       <div class="exh-st"><b>${startedN}</b><span>${L('đề đã bắt đầu','tests started')}</span></div>
     </div>
   </div>
+  <button class="card vqentry" id="vqopen"><div class="grow"><div style="font-weight:800;font-size:17px">${L('Từ chờ soạn','Words to make cards')}</div><div class="tiny">${L('Từ sai hoặc bôi đen trong đề, chưa có trong deck','Missed words not yet in your deck')} ${esc(vqDeckName())}</div></div><b class="vqn">${vqList().length}</b><span class="tiny">›</span></button>
   ${Object.keys(years).sort((a,b)=>b.localeCompare(a)).map(y=>`<section class="exyear"><h3>${esc(y)}</h3><div class="exgrid">${years[y].map(card).join('')}</div></section>`).join('')}
   <section class="exyear"><h3>${L('Luyện theo phần','Practice by section')} <small>${L('trộn câu từ mọi đề','mixed from all tests')}</small></h3>
   <div class="secgrid">${Object.keys(SEC).map(k=>{const qs=allBy(k);const t=qs.filter(q=>S.ans[q.id]).length;return `<button class="sec" data-prac="${k}"><div style="font-weight:800">${secName(k)}</div><div class="tiny" style="margin-top:6px">${t}/${qs.length} ${L('câu đã làm','done')}</div></button>`}).join('')}</div></section>
@@ -1686,6 +1688,7 @@ function examList(){
   $('#exgo').onclick=()=>startExam(next,np.p,true);
   $('#exopen').onclick=()=>{EXD=next.id;examList()};
   $('#exday').onclick=()=>examDayDialog(examList);
+  $('#vqopen').onclick=()=>{VQV=1;vqScreen()};
 }
 function examDetail(ex){
   const hist=(S.exams[ex.id]||[]).slice(-5).reverse();
@@ -1791,7 +1794,7 @@ function check(q){
 }
 
 /* ---------- từ sai trong đề → danh sách chờ soạn thẻ (deck riêng, thẻ tạm ẩn) ---------- */
-const vqDeckName=()=>(S.vqDeck||'Vocabulary').trim()||'Vocabulary', vqHoldName=()=>(S.vqHold||'Từ chờ soạn').trim()||'Từ chờ soạn';
+const vqDeckName=()=>(S.vqDeck||'Vocabulary').trim()||'Vocabulary';
 const JPRE=/[぀-ヿ㐀-鿿豈-﫿]/, KANJI=/[㐀-鿿豈-﫿々]/;
 const hira=t=>String(t||'').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
 const vqNorm=t=>String(t||'').replace(/[～〜~\s　]/g,'').replace(/[（(].*?[）)]/g,'');
@@ -1804,39 +1807,58 @@ function vqReading(q){const w=vqNorm(q.tag);if(isKana(w))return w;
 function vqMeaning(q){return stripHtml(q.why||'').trim()}
 // chỉ mục deck Vocabulary: mặt trước và cách đọc (dòng đầu mặt sau)
 async function vqIndex(){const [decks,cards]=await Promise.all([ANKI.all('decks'),ANKI.all('cards')]);
-  const dn={};decks.forEach(d=>dn[d.id]=d.name);const V=vqDeckName(),Hn=vqHoldName();
-  const front=new Map(),read={},hold=[];
-  cards.forEach(c=>{const n=dn[c.deck]||'';const inV=n===V||n.startsWith(V+'::'),inH=n===Hn;if(!inV&&!inH)return;
-    const [f,b]=fieldsOf(c);const fw=vqNorm(stripHtml(f));if(inH){hold.push({c,w:fw});return}
-    front.set(fw,c);const r0=stripHtml(String(b||'').split(/<br\s*\/?>/i)[0]);
+  const dn={};decks.forEach(d=>dn[d.id]=d.name);const V=vqDeckName();
+  const front=new Map(),read={};
+  cards.forEach(c=>{const n=dn[c.deck]||'';if(!(n===V||n.startsWith(V+'::')))return;
+    const [f,b]=fieldsOf(c);const fw=vqNorm(stripHtml(f));front.set(fw,c);const r0=stripHtml(String(b||'').split(/<br\s*\/?>/i)[0]);
     r0.split(/\s*[\/／、]\s*/).forEach(r=>{r=hira(vqNorm(r));if(r&&isKana(r))(read[r]=read[r]||[]).push(fw)})});
-  return {decks,front,read,hold}}
+  return {decks,cards,front,read}}
 // từ đã có trong Vocabulary chưa: trả về danh sách thẻ trùng
 function vqHas(ix,w,r){w=vqNorm(w);if(!w)return [];if(ix.front.has(w))return [w];
   if(isKana(w))return ix.read[hira(w)]||[];
   if(r){const ks=[...w].filter(ch=>KANJI.test(ch));return (ix.read[hira(r)]||[]).filter(f=>ks.some(k=>f.includes(k)))}return []}
-async function vqHoldDeck(ix){const n=vqHoldName();let d=ix.decks.find(x=>x.name===n);if(!d){d={id:'d'+Date.now(),name:n,at:Date.now(),cfgId:'1'};await ANKI.put('decks',d);ix.decks.push(d)}return d}
-function vqCard(deck,w,r,m,ctx,tag){const back=[r||'',m?esc(m):'',ctx?L('Câu: ','Sentence: ')+esc(ctx):''].filter(Boolean).join('<br><br>');
-  const c=makeCard(deck.id,esc(w),back,'cho-soan '+tag);c.susp=1;return c}
-const vqTag=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return `tusai-${String(d.getFullYear()).slice(2)}${z(d.getMonth()+1)}${z(d.getDate())}${z(d.getHours())}${z(d.getMinutes())}`};
-// quét mọi câu 文字・語彙 đang sai (lần làm gần nhất sai) → thêm từ chưa có vào deck chờ
+// danh sách chờ nằm trong S.vq (đồng bộ cùng cài đặt), hiện ở tab Luyện đề
+const vqList=()=>(S.vq=Array.isArray(S.vq)?S.vq:[]);
+function vqPush(w,r,m,ctx,src){vqList().push({w,r:r||'',m:m||'',ctx:ctx||'',src:src||'',at:Date.now()});(S.vqSeen=S.vqSeen||{})[w]=1}
+// bản 162–165 để từ chờ trong deck "Từ chờ soạn": chuyển sang danh sách rồi bỏ deck đó
+async function vqMigrate(ix){const n=S.vqHold||'Từ chờ soạn';const d=ix.decks.find(x=>x.name===n);if(!d)return false;
+  const cs=ix.cards.filter(c=>c.deck===d.id);const have=new Set(vqList().map(x=>x.w));
+  cs.sort((a,b)=>createdAt(a)-createdAt(b)).forEach(c=>{const [f,b]=fieldsOf(c);const w=vqNorm(stripHtml(f));if(!w||have.has(w))return;const parts=String(b||'').split(/<br\s*\/?>\s*<br\s*\/?>/i).map(x=>stripHtml(x).trim());
+    const r=isKana(vqNorm(parts[0]||''))?vqNorm(parts[0]):'';const rest=r?parts.slice(1):parts;const ctxI=rest.findIndex(x=>/^(Câu|Sentence): /.test(x));
+    const ctx=ctxI>=0?rest[ctxI].replace(/^(Câu|Sentence): /,''):'';vqPush(w,r,rest.filter((x,i)=>i!==ctxI).join(' '),ctx,'');have.add(w)});
+  await ANKI.delDeck(d.id);delete S.vqHold;ST=null;save();return true}
+// quét mọi câu 文字・語彙 đang sai (lần làm gần nhất sai) → thêm từ chưa có trong Vocabulary vào danh sách chờ
 let vqBusy=false;
 async function vqScan(){if(vqBusy)return null;vqBusy=true;try{
-  const ix=await vqIndex();if(!ix.front.size)return null;const seen=S.vqSeen=S.vqSeen||{};
-  // dọn: từ chờ đã có thẻ thật trong Vocabulary thì bỏ thẻ chờ
-  for(const h of ix.hold){const r=stripHtml(String(fieldsOf(h.c)[1]||'').split(/<br\s*\/?>/i)[0]);if(vqHas(ix,h.w,isKana(vqNorm(r))?vqNorm(r):'').length){await ANKI.del('cards',h.c.id);ST=null}}
-  const holdW=new Set(ix.hold.map(h=>h.w));const add=[];const tag=vqTag();let deck=null;
+  const ix=await vqIndex();await vqMigrate(ix);if(!ix.front.size)return null;const seen=S.vqSeen=S.vqSeen||{};
+  // dọn: từ chờ đã có thẻ trong Vocabulary thì bỏ khỏi danh sách
+  const before=vqList().length;S.vq=vqList().filter(x=>!vqHas(ix,x.w,x.r).length);
+  const have=new Set(S.vq.map(x=>x.w));const add=[];
   for(const [id,a] of Object.entries(S.ans)){const x=QI[id];if(!x||x.q.sec!=='moji'||!a.length)continue;const q=x.q;const l=a[a.length-1];if(l.ok&&!l.g)continue;
-    const w=vqNorm(q.tag);if(!w||!JPRE.test(w)||seen[w]||holdW.has(w))continue;const r=vqReading(q);
+    const w=vqNorm(q.tag);if(!w||!JPRE.test(w)||seen[w]||have.has(w))continue;const r=vqReading(q);
     if(vqHas(ix,w,r).length){seen[w]=1;continue}
-    if(!deck)deck=await vqHoldDeck(ix);const ctx=q.type==='用法'?'':stripHtml(q.q);
-    add.push(vqCard(deck,w,r,vqMeaning(q),ctx,tag));seen[w]=1;holdW.add(w)}
-  if(add.length)await ANKI.putMany('cards',add);ST=null;save();return add.length?{n:add.length,tag,words:add.map(c=>stripHtml(c.front))}:null}
+    vqPush(w,r,vqMeaning(q),q.type==='用法'?'':stripHtml(q.q),id);have.add(w);add.push(w)}
+  if(add.length||S.vq.length!==before)save();return add.length?{n:add.length,words:add}:null}
   catch(e){console.warn('vq',e);return null}finally{vqBusy=false}}
 function vqToast(r){if(!r)return;const d=document.createElement('div');d.className='toast vqt';
-  d.innerHTML=`<span>${esc(L(`Đã thêm ${r.n} từ sai vào "${vqHoldName()}"`,`Added ${r.n} missed words to "${vqHoldName()}"`))}</span><button class="btn sm">${L('Xem','View')}</button>`;
-  d.querySelector('button').onclick=()=>{d.remove();SS=null;TAB='browse';BR.q='tag:'+r.tag;BR.sel=null;render()};
+  d.innerHTML=`<span>${esc(L(`Đã thêm ${r.n} từ sai vào Từ chờ soạn`,`Added ${r.n} missed words to the waiting list`))}</span><button class="btn sm">${L('Xem','View')}</button>`;
+  d.querySelector('button').onclick=()=>{d.remove();SS=null;TAB='exam';EXD=null;VQV=1;render()};
   document.body.appendChild(d);setTimeout(()=>d.remove(),8000)}
+// màn danh sách từ chờ soạn (tab Luyện đề)
+let VQV=0;
+function vqScreen(){const list=vqList().slice().reverse();
+  shell(`${header()}
+  <button class="btn line sm exback" id="vqback">‹ ${L('Luyện đề','Tests')}</button>
+  <div class="card"><div class="row" style="flex-wrap:wrap;gap:10px"><div class="grow"><div style="font-size:21px;font-weight:800">${L('Từ chờ soạn','Words to make cards')} <span class="tiny">${list.length}</span></div>
+    <div class="tiny" style="margin-top:4px">${L(`Từ anh làm sai hoặc bôi đen trong đề mà deck ${esc(vqDeckName())} chưa có. Gửi danh sách cho Claude soạn thẻ, dán vào deck xong thì từ tự rời khỏi đây.`,`Missed or highlighted words not yet in ${esc(vqDeckName())}.`)}</div></div>
+    ${list.length?`<button class="btn bee" id="vqcopy">${L('Sao chép danh sách','Copy list')}</button>`:''}</div></div>
+  <div class="card">${list.length?list.map(x=>`<div class="list-item vqi"><div class="grow"><div class="jp" style="font-size:19px;font-weight:800">${esc(x.w)}${x.r&&x.r!==x.w?` <span class="tiny jp">${esc(x.r)}</span>`:''}</div>
+     ${x.m?`<div class="tiny">${esc(x.m)}</div>`:''}${x.ctx?`<div class="tiny jp" style="opacity:.8">${esc(x.ctx)}</div>`:''}</div><button class="iconbtn sm" data-vqx="${esc(x.w)}" aria-label="${L('Bỏ','Remove')}">${I.x}</button></div>`).join('')
+    :`<div class="empty">${dog('','','read')}${L('Chưa có từ nào. Làm đề xong, từ sai chưa có trong deck sẽ nằm ở đây.','Nothing yet.')}</div>`}</div>`);
+  $('#vqback').onclick=()=>{VQV=0;examList()};
+  $$('[data-vqx]').forEach(b=>b.onclick=()=>{const w=b.dataset.vqx;S.vq=vqList().filter(x=>x.w!==w);(S.vqSeen=S.vqSeen||{})[w]=1;save();vqScreen()});
+  const cp=$('#vqcopy');if(cp)cp.onclick=async()=>{const txt=`#deck:${vqDeckName()}\n`+vqList().map(x=>[x.w,x.r,x.m,x.ctx].filter(Boolean).join(' | ')).join('\n');
+    try{await navigator.clipboard.writeText(txt);toast(L(`Đã chép ${vqList().length} từ`,`Copied ${vqList().length} words`))}catch(e){const t=document.createElement('textarea');t.value=txt;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();toast(L('Đã chép','Copied'))}}}
 // bôi đen chữ trong đề → thêm vào danh sách chờ
 let vqBtn=null;
 function vqSelInit(){document.addEventListener('selectionchange',()=>{clearTimeout(vqSelInit.t);vqSelInit.t=setTimeout(vqSelShow,250)})}
@@ -1849,9 +1871,9 @@ function vqSelShow(){const sel=window.getSelection();const t=sel&&!sel.isCollaps
   const ctx=(node.closest('.stem,.opt,p,li,div')||node).textContent.trim().slice(0,140);
   vqBtn.onpointerdown=e=>e.preventDefault();vqBtn.onclick=()=>{vqBtn.remove();vqBtn=null;vqManual(t,ctx)}}
 async function vqManual(w,ctx){const ix=await vqIndex();const r=isKana(w)?w:'';
-  if(ix.hold.some(h=>h.w===w)){toast(L(`"${w}" đã nằm trong ${vqHoldName()}`,`"${w}" is already waiting`));return}
+  if(vqList().some(x=>x.w===w)){toast(L(`"${w}" đã nằm trong Từ chờ soạn`,`"${w}" is already waiting`));return}
   const hit=vqHas(ix,w,r);
-  const doAdd=async()=>{const deck=await vqHoldDeck(ix);const c=vqCard(deck,w,r,'',ctx,vqTag());await ANKI.put('cards',c);ST=null;(S.vqSeen=S.vqSeen||{})[w]=1;save();toast(L(`Đã thêm "${w}" vào ${vqHoldName()}`,`Added "${w}"`))};
+  const doAdd=async()=>{vqPush(w,r,'',ctx,'');save();toast(L(`Đã thêm "${w}" vào Từ chờ soạn`,`Added "${w}"`))};
   if(!hit.length)return doAdd();
   if(hit.length===1&&hit[0]===vqNorm(w)){toast(L(`"${w}" đã có trong ${vqDeckName()}`,`"${w}" is already in ${vqDeckName()}`));return}
   const v=document.createElement('div');v.className='vqpop';
