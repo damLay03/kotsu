@@ -2025,3 +2025,6 @@ body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
 
 /* v169: chữ trong đáp án bôi đen được */
 .opt{cursor:pointer;user-select:text;-webkit-user-select:text}.opt[disabled]{cursor:text}.opt:focus-visible{outline:2px solid var(--bee-deep);outline-offset:2px}
+
+/* v170 */
+.vqpop .vqhit{cursor:pointer;border:0;font-size:16px}

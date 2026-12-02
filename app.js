@@ -1950,12 +1950,20 @@ async function vqManual(w,ctx){const ix=await vqIndex();const r=isKana(w)?w:'';
   const hit=vqHas(ix,w,r);
   const doAdd=async()=>{vqPush(w,r,'',ctx,'');save();toast(L(`Đã thêm "${w}" vào Từ chờ soạn`,`Added "${w}"`))};
   if(!hit.length)return doAdd();
-  if(hit.length===1&&hit[0]===vqNorm(w)){toast(L(`"${w}" đã có trong ${vqDeckName()}`,`"${w}" is already in ${vqDeckName()}`));return}
+  // đã có trong deck: chặn lại, cho xem thẻ đó trong Duyệt thẻ hoặc vẫn thêm
+  const same=hit.length===1&&hit[0]===vqNorm(w);
   const v=document.createElement('div');v.className='vqpop';
-  v.innerHTML=`<div class="card"><b>${esc(L(`Deck ${vqDeckName()} đã có từ đọc giống "${w}":`,`${vqDeckName()} has words read like "${w}":`))}</b>
-   <div class="row" style="flex-wrap:wrap;gap:8px;margin:12px 0">${hit.map(f=>`<span class="chip jp">${esc(f)}</span>`).join('')}</div>
-   <div class="row" style="gap:8px"><button class="btn line" data-x="0">${L('Có rồi, thôi','Already have it')}</button><button class="btn" data-x="1">${L('Từ khác, vẫn thêm','Different word, add')}</button></div></div>`;
-  document.body.appendChild(v);v.onclick=e=>{const b=e.target.closest('[data-x]');if(e.target===v||b){v.remove();if(b&&b.dataset.x==='1')doAdd()}}}
+  v.innerHTML=`<div class="card"><b>${esc(same?L(`"${w}" đã có trong deck ${vqDeckName()}`,`"${w}" is already in ${vqDeckName()}`):L(`Deck ${vqDeckName()} đã có từ giống "${w}":`,`${vqDeckName()} has words like "${w}":`))}</b>
+   <div class="tiny" style="margin-top:4px">${L('Bấm vào từ để xem thẻ trong Duyệt thẻ.','Tap a word to see its card in Browse.')}</div>
+   <div class="row" style="flex-wrap:wrap;gap:8px;margin:12px 0">${hit.map((f,i)=>`<button class="chip jp vqhit" data-h="${i}">${esc(f)} ›</button>`).join('')}</div>
+   <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn line" data-x="0">${L('Thôi','Cancel')}</button><button class="btn" data-x="1">${L('Vẫn thêm vào Từ chờ soạn','Add anyway')}</button></div></div>`;
+  document.body.appendChild(v);
+  v.onclick=e=>{const h=e.target.closest('[data-h]');
+    if(h){const f=hit[+h.dataset.h];const c=ix.front.get(f);
+      const mid=SS&&SS.kind!=='view';
+      if(mid&&!confirm(L('Anh đang làm bài dở. Rời bài để mở Duyệt thẻ? Các câu đã chọn sẽ không được chấm.','You are in the middle of a test. Leave it to open Browse? Your answers will not be scored.')))return;
+      v.remove();if(SS){SS=null;clearInterval(TIMER)}VQV=0;TAB='browse';BR.q=`deck:"${vqDeckName()}" ${f}`;BR.st='';BR.tag='';BR.sel=c?c.id:null;render();return}
+    const b=e.target.closest('[data-x]');if(e.target===v||b){v.remove();if(b&&b.dataset.x==='1')doAdd()}}}
 
 function finish(){
   clearInterval(TIMER);stopAudio();const s=SS;
