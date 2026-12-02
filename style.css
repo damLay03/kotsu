@@ -1946,3 +1946,6 @@ body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
 .starmark{top:16px;right:22px}
 .starbtn{top:14px;right:20px}
 .tkq{display:inline-flex;align-items:center;gap:6px}.tkq input{width:64px}
+/* bản 156: nhãn nguồn câu hỏi đọc được ở chế độ tối; gạch chân trong đề là vạch mảnh dưới chữ, không đè lên chữ */
+:root[data-mode="night"] .pill.src{background:rgba(255,255,255,.1);color:var(--ink)}
+.stem u{background:none;text-decoration:underline;text-decoration-color:var(--bee);text-decoration-thickness:.09em;text-underline-offset:.2em;text-decoration-skip-ink:none}
