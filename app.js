@@ -737,7 +737,7 @@ function tkOffers(day,k){k=Math.max(1,k||1);const r=tkRng('kotsu-shop|'+day);con
   const decAll=[...Object.keys(TK_IT).map(k=>({kind:'it',k,t:TK_DTIER[k]||0,price:TK_IT[k].price*TK_XU})),...Object.keys(TK_LIGHT).filter(k=>k!=='day').map(k=>({kind:'light',k,t:TK_DTIER[k]||0,price:TK_LIGHT[k].price*TK_XU})),...Object.keys(TK_SAND).filter(k=>k!=='light').map(k=>({kind:'sand',k,t:TK_DTIER[k]||0,price:TK_SAND[k].price*TK_XU})),
     {kind:'feeder',k:'feeder',t:1,price:TK_FEEDER},...[1,2,3].map(lv=>({kind:'filter',k:'f'+lv,lv,t:lv-1,price:TK_FILTER[lv].pr}))];
   const out=[],same=(a,b)=>a.kind===b.kind&&a.sp===b.sp&&a.m===b.m&&a.k===b.k;
-  const NS=Math.max(1,Math.min(12,Math.round(+tkCfg().slots||6)));for(let i=0;i<NS;i++){let x=r()*100,t=0;while(t<3&&x>=W[t]){x-=W[t];t++}const wantFish=r()<.6;let pool=(wantFish?fishAll:decAll).filter(a=>a.t===t&&!out.some(o=>same(o,a)));if(!pool.length)pool=fishAll.filter(a=>a.t===t&&!out.some(o=>same(o,a)));if(!pool.length)pool=fishAll.filter(a=>!out.some(o=>same(o,a)));out.push(pool[Math.floor(r()*pool.length)])}
+  const NS=Math.max(1,Math.min(12,Math.round(+tkShopCfg().slots||6)));for(let i=0;i<NS;i++){let x=r()*100,t=0;while(t<3&&x>=W[t]){x-=W[t];t++}const wantFish=r()<.6;let pool=(wantFish?fishAll:decAll).filter(a=>a.t===t&&!out.some(o=>same(o,a)));if(!pool.length)pool=fishAll.filter(a=>a.t===t&&!out.some(o=>same(o,a)));if(!pool.length)pool=fishAll.filter(a=>!out.some(o=>same(o,a)));out.push(pool[Math.floor(r()*pool.length)])}
   const rs=tkRng('kotsu-size|'+day);
   return out.map(o=>{const x=rs(),y=rs();if(o.kind!=='fish')return o;const g=x<.5?y*.15:x<.85?.3+y*.3:.65+y*.25;const sp=TK_SP[o.sp]||TK_SP.piranha;
     const eat=Math.round(-sp.grow*TK_GROWK*Math.log(1-g)*100)/100,size=sp.min+(sp.max-sp.min)*g;
@@ -898,6 +898,7 @@ setTimeout(()=>{try{if(S&&S.tkAlert)tkAlertSetup().then(()=>tkAlertCheck())}catc
 function mergeTank2(a,b){if(!a)return b;if(!b)return a;const r={};new Set([...Object.keys(a),...Object.keys(b)]).forEach(k=>{const x=a[k],y=b[k];if((x&&x.del)||(y&&y.del))r[k]={del:1,mt:Math.max((x||{}).mt||0,(y||{}).mt||0)};else r[k]=mergeTank(x,y)||x||y});return r}
 const tkCfgU=c=>{c=Object.assign({},c||{});const f=TK_XU/(+c.u||1);if(f!==1){TK_RATEK.forEach(k=>{if(c[k]!=null)c[k]=Math.round(+c[k]*f*100)/100})}c.u=TK_XU;return c};
 const tkCfg=()=>Object.assign({},TK_CFG,tkCfgU(tkCurObj().cfg));
+const tkShopCfg=()=>{const O=typeof tkOwner==='function'&&tkOwner();return Object.assign({},TK_CFG,tkCfgU((O||tkCurObj()).cfg))};
 // giá mở bể mới: một con số chung, lưu ở bể số 1
 const tkTankPrice=()=>{const c=tkCfgU(S.tank&&S.tank.cfg);return c.tankp!=null?Math.max(0,+c.tankp||0):0};
 // bản 122: mồi đang bơi là T.pf {mã:{k,t}}, mồi đã ăn là T.ate {mã:{k,t}}. Trước đây máy nào thấy cá ăn cũng tự trừ kho,
@@ -1493,7 +1494,7 @@ function tkPanel(){tkInv();const p=$('#tkpanel');if(!p)return;const T=tank(),now
       box.innerHTML=`<div class="tiny">${L('Chuyển sang bể nào? Cá giữ nguyên độ no, bệnh và độ lớn.','Move to which tank? Hunger, health and size stay the same.')}</div><div class="tkmvb">`+tkGroupIds().filter(x=>x!==TKCUR).map(x=>{const n=tkLiveN(tkObj(x)),full=n>=tkCap(tkObj(x));return `<button class="btn ${full?'line':'bee'} sm" data-tkmvto="${x}" ${full?'disabled':''}>${esc(tkName(x))} · ${full?L('đầy','full'):n+L(' con',' fish')}</button>`}).join('')+'</div>';box.hidden=false;
       $$('[data-tkmvto]',box).forEach(c=>c.onclick=()=>tkMoveFish(id,c.dataset.tkmvto))});
     $$('[data-tkrm]').forEach(b=>b.onclick=()=>{const f=T.fish[b.dataset.tkrm];if(!f)return;f.del=1;f.mt=Date.now();T.mt=f.mt;save();if(TKV)TKV.sync();tkPanel()});return}
-  if(TKTAB==='shop'){const coins=tkSum(T,'c');const nf=Object.values(T.fish).filter(f=>!f.del&&!f.dead).length;const SL=tkShopSlot(),day=SL.key,O=tkOffers(day,SL.g),sold=new Set(((T.sold||{})[day])||[]);
+  if(TKTAB==='shop'){const coins=tkSum(T,'c');const nf=Object.values(T.fish).filter(f=>!f.del&&!f.dead).length;const SL=tkShopSlot(),day=SL.key,O=tkOffers(day,SL.g),sold=new Set(tkGroupIds().flatMap(id=>((tkObj(id).sold||{})[day])||[]));
     const card=(art,name,desc,price,attr,own,cls)=>`<div class="tksh card ${cls||''}"><div class="tkshp">${art}</div><div class="tkshm"><b>${name}</b><div class="tiny">${desc}</div></div><button class="btn ${own?'line':'bee'} sm" ${attr} ${!own&&price>coins?'disabled':''}>${own||(price?XU(price)+' '+L('xu','coins'):L('Miễn phí','Free'))}</button></div>`;
     const decoName=o=>o.kind==='feeder'?['Máy cho ăn tự động','Auto feeder']:o.kind==='filter'?TK_FILTER[o.lv].n:o.kind==='it'?TK_IT[o.k].n:o.kind==='light'?TK_LIGHT[o.k].n:TK_SAND[o.k].n;
     const decoArt=o=>o.kind==='feeder'?`<img src="${tkItemArt('feeder').src}" alt="">`:o.kind==='filter'?`<img src="${tkItemArt('f'+o.lv).src}" alt="">`:o.kind==='it'?`<img src="${tkItemArt(o.k).src}" alt="">`:`<i class="tkswl tk-${o.kind==='light'?'l':'s'}-${o.k}${o.kind==='sand'?' sand':''}"></i>`;
@@ -1513,7 +1514,7 @@ function tkPanel(){tkInv();const p=$('#tkpanel');if(!p)return;const T=tank(),now
     const cd=()=>{const e=$('#tkcd');if(!e)return false;if(tkShopSlot().key!==day){tkPanel();return false}const ms=SL.end-Date.now(),h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4),sc=Math.floor(ms%6e4/1e3);e.textContent=L(`Hàng mới sau ${h}:${String(m).padStart(2,'0')}:${String(sc).padStart(2,'0')}`,`New stock in ${h}:${String(m).padStart(2,'0')}:${String(sc).padStart(2,'0')}`);return true};
     clearInterval(tkPanel.cd);if(cd())tkPanel.cd=setInterval(()=>{if(!cd())clearInterval(tkPanel.cd)},1000);
     const pay=(pr,cat)=>{if(tkSum(tank(),'c')<pr){toast(L('Chưa đủ xu','Not enough coins'));return false}tkCat(cat||'hang',()=>tkAdd('spent','c',pr));TKSND.play('buy');return true};
-    const mark=k=>{T.sold=Object.assign({},T.sold);T.sold[day]=[...new Set([...(T.sold[day]||[]),k])]};
+    const mark=k=>{const W=tkOwner()||T;W.sold=Object.assign({},W.sold);W.sold[day]=[...new Set([...(W.sold[day]||[]),k])];W.mt=Date.now()};
     const apply=(cls,re,k)=>{const v=$('#tkview');if(v)v.className=v.className.replace(re,cls+k)};
     $$('[data-tkair]').forEach(b=>b.onclick=()=>{if(tkAirN(T)>=2||!pay(TK_IT.air.price*TK_XU,'tb'))return;const now=Date.now();T.items=Object.assign({},T.items,{['i'+now.toString(36)]:{k:'air',x:.1+Math.random()*.8,mt:now}});T.mt=now;save();if(TKV)setTimeout(()=>TKV.redrawItems());toast(L('Đã lắp sục khí','Air stone added'));tkPanel()});
     $$('[data-tkfilter]').forEach(b=>b.onclick=()=>{const lv=+b.dataset.tkfilter,F=TK_FILTER[lv];if(!F||!pay(F.pr,'tb'))return;tkDirt(0);T.filter=lv;T.mt=Date.now();save();toast(L(`Đã lắp ${F.n[0].toLowerCase()}`,`${F.n[1]} installed`));tkPanel();tkInv()});
@@ -1599,8 +1600,8 @@ function tkPanel(){tkInv();const p=$('#tkpanel');if(!p)return;const T=tank(),now
        <div class="tiny" style="margin-top:8px">${L('Mã kiểm tra','Check code')} <b>${(h>>>0).toString(36).toUpperCase()}</b> · ${L('máy này','this device')} ${TK_DEV} · ${L('bản','v')} ${window.APPV||''}</div><div class="tiny">${L('Bể đang chơi','Current tank')}: ${L('mồi đang bơi','swimming')} ${Object.keys(T.pf||{}).length} · ${L('trong bể thấy','visible')} ${TKV?TK_PK.reduce((a,k)=>a+TKV.foodCount(k),0):'-'} · ${L('cá đớp','bites')} ${TKDBG.e} · ${L('đớp hụt','missed')} ${TKDBG.f} · ${L('bể gốc ẩn','main hidden')} ${S.tank&&S.tank.hide?L('có','yes'):L('không','no')}</div></div>`})()}<div class="card"><div class="ot">${L('Luật chơi','Rules')}</div>
     <label class="tkrate"><span>${L('Giá mở một bể mới (chung cho mọi bể)','Price of a new tank (all tanks)')}</span><input type="number" min="0" max="1000000000" step="10" class="field sm" data-tkr="tankp" value="${tkTankPrice()}"></label>
     <div class="tkrate"><span>${L('Độ khó nuôi (nhân số ngày chịu đói)','Care difficulty (multiplies starve days)')}</span><div class="seg">${[[2,L('Dễ','Easy')],[1,L('Thường','Normal')],[.6,L('Khó','Hard')]].map(([v,l])=>`<button data-tkh="${v}" class="${(+cfg.hard||1)===v?'on':''}">${l}</button>`).join('')}</div></div>
-    <label class="tkrate"><span>${L('Số món mỗi đợt hàng','Items per round')}</span><input type="number" min="1" max="12" step="1" class="field sm" id="tkslots" value="${Math.max(1,Math.min(12,Math.round(+tkCfg().slots||6)))}"></label>
-    <label class="tkrate"><span>${L('Cửa hàng đổi hàng sau mấy giờ (24 = mỗi ngày)','Shop restock every N hours (24 = daily)')}</span><input type="number" min="1" max="24" step="1" class="field sm" id="tkshoph" value="${Math.max(1,Math.min(24,+tkCfg().shoph||24))}"></label>
+    <label class="tkrate"><span>${L('Số món mỗi đợt hàng','Items per round')}</span><input type="number" min="1" max="12" step="1" class="field sm" id="tkslots" value="${Math.max(1,Math.min(12,Math.round(+tkShopCfg().slots||6)))}"></label>
+    <label class="tkrate"><span>${L('Cửa hàng đổi hàng sau mấy giờ (24 = mỗi ngày)','Shop restock every N hours (24 = daily)')}</span><input type="number" min="1" max="24" step="1" class="field sm" id="tkshoph" value="${Math.max(1,Math.min(24,+tkShopCfg().shoph||24))}"></label>
     <div class="tkrate"><span>${L('Tốc độ game (đói, tiêu hóa, gầy béo nhanh gấp mấy lần, vẫn chạy theo giờ thật)','Game speed (hunger, digestion, weight change; still real time)')}</span><div class="seg">${[[1,L('Như thật','Real')],[2,'x2'],[4,'x4'],[8,'x8'],[24,'x24']].map(([v,l])=>`<button data-tkgs="${v}" class="${tkGs()===v?'on':''}">${l}</button>`).join('')}</div></div>
     </div>`;
   {const hs=$('#tkhomesel');if(hs)hs.onchange=()=>{if(hs.value==='off')S.tankHome=0;else{S.tankHome=1;S.tankHomeId=hs.value}save()}}
@@ -1612,8 +1613,8 @@ function tkPanel(){tkInv();const p=$('#tkpanel');if(!p)return;const T=tank(),now
   {const at=$('#tkaltest');if(at)at.onclick=()=>tkAlertCheck(true)}
   $$('[data-tkset]').forEach(b=>b.onclick=()=>{const [k,v]=b.dataset.tkset.split('|');S[k]=+v;save();if(k==='tankSnd'||k==='tankMus'){TKSND.stop();if(S.tankSnd!==0)TKSND.wake()}tkPanel()});
   $$('[data-tkr]').forEach(i=>i.onchange=()=>{if(i.dataset.tkr==='tankp'){if(S.tank&&S.tank.fish){const now=Date.now();S.tank.cfg=Object.assign({},tkCfgU(S.tank.cfg),{tankp:Math.max(0,Math.min(1e9,Math.round(+i.value||0))),u:TK_XU});S.tank.cmt=now;S.tank.mt=now;save()}return}T.cfg=Object.assign({},tkCfgU(T.cfg),{[i.dataset.tkr]:Math.max(0,Math.min(1e9,Math.round(+i.value||0))),u:TK_XU});T.cmt=Date.now();T.mt=T.cmt;save();tkInv()});
-  {const i=$('#tkslots');if(i)i.onchange=()=>{const T2=tank();T2.cfg=Object.assign({},T2.cfg,{slots:Math.max(1,Math.min(12,Math.round(+i.value||6)))});T2.cmt=T2.mt=Date.now();save();tkPanel()}}
-  {const i=$('#tkshoph');if(i)i.onchange=()=>{const T2=tank();T2.cfg=Object.assign({},T2.cfg,{shoph:Math.max(1,Math.min(24,Math.round(+i.value||4)))});T2.cmt=T2.mt=Date.now();save();tkPanel()}}
+  {const i=$('#tkslots');if(i)i.onchange=()=>{const T2=tkOwner()||tank();T2.cfg=Object.assign({},T2.cfg,{slots:Math.max(1,Math.min(12,Math.round(+i.value||6)))});T2.cmt=T2.mt=Date.now();save();tkPanel()}}
+  {const i=$('#tkshoph');if(i)i.onchange=()=>{const T2=tkOwner()||tank();T2.cfg=Object.assign({},T2.cfg,{shoph:Math.max(1,Math.min(24,Math.round(+i.value||4)))});T2.cmt=T2.mt=Date.now();save();tkPanel()}}
   $$('[data-tkgs]').forEach(b=>b.onclick=()=>{const T2=tank();T2.cfg=Object.assign({},T2.cfg,{gs:+b.dataset.tkgs});tkGsSync();tkPanel()});
   $$('[data-tkh]').forEach(b=>b.onclick=()=>{const T2=tank();const now=Date.now(),nh=+b.dataset.tkh,oh=+tkCfg().hard||1;
     // giữ nguyên độ no hiện tại khi đổi độ khó
@@ -1811,7 +1812,7 @@ const dropState=()=>{ST=null};
 function dayHour(){const h=+S.dayHour;return Number.isInteger(h)&&h>=0&&h<24?h:4}
 function dayEnd(){const d=new Date();const e=new Date(d);e.setHours(dayHour(),0,0,0);if(e<=d)e.setDate(e.getDate()+1);return e.getTime()}
 const dayKey=()=>new Date(dayEnd()-864e5).toDateString();
-function tkShopSlot(){const h=Math.max(1,Math.min(24,+tkCfg().shoph||24)),g=Math.max(1,Math.round(24/h)),len=864e5/g,st=dayEnd()-864e5,i=Math.min(g-1,Math.floor((Date.now()-st)/len));return {key:g<=1?dayKey():dayKey()+' @'+i,end:st+(i+1)*len,g}}
+function tkShopSlot(){const h=Math.max(1,Math.min(24,+tkShopCfg().shoph||24)),g=Math.max(1,Math.round(24/h)),len=864e5/g,st=dayEnd()-864e5,i=Math.min(g-1,Math.floor((Date.now()-st)/len));return {key:g<=1?dayKey():dayKey()+' @'+i,end:st+(i+1)*len,g}}
 const tkSoldT=k=>{const m=/^(.*) @(\d+)$/.exec(k);return (Date.parse(m?m[1]:k)||0)+(m?+m[2]*6e4:0)};
 function isDue(c,now,de){if(c.card.state===0)return false;const t=new Date(c.card.due).getTime();return c.card.state===2?t<=de:t<=now+20*60000}
 
