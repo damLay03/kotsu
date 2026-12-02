@@ -48,7 +48,7 @@ function dueIds(){const now=Date.now();return Object.keys(S.cards).filter(id=>QI
 
 /* ---------- ngày / đêm, cỡ chữ ---------- */
 function isNight(){if(S.mode==='day')return false;if(S.mode==='night')return true;const h=new Date().getHours();return h>=18||h<6}
-function applyLook(){const r=document.documentElement;r.lang=S.lang==='en'?'en':'vi';r.setAttribute('data-mode',isNight()?'night':'day');r.style.setProperty('--jp-size',SIZES[S.size]+'px');
+function applyLook(){const r=document.documentElement;r.lang=S.lang==='en'?'en':'vi';r.setAttribute('data-mode',isNight()?'night':'day');r.style.setProperty('--jp-size',SIZES[S.size]+'px');r.style.setProperty('--ex-size',SIZES[S.exSize==null?S.size:S.exSize]+'px');
   const T=themeOf();r.style.setProperty('--acc1',T.a);r.style.setProperty('--acc2',T.b);r.style.setProperty('--on-acc',lum(T.a)>.6?'#2b1d22':'#ffffff');
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=isNight()?'#2a2226':mixHex(T.a,'#ffffff',.2);applyIcon()}
 // bản 84: màu chủ đạo chọn ở Hệ thống. a = màu chính (nút, chữ nhấn), b = màu phụ (băng dính, điểm nhấn).
@@ -417,11 +417,11 @@ const DCOLORS=['#2f6fb3','#3a9e8f','#5c9a06','#ee8a12','#df2a86','#8a5cd0','#e25
 function flipIds(decks){const s=new Set();decks.forEach(d=>{if(modeOf(d.name,decks)==='flip')s.add(d.id)});return s}
 
 /* ---- nút cỡ chữ (mọi màn học thẻ) ---- */
-function sizeBtnHTML(){return `<div class="szw"><button class="iconbtn szb" id="szb" aria-label="${L('Cỡ chữ','Text size')}" title="${L('Cỡ chữ','Text size')}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5h11M8.5 5.5v13M13.5 11.5h7.5M17.25 11.5v7"/></svg></button>
-  <div class="szpop" id="szpop"><button data-sz="-1" aria-label="A−">A−</button><b id="szv">${SIZES[S.size]}px</b><button data-sz="1" aria-label="A+">A+</button></div></div>`}
-function bindSizeBtn(after){const b=$('#szb'),p=$('#szpop');if(!b)return;
+function sizeBtnHTML(k='size'){const cur=S[k]==null?S.size:S[k];return `<div class="szw"><button class="iconbtn szb" id="szb" aria-label="${L('Cỡ chữ','Text size')}" title="${L('Cỡ chữ','Text size')}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5h11M8.5 5.5v13M13.5 11.5h7.5M17.25 11.5v7"/></svg></button>
+  <div class="szpop" id="szpop"><button data-sz="-1" aria-label="A−">A−</button><b id="szv">${SIZES[cur]}px</b><button data-sz="1" aria-label="A+">A+</button></div></div>`}
+function bindSizeBtn(after,key='size'){const b=$('#szb'),p=$('#szpop');if(!b)return;
   b.onclick=e=>{e.stopPropagation();p.classList.toggle('open')};p.addEventListener('pointerdown',e=>e.stopPropagation());
-  p.onclick=e=>{e.stopPropagation();const k=e.target.closest('[data-sz]');if(!k)return;S.size=Math.max(0,Math.min(SIZES.length-1,S.size+ +k.dataset.sz));save();applyLook();$('#szv').textContent=SIZES[S.size]+'px';if(after)after()};
+  p.onclick=e=>{e.stopPropagation();const k=e.target.closest('[data-sz]');if(!k)return;const c0=S[key]==null?S.size:S[key];S[key]=Math.max(0,Math.min(SIZES.length-1,c0+ +k.dataset.sz));save();applyLook();$('#szv').textContent=SIZES[S[key]]+'px';if(after)after()};
   document.addEventListener('pointerdown',function f(ev){const q=$('#szpop');if(!q){document.removeEventListener('pointerdown',f);return}if(!ev.target.closest('.szw'))q.classList.remove('open')})}
 /* ---- thanh tự lướt (giống Anki) ---- */
 function autoBarHTML(on,q,a,act,o={}){
@@ -1826,7 +1826,7 @@ function renderSession(){
   const verdict=shown?`<div class="verdict ${pick===q.a?'ok':'ng'}">${pick===q.a?I.ok+' '+L('Chính xác','Correct'):(pick==null?L('Chưa chọn','No answer'):L('Chưa đúng','Wrong'))+' · '+L('đáp án ','answer ')+(q.a+1)}</div>`:'';
   const qpane=`${q.audio?audioHTML(q):''}<div class="qmeta"><span class="pill src">${esc(srcLabel(q,ex))}</span><span class="pill">${esc(typeName(q))}</span></div>${stem}${verdict}<div class="opts">${opts}</div>${after}${nav}`;
   const bar=exam?`<div class="tbar" id="tbar"><i id="tfill"></i></div>`:'';
-  full(`<div class="sbar"><button class="iconbtn" id="quit" aria-label="Quit">${SS.kind==='view'?I.back:I.x}</button><div class="ttl">${esc(SS.title)}</div><span class="pill" id="qn">${SS.i+1}/${SS.qs.length}</span></div>
+  full(`<div class="sbar"><button class="iconbtn" id="quit" aria-label="Quit">${SS.kind==='view'?I.back:I.x}</button><div class="ttl">${esc(SS.title)}</div>${sizeBtnHTML('exSize')}<span class="pill" id="qn">${SS.i+1}/${SS.qs.length}</span></div>
    ${bar}<div class="pbar"><i style="width:${(SS.i+1)/SS.qs.length*100}%"></i></div>
    ${hasP?`<div class="split"><div class="pane-p" id="pp" style="--ph:${SS.ph||42}%">${passageHTML(ex,q)}</div><div class="grip" id="grip"><i></i></div><div class="pane-q" id="pq">${qpane}</div></div>`
          :`<div class="split"><div class="pane-q" id="pq">${qpane}</div></div>`}`);
@@ -1837,6 +1837,7 @@ function renderSession(){
     grip.onpointerdown=e=>{grip.setPointerCapture(e.pointerId);const r=sp.getBoundingClientRect();
       grip.onpointermove=m=>{const v=Math.min(78,Math.max(15,(m.clientY-r.top)/r.height*100));SS.ph=Math.round(v);pp.style.setProperty('--ph',v+'%')};
       grip.onpointerup=()=>{grip.onpointermove=null}}}
+  {const se=$('.sess');if(se)se.classList.add('exsess')}bindSizeBtn(null,'exSize');
   if(SS.kind==='view')$('#quit').onclick=()=>{const b=SS.back;SS=null;resultScreen(b)};
   else $('#quit').onclick=()=>{if(exam&&!confirm(L('Thoát bài thi? Các câu đã chọn sẽ không được chấm.','Quit the test? Your answers will not be scored.')))return;SS=null;clearInterval(TIMER);render()};
   // chạm một lần để chọn, chạm lại để chốt

@@ -2028,3 +2028,6 @@ body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
 
 /* v170 */
 .vqpop .vqhit{cursor:pointer;border:0;font-size:16px}
+
+/* v171: cỡ chữ riêng khi làm đề */
+.sess.exsess{--jp-size:var(--ex-size,19px)}.sess.exsess .ex{font-size:calc(var(--ex-size,19px) - 4.5px)}.sbar .szw{flex:none}
