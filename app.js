@@ -2290,10 +2290,10 @@ async function addCards(deckId){
 }
 
 /* ---------- duyệt thẻ ---------- */
-const BR={q:'',sel:null,lim:200,sort:'created',desc:true,pick:null,deck:''};
+const BR={q:'',sel:null,lim:200,sort:'created',desc:true,pick:null,deck:'',st:'',tag:'',ms:new Set(),top:0,fold:new Set()};
 function matchCard(c,q,deckName){
   const toks=q.match(/(-?\w+:"[^"]*"|-?\w+:\S+|"[^"]*"|\S+)/g)||[];
-  const txt=(stripHtml(c.front)+' '+stripHtml(c.back)+' '+(c.tags||'')).toLowerCase();
+  const txt=brInfo(c).txt;
   return toks.every(t=>{let neg=false;if(t[0]==='-'){neg=true;t=t.slice(1)}let ok;
     const m=t.match(/^(\w+):"?([^"]*)"?$/);
     if(m&&['deck','is','tag','prop','added','rated'].includes(m[1])){const k=m[1],val=m[2].toLowerCase();
@@ -2308,55 +2308,104 @@ function matchCard(c,q,deckName){
 }
 function createdAt(c){if(c.created)return c.created;const n=parseInt(String(c.id).slice(1),10);return n>1e12?n:0}
 const SORTS={created:c=>createdAt(c),due:c=>c.card.state===0?9e15:new Date(c.card.due).getTime(),ivl:c=>c.card.scheduled_days||0,lapses:c=>c.card.lapses||0,reps:c=>c.card.reps||0,diff:c=>c.card.difficulty||0,front:c=>stripHtml(fieldsOf(c)[0])};
+// bản 163: Duyệt thẻ kiểu Anki. Máy tính: thanh bên (deck/trạng thái/tag) + bảng nhiều cột + khung sửa. Điện thoại: danh sách gọn + 3 ô lọc.
+// Danh sách chỉ vẽ các dòng đang nhìn thấy nên cuộn hết hàng ngàn thẻ vẫn mượt.
+const BRC=new WeakMap();
+function brInfo(c){let o=BRC.get(c);if(!o){const [f,b]=fieldsOf(c);o={f:prevTxt(f),b:prevTxt(b)};o.txt=(stripHtml(c.front)+' '+stripHtml(c.back)+' '+(c.tags||'')).toLowerCase();BRC.set(c,o)}return o}
+const BSTATES=()=>[['',L('Mọi trạng thái','Any state')],['is:new',L('Thẻ mới','New')],['is:learn',L('Đang học','Learning')],['is:review',L('Thẻ ôn','Review')],['is:due',L('Đến hạn','Due')],['is:suspended',L('Tạm ẩn','Suspended')],['is:leech',L('Khó nhớ (leech)','Leech')],['is:buried',L('Để mai','Buried')],['rated:1',L('Hôm nay đã ôn','Reviewed today')],['added:1',L('Thêm hôm nay','Added today')],['added:7',L('Thêm 7 ngày qua','Added this week')],['prop:lapses>=3',L('Quên từ 3 lần','Lapses ≥ 3')]];
+const BCOLS=()=>[['front',L('Mặt trước','Front')],['back',L('Mặt sau','Back')],['deck','Deck'],['due',L('Đến hạn','Due')],['ivl',L('Khoảng','Ivl')],['diff',L('Độ khó','Diff')],['reps',L('Ôn','Revs')],['lapses',L('Quên','Lapses')],['created',L('Ngày thêm','Added')]];
 async function browse(){
-  const pick=BR.pick;
-  shell(`${header()}<div class="browse"><div class="blist card">
-    <input class="field" id="bq" placeholder="${esc(L('Tìm: chữ, deck:"Tên", is:new, is:due, is:suspended, is:leech, tag:x, added:7, rated:1, prop:ivl>30','Search: text, deck:"Name", is:new, is:due, is:suspended, is:leech, tag:x, added:7, rated:1, prop:ivl>30'))}" value="${esc(BR.q)}">
-    <select class="field bdeck" id="bdeck" aria-label="${L('Deck','Deck')}"><option value="">${L('Tất cả deck','All decks')}</option></select>
-    <div class="row bbar"><select class="field sm" id="bsort">${[['created',L('Ngày thêm','Added')],['due',L('Ngày đến hạn','Due')],['ivl',L('Khoảng cách','Interval')],['lapses',L('Số lần quên','Lapses')],['reps',L('Số lần ôn','Reviews')],['diff',L('Độ khó','Difficulty')],['front',L('Mặt trước','Sort field')]].map(([k,l])=>`<option value="${k}" ${BR.sort===k?'selected':''}>${l}</option>`).join('')}</select>
-      <button class="iconbtn sm" id="bdir" aria-label="${L('Đảo thứ tự','Reverse')}">${BR.desc?'↓':'↑'}</button><span class="grow"></span>
-      <button class="btn line sm" id="bpick">${pick?L('Xong','Done'):L('Chọn nhiều','Select')}</button><button class="btn line sm" id="badd">${L('+ Thêm','+ Add')}</button></div>
-    <div class="tiny" id="bcount"></div>
-    ${pick?`<div class="bulk"><button class="btn line sm" id="ball">${L('Chọn tất cả','Select all')}</button><span class="tiny" id="bpn">0</span><span class="grow"></span>
-      <select class="field sm" id="bact"><option value="">${L('Làm gì với thẻ đã chọn…','Action for selected…')}</option><option value="deck">${L('Đổi deck','Change deck')}</option><option value="susp">${L('Tạm ẩn','Suspend')}</option><option value="unsusp">${L('Bỏ tạm ẩn','Unsuspend')}</option><option value="tag">${L('Thêm tag','Add tag')}</option><option value="untag">${L('Bỏ tag','Remove tag')}</option><option value="due">${L('Đặt ngày đến hạn','Set due date')}</option><option value="forget">${L('Học lại từ đầu','Reset to new')}</option><option value="del">${L('Xóa','Delete')}</option></select></div>`:''}
-    <div id="brows"></div></div><div class="bedit card" id="bedit"><div class="tiny">${L('Chọn một thẻ để xem và sửa.','Pick a card to view and edit.')}</div></div></div>`);
+  const wide=matchMedia('(min-width:900px)').matches;
+  if(!(BR.ms instanceof Set))BR.ms=new Set();const ms=BR.ms;const pick=BR.pick;
   const st=await ankiState();const deckName={};st.decks.forEach(d=>deckName[d.id]=d.name);
-  // bản 97: chọn deck để duyệt. Chọn deck cha thì gồm cả các deck con.
-  {const cnt={};st.cards.forEach(c=>{const n=deckName[c.deck]||'';const parts=n.split('::');for(let i=1;i<=parts.length;i++){const k=parts.slice(0,i).join('::');cnt[k]=(cnt[k]||0)+1}});
-    const names=Object.keys(cnt).filter(Boolean).sort((a,b)=>a.localeCompare(b));if(BR.deck&&!cnt[BR.deck])BR.deck='';
-    $('#bdeck').innerHTML=`<option value="">${L('Tất cả deck','All decks')} · ${st.cards.length}</option>`+names.map(n=>{const d=n.split('::').length-1;return `<option value="${esc(n)}" ${BR.deck===n?'selected':''}>${esc(n.split('::').join(' › '))} · ${cnt[n]}</option>`}).join('');
-    $('#bdeck').onchange=e=>{BR.deck=e.target.value;BR.lim=200;draw()}}
-  const inDeck=c=>{if(!BR.deck)return true;const n=deckName[c.deck]||'';return n===BR.deck||n.startsWith(BR.deck+'::')};
+  const byId=new Map(st.cards.map(c=>[c.id,c]));[...ms].forEach(id=>{if(!byId.has(id))ms.delete(id)});
+  // đếm deck (gồm deck con) và tag
+  const dcnt={},tcnt={};st.cards.forEach(c=>{const n=deckName[c.deck]||'';const p=n.split('::');for(let i=1;i<=p.length;i++){const k=p.slice(0,i).join('::');dcnt[k]=(dcnt[k]||0)+1}
+    (c.tags||'').split(/\s+/).forEach(t=>{if(t)tcnt[t]=(tcnt[t]||0)+1})});
+  const dnames=Object.keys(dcnt).filter(Boolean).sort((a,b)=>a.localeCompare(b));if(BR.deck&&!dcnt[BR.deck])BR.deck='';
+  const tags=Object.keys(tcnt).sort((a,b)=>a.localeCompare(b));if(BR.tag&&!tcnt[BR.tag])BR.tag='';
+  if(!(BR.fold instanceof Set))BR.fold=new Set();
+  const fd=s=>`<option value="">${s}</option>`;
+  const side=wide?`<aside class="bside card">
+     <div class="bsh">${L('Deck','Decks')}</div><button class="bsi ${!BR.deck?'on':''}" data-bd=""><span class="grow">${L('Tất cả','All')}</span><i>${st.cards.length}</i></button>
+     ${dnames.map(n=>{const p=n.split('::');const par=p.slice(0,-1);for(let i=1;i<=par.length;i++)if(BR.fold.has(par.slice(0,i).join('::')))return '';const kids=dnames.some(x=>x.startsWith(n+'::'));
+       return `<button class="bsi ${BR.deck===n?'on':''}" data-bd="${esc(n)}" style="padding-left:${8+(p.length-1)*14}px">${kids?`<b class="bfold" data-bf="${esc(n)}">${BR.fold.has(n)?'▸':'▾'}</b>`:'<b class="bfold"></b>'}<span class="grow">${esc(p[p.length-1])}</span><i>${dcnt[n]}</i></button>`}).join('')}
+     <div class="bsh">${L('Trạng thái','State')}</div>${BSTATES().map(([v,t])=>`<button class="bsi ${(BR.st||'')===v?'on':''}" data-bs="${esc(v)}"><span class="grow">${t}</span></button>`).join('')}
+     ${tags.length?`<div class="bsh">Tags</div><button class="bsi ${!BR.tag?'on':''}" data-bt=""><span class="grow">${L('Mọi tag','Any tag')}</span></button>${tags.map(t=>`<button class="bsi ${BR.tag===t?'on':''}" data-bt="${esc(t)}"><span class="grow">${esc(t)}</span><i>${tcnt[t]}</i></button>`).join('')}`:''}
+   </aside>`:'';
+  shell(`${header()}<div class="browse ${wide?'wide':''}">${side}<div class="blist card">
+    <input class="field" id="bq" placeholder="${esc(L('Tìm: chữ, deck:"Tên", is:new, is:due, is:suspended, is:leech, tag:x, added:7, rated:1, prop:ivl>30','Search: text, deck:"Name", is:new, is:due, is:suspended, is:leech, tag:x, added:7, rated:1, prop:ivl>30'))}" value="${esc(BR.q)}">
+    <div class="bfil"><select class="field sm" id="bdeck">${fd(L('Tất cả deck','All decks')+' · '+st.cards.length)}${dnames.map(n=>`<option value="${esc(n)}" ${BR.deck===n?'selected':''}>${esc(n.split('::').join(' › '))} · ${dcnt[n]}</option>`).join('')}</select>
+      <select class="field sm" id="bstate">${BSTATES().map(([v,t])=>`<option value="${esc(v)}" ${(BR.st||'')===v?'selected':''}>${t}</option>`).join('')}</select>
+      ${tags.length?`<select class="field sm" id="btag">${fd(L('Mọi tag','Any tag'))}${tags.map(t=>`<option value="${esc(t)}" ${BR.tag===t?'selected':''}>${esc(t)} · ${tcnt[t]}</option>`).join('')}</select>`:''}</div>
+    <div class="row bbar">${wide?'':`<select class="field sm" id="bsort">${BCOLS().map(([k,t])=>`<option value="${k}" ${BR.sort===k?'selected':''}>${t}</option>`).join('')}</select>
+      <button class="iconbtn sm" id="bdir" aria-label="${L('Đảo thứ tự','Reverse')}">${BR.desc?'↓':'↑'}</button>`}<span class="tiny grow" id="bcount"></span>
+      ${wide?'':`<button class="btn line sm" id="bpick">${pick?L('Xong','Done'):L('Chọn nhiều','Select')}</button>`}<button class="btn line sm" id="badd">${L('+ Thêm','+ Add')}</button></div>
+    <div class="bulk" id="bulk" hidden><button class="btn line sm" id="ball">${L('Chọn tất cả','Select all')}</button><button class="btn line sm" id="bnone">${L('Bỏ chọn','Clear')}</button><span class="tiny" id="bpn"></span><span class="grow"></span>
+      <select class="field sm" id="bact"><option value="">${L('Làm gì với thẻ đã chọn…','Action for selected…')}</option><option value="deck">${L('Đổi deck','Change deck')}</option><option value="susp">${L('Tạm ẩn','Suspend')}</option><option value="unsusp">${L('Bỏ tạm ẩn','Unsuspend')}</option><option value="tag">${L('Thêm tag','Add tag')}</option><option value="untag">${L('Bỏ tag','Remove tag')}</option><option value="due">${L('Đặt ngày đến hạn','Set due date')}</option><option value="forget">${L('Học lại từ đầu','Reset to new')}</option><option value="del">${L('Xóa','Delete')}</option></select></div>
+    ${wide?`<div class="bhead">${BCOLS().map(([k,t])=>`<button class="bc c-${k} ${BR.sort===k?'on':''}" data-sort="${k}">${t}${BR.sort===k?(BR.desc?' ↓':' ↑'):''}</button>`).join('')}</div>`:''}
+    <div id="brows" class="${wide?'btable':'bphone'}" tabindex="0"><div id="bspace"></div></div>
+    ${wide?`<p class="tiny bhint">${L('Bấm chọn 1 thẻ, giữ Ctrl để chọn thêm, giữ Shift để chọn cả đoạn. ↑ ↓ để đi qua thẻ, Ctrl+A chọn hết.','Click to select, Ctrl to add, Shift for a range. ↑ ↓ to move, Ctrl+A for all.')}</p>`:''}
+    </div><div class="bedit card" id="bedit"><div class="tiny">${L('Chọn một thẻ để xem và sửa.','Pick a card to view and edit.')}</div></div></div>`);
+  const RH=wide?36:68;const box=$('#brows'),space=$('#bspace');
   let list=[];
-  const draw=()=>{const bq=$('#bq');if(bq)BR.q=bq.value;const q=BR.q.trim();list=st.cards.filter(c=>inDeck(c)&&(!q||matchCard(c,q,deckName)));
-    const f=SORTS[BR.sort]||SORTS.created;list.sort((a,b)=>{const x=f(a),y=f(b);const r=typeof x==='string'?x.localeCompare(y):x-y;return BR.desc?-r:r});
-    const el=$('#brows');if(!el)return;
-    $('#bcount').textContent=L(`${list.length} thẻ`,`${list.length} cards`)+(list.length>BR.lim?L(` · hiện ${BR.lim} thẻ đầu`,` · showing first ${BR.lim}`):'');
-    el.innerHTML=(list.length?'':`<div class="empty">${dog('','','search')}${L('Không tìm thấy thẻ nào.','No cards found.')}</div>`)+list.slice(0,BR.lim).map(c=>{const [f,b]=fieldsOf(c);const due=c.card.state===0?L('mới','new'):new Date(c.card.due).toLocaleDateString(L('vi-VN','en-GB'));
-      return `<div class="brow ${BR.sel===c.id?'on':''} ${c.susp?'susp':''}" data-id="${esc(c.id)}">${pick?`<input type="checkbox" class="bpk" ${pick.has(c.id)?'checked':''}>`:''}<div class="bt"><span class="bf jp">${esc(prevTxt(f).slice(0,70))}</span><span class="bb">${esc(prevTxt(b).slice(0,90))}</span><span class="tiny">${esc(deckName[c.deck]||'')} · ${due}${c.susp?' · '+L('tạm ẩn','suspended'):''}</span></div></div>`}).join('')+(list.length>BR.lim?`<button class="btn line" id="bmore" style="width:100%;margin-top:8px">${L('Hiện thêm','Show more')}</button>`:'');
-    $$('.brow').forEach(b=>b.onclick=e=>{const id=b.dataset.id;
-      if(pick){if(pick.has(id))pick.delete(id);else pick.add(id);const cb=b.querySelector('.bpk');cb.checked=pick.has(id);$('#bpn').textContent=L(`${pick.size} đã chọn`,`${pick.size} selected`);return}
-      BR.sel=id;$$('.brow').forEach(x=>x.classList.toggle('on',x===b));editCard(st.cards.find(c=>c.id===id),st,()=>{dropState();browse()})});
-    const pn=$('#bpn');if(pn)pn.textContent=L(`${pick.size} đã chọn`,`${pick.size} selected`);
-    const mo=$('#bmore');if(mo)mo.onclick=()=>{BR.lim+=300;draw()}};
-  let t=null;$('#bq').oninput=()=>{BR.lim=200;clearTimeout(t);t=setTimeout(draw,180)};
-  $('#bsort').onchange=e=>{BR.sort=e.target.value;draw()};
-  $('#bdir').onclick=e=>{BR.desc=!BR.desc;e.currentTarget.textContent=BR.desc?'↓':'↑';draw()};
+  const fmtD=t=>t?new Date(t).toLocaleDateString(L('vi-VN','en-GB'),{day:'2-digit',month:'2-digit',year:'2-digit'}):'';
+  const cell=(c,i)=>{const o=brInfo(c),k=c.card;const due=c.card.state===0?L('mới','new'):fmtD(k.due);
+    if(!wide)return `<div class="brow ${BR.sel===c.id?'on':''} ${ms.has(c.id)?'pk':''} ${c.susp?'susp':''}" data-i="${i}" style="top:${i*RH}px">${pick?`<input type="checkbox" class="bpk" tabindex="-1" ${ms.has(c.id)?'checked':''}>`:''}<div class="bt"><span class="bf jp">${esc(o.f.slice(0,60))}</span><span class="bb">${esc(o.b.slice(0,90))}</span><span class="tiny">${esc(deckName[c.deck]||'')} · ${due}${c.susp?' · '+L('tạm ẩn','suspended'):''}</span></div></div>`;
+    return `<div class="brow tr ${BR.sel===c.id?'on':''} ${ms.has(c.id)?'pk':''} ${c.susp?'susp':''}" data-i="${i}" style="top:${i*RH}px"><span class="c-front jp">${esc(o.f.slice(0,60))}</span><span class="c-back">${esc(o.b.slice(0,80))}</span><span class="c-deck">${esc((deckName[c.deck]||'').split('::').pop())}</span><span class="c-due">${due}</span><span class="c-ivl">${k.state===2?(k.scheduled_days||0)+L('n','d'):''}</span><span class="c-diff">${k.state?Math.round((k.difficulty||0)*10)/10:''}</span><span class="c-reps">${k.reps||0}</span><span class="c-lapses">${k.lapses||0}</span><span class="c-created">${fmtD(createdAt(c))}</span></div>`};
+  const paint=()=>{const h=box.clientHeight||600,top=box.scrollTop;const a=Math.max(0,Math.floor(top/RH)-8),b=Math.min(list.length,Math.ceil((top+h)/RH)+8);
+    let s='';for(let i=a;i<b;i++)s+=cell(list[i],i);space.innerHTML=s};
+  const counts=()=>{$('#bcount').textContent=L(`${list.length} thẻ`,`${list.length} cards`)+(ms.size>1||pick?L(` · ${ms.size} đã chọn`,` · ${ms.size} selected`):'');
+    const bl=$('#bulk');bl.hidden=!(pick||ms.size>1);$('#bpn').textContent=L(`${ms.size} đã chọn`,`${ms.size} selected`)};
+  const draw=keep=>{const bq=$('#bq');if(bq)BR.q=bq.value;const q=[BR.q.trim(),BR.st||'',BR.tag?`tag:"${BR.tag}"`:''].filter(Boolean).join(' ');
+    const inDeck=c=>{if(!BR.deck)return true;const n=deckName[c.deck]||'';return n===BR.deck||n.startsWith(BR.deck+'::')};
+    list=st.cards.filter(c=>inDeck(c)&&(!q||matchCard(c,q,deckName)));
+    const f=BR.sort==='back'?(c=>brInfo(c).b):BR.sort==='deck'?(c=>deckName[c.deck]||''):BR.sort==='front'?(c=>brInfo(c).f):(SORTS[BR.sort]||SORTS.created);
+    const key=new Map(list.map(c=>[c,f(c)]));list.sort((a,b)=>{const x=key.get(a),y=key.get(b);const r=typeof x==='string'?x.localeCompare(y,'ja'):x-y;return BR.desc?-r:r});
+    space.style.height=(list.length*RH)+'px';if(!keep)box.scrollTop=0;
+    if(!list.length)space.innerHTML=`<div class="empty">${dog('','','search')}${L('Không tìm thấy thẻ nào.','No cards found.')}</div>`;else paint();counts()};
+  box.onscroll=()=>{BR.top=box.scrollTop;requestAnimationFrame(paint)};
+  const open=(c,quiet)=>{BR.sel=c.id;editCard(c,st,()=>{dropState();browse()},quiet)};
+  const idx=id=>list.findIndex(c=>c.id===id);
+  const show=i=>{if(i*RH<box.scrollTop)box.scrollTop=i*RH;else if((i+1)*RH>box.scrollTop+box.clientHeight)box.scrollTop=(i+1)*RH-box.clientHeight};
+  let lp=null;
+  space.onclick=e=>{const r=e.target.closest('.brow');if(!r)return;const i=+r.dataset.i,c=list[i];if(!c)return;
+    if(pick){ms.has(c.id)?ms.delete(c.id):ms.add(c.id);paint();counts();return}
+    if(wide&&(e.ctrlKey||e.metaKey)){ms.has(c.id)?ms.delete(c.id):ms.add(c.id);BR.anchor=i;BR.sel=c.id;paint();counts();if(ms.size===1)open(list.find(x=>ms.has(x.id)),true);return}
+    if(wide&&e.shiftKey&&BR.anchor!=null){const a=Math.min(BR.anchor,i),b=Math.max(BR.anchor,i);ms.clear();for(let k=a;k<=b;k++)ms.add(list[k].id);BR.sel=c.id;paint();counts();return}
+    ms.clear();ms.add(c.id);BR.anchor=i;BR.sel=c.id;paint();counts();open(c)};
+  // điện thoại: chạm giữ để bắt đầu chọn nhiều
+  if(!wide){space.onpointerdown=e=>{const r=e.target.closest('.brow');if(!r||pick)return;clearTimeout(lp);lp=setTimeout(()=>{const c=list[+r.dataset.i];if(!c)return;BR.pick=true;ms.clear();ms.add(c.id);if(navigator.vibrate)navigator.vibrate(15);browse()},550)};
+    space.onpointerup=space.onpointercancel=space.onpointermove=e=>{if(e.type!=='pointermove'||Math.abs(e.movementY)>3)clearTimeout(lp)};
+    space.oncontextmenu=e=>e.preventDefault()}
+  box.onkeydown=e=>{if(!list.length)return;const i=idx(BR.sel);
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const j=Math.max(0,Math.min(list.length-1,(i<0?-1:i)+(e.key==='ArrowDown'?1:-1)));const c=list[j];
+      if(e.shiftKey){ms.add(c.id)}else{ms.clear();ms.add(c.id);BR.anchor=j}BR.sel=c.id;show(j);paint();counts();clearTimeout(box._t);box._t=setTimeout(()=>open(c,true),120)}
+    else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){e.preventDefault();list.forEach(c=>ms.add(c.id));paint();counts()}
+    else if(e.key==='Escape'){ms.clear();if(BR.sel)ms.add(BR.sel);paint();counts()}};
+  let t=null;$('#bq').oninput=()=>{clearTimeout(t);t=setTimeout(()=>draw(),180)};
+  if(wide){$$('[data-sort]').forEach(b=>b.onclick=()=>{const k=b.dataset.sort;if(BR.sort===k)BR.desc=!BR.desc;else{BR.sort=k;BR.desc=!['front','back','deck'].includes(k)}browse()});
+    $$('[data-bd]').forEach(b=>b.onclick=e=>{const f=e.target.closest('[data-bf]');if(f&&f.dataset.bf){const n=f.dataset.bf;BR.fold.has(n)?BR.fold.delete(n):BR.fold.add(n);browse();return}BR.deck=b.dataset.bd;BR.top=0;browse()});
+    $$('[data-bs]').forEach(b=>b.onclick=()=>{BR.st=b.dataset.bs;BR.top=0;browse()});$$('[data-bt]').forEach(b=>b.onclick=()=>{BR.tag=b.dataset.bt;BR.top=0;browse()})}
+  $('#bdeck').onchange=e=>{BR.deck=e.target.value;draw()};$('#bstate').onchange=e=>{BR.st=e.target.value;draw()};if($('#btag'))$('#btag').onchange=e=>{BR.tag=e.target.value;draw()};
+  if(!wide){
+    $('#bsort').onchange=e=>{BR.sort=e.target.value;draw()};$('#bdir').onclick=e=>{BR.desc=!BR.desc;e.currentTarget.textContent=BR.desc?'↓':'↑';draw()};
+    $('#bpick').onclick=()=>{BR.pick=!BR.pick;if(!BR.pick)ms.clear();browse()}}
   $('#badd').onclick=()=>addCards();
-  $('#bpick').onclick=()=>{BR.pick=BR.pick?null:new Set();browse()};
-  if(pick){$('#ball').onclick=()=>{list.forEach(c=>pick.add(c.id));draw()};
-    $('#bact').onchange=async e=>{const act=e.target.value;e.target.value='';if(!act||!pick.size)return;
-      const sel=st.cards.filter(c=>pick.has(c.id));let ch=null;
+  $('#ball').onclick=()=>{list.forEach(c=>ms.add(c.id));paint();counts()};
+  $('#bnone').onclick=()=>{ms.clear();if(pick){BR.pick=false;browse();return}paint();counts()};
+  $('#bact').onchange=async e=>{const act=e.target.value;e.target.value='';if(!act||!ms.size)return;
+      const sel=st.cards.filter(c=>ms.has(c.id));let ch=null;
       if(act==='deck'){const names=st.decks.map(d=>d.name).sort();const nm=prompt(L('Gõ tên deck đích:','Target deck name:')+'\n'+names.join('\n'));const d=st.decks.find(x=>x.name===nm);if(!d)return;ch=c=>{c.deck=d.id}}
       else if(act==='susp')ch=c=>{c.susp=1};else if(act==='unsusp')ch=c=>{c.susp=0};
       else if(act==='tag'||act==='untag'){const tg=(prompt(L('Tag:','Tag:'))||'').trim();if(!tg)return;ch=c=>{const s=new Set((c.tags||'').split(/\s+/).filter(Boolean));act==='tag'?s.add(tg):s.delete(tg);c.tags=[...s].join(' ')}}
       else if(act==='due'){const n=prompt(L('Đến hạn sau bao nhiêu ngày? (0 = hôm nay, có thể ghi 3-7)','Due in how many days? (0 = today, ranges like 3-7)'),'0');if(n==null)return;const m=String(n).match(/^(\d+)(?:-(\d+))?$/);if(!m)return;const a=+m[1],b=m[2]?+m[2]:a;
         ch=c=>{const dd=a+Math.floor(Math.random()*(b-a+1));if(c.card.state===0){c.card.stability=c.card.stability||1;c.card.difficulty=c.card.difficulty||5;c.card.last_review=new Date()}c.card.state=2;c.card.scheduled_days=Math.max(dd,1);c.card.due=new Date(dayEnd()-864e5+dd*864e5+3600e3);c.appAt=Date.now()}}
       else if(act==='forget'){if(!confirm(L(`Đưa ${sel.length} thẻ về thẻ mới?`,`Reset ${sel.length} cards?`)))return;ch=c=>{c.card=emptyCard();c.appAt=Date.now()}}
-      else if(act==='del'){if(!confirm(L(`Xóa ${sel.length} thẻ? Không hoàn tác được.`,`Delete ${sel.length} cards? This cannot be undone.`)))return;for(const c of sel)await ANKI.del('cards',c.id);pick.clear();toast(L('Đã xóa','Deleted'));dropState();return browse()}
-      sel.forEach(c=>{ch(c);c.edited=c.edited||0});await ANKI.putMany('cards',sel);toast(L(`Đã cập nhật ${sel.length} thẻ`,`Updated ${sel.length} cards`));dropState();browse()}}
-  draw();
-  if(BR.sel&&!pick){const c=st.cards.find(x=>x.id===BR.sel);if(c)editCard(c,st,()=>{dropState();browse()},true)}
+      else if(act==='del'){if(!confirm(L(`Xóa ${sel.length} thẻ? Không hoàn tác được.`,`Delete ${sel.length} cards? This cannot be undone.`)))return;for(const c of sel)await ANKI.del('cards',c.id);ms.clear();BR.sel=null;toast(L('Đã xóa','Deleted'));dropState();return browse()}
+      sel.forEach(c=>{ch(c);c.edited=c.edited||0});await ANKI.putMany('cards',sel);toast(L(`Đã cập nhật ${sel.length} thẻ`,`Updated ${sel.length} cards`));dropState();browse()};
+  draw(true);box.scrollTop=BR.top||0;paint();
+  if(BR.sel&&!pick){const c=byId.get(BR.sel);if(c)open(c,true)}
 }
 async function editCard(c,st,done,quiet){
   const box=$('#bedit');if(!box||!c)return;
