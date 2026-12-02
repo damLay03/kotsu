@@ -2012,3 +2012,13 @@ body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
  .bhead{position:sticky;top:0;z-index:2;background:var(--card-solid);margin:0;scrollbar-gutter:auto;overflow:visible}
 #brows.btable{margin-top:8px}
 .vqentry{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;cursor:pointer;color:var(--ink);font:inherit}.vqentry .vqn{font-size:24px;font-weight:900}.vqi{align-items:flex-start}
+/* bản 168: ổ trứng, chọn nhiều cá */
+.tk-eggs{position:absolute;inset:0;pointer-events:none;z-index:2}
+.tk-egg{position:absolute;left:0;top:0;width:44px;height:16px;transform-origin:0 0;opacity:var(--n,1);
+ background:radial-gradient(circle at 20% 55%,#fff6d6 0 3px,transparent 3.6px),radial-gradient(circle at 34% 35%,#ffefc2 0 3px,transparent 3.6px),radial-gradient(circle at 48% 60%,#fff3cc 0 3px,transparent 3.6px),radial-gradient(circle at 62% 38%,#ffeab5 0 3px,transparent 3.6px),radial-gradient(circle at 76% 58%,#fff6d6 0 3px,transparent 3.6px),radial-gradient(circle at 40% 80%,#ffe7ae 0 3px,transparent 3.6px),radial-gradient(circle at 58% 82%,#fff1c6 0 3px,transparent 3.6px),radial-gradient(circle at 28% 78%,#ffeec0 0 2.6px,transparent 3.2px),radial-gradient(circle at 70% 80%,#ffe9b4 0 2.6px,transparent 3.2px);filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.tk-egg.big{position:static;display:block;flex:none;width:66px;height:24px;transform:scale(1.5);transform-origin:left center;margin-right:30px}
+.tkeggc{display:flex;align-items:center;gap:12px}
+.tksel{padding:12px 14px}
+.tkfc.selmode{position:relative;cursor:pointer}.tkfc.selmode.on{outline:3px solid var(--bee);background:var(--bee-soft)}
+.tkfc .tkchk{position:absolute;top:12px;left:12px;width:22px;height:22px;z-index:2;pointer-events:none}
+.tkmvb{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
