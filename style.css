@@ -2034,3 +2034,11 @@ body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
 
 /* v172: phiếu trả lời khi luyện */
 .sheetd{margin-top:14px}.sheetd summary{cursor:pointer;font-weight:700;font-size:14px}.sheet button.ok{background:var(--ok);color:#fff;box-shadow:none}.sheet button.ng{background:var(--ng);color:#fff;box-shadow:none}.sheet button.ok.cur,.sheet button.ng.cur{box-shadow:inset 0 0 0 2.5px var(--bee)}
+
+/* v173: thanh chọn nhiều và ổ trứng nằm dải ngang, thẻ cá không giãn hàng */
+#tkpanel>.tksel,#tkpanel>.tkeggc{grid-column:1/-1}#tkpanel>.tkfc{align-content:start}
+
+/* v173: icon nhật ký theo loại */
+.tklg-i.grave{color:#8a8f98}.tklg-i.pill{color:#8a5cd0}.tklg-i.egg{color:#d9a43a}.tklg-i.bite{color:#e0675a}.tklg-i.coin{color:#c99a06}.tklg-i.drop,.tklg-i.air{color:#3d8fd1}.tklg-i.bowl{color:#e98a4a}.tklg-i.home{color:#3a9e8f}
+.tkmeter>span,.tkmeter>b{white-space:nowrap}
+.tkmeter b.tkst{display:block;padding:0!important;gap:0;cursor:default;transform:none!important}

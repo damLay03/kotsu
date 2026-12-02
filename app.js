@@ -1093,9 +1093,20 @@ function tkUseMed(id,k){const T=tank(),f=T.fish[id],m=TK_MED[k],now=Date.now();i
   f.mt=now;T.fish=Object.assign({},T.fish,{[id]:Object.assign({},f)});T.mt=now;save();if(TKV)TKV.sync();tkPanel()}
 function tkLog(m,ic){const T=tank(),now=Date.now();const L0=Array.isArray(T.log)?T.log:[];const id=now.toString(36)+Math.random().toString(36).slice(2,6);T.log=[...L0,{id,t:now,m,ic:ic||'fish'}].slice(-80);T.mt=now}
 const tkNote=(m,ic)=>{tkLog(m,ic);toast(m)};
+function tkLogKind(x){const m=String(x.m||'').toLowerCase();
+  if(/chết|starved|died|hỏng hết/.test(m))return 'grave';
+  if(/bệnh|thuốc|chữa|khỏi|sick|cured/.test(m))return 'pill';
+  if(/trứng|đẻ|nở|egg|spawn|hatch/.test(m))return 'egg';
+  if(/đớp|ăn thịt|ăn mất|cắn|thương|bite|ate|swallow|hurt/.test(m))return 'bite';
+  if(/máy cho ăn|mồi|feeder|prey/.test(m))return 'bowl';
+  if(/bán|xu|sold|coin/.test(m))return 'coin';
+  if(/nước|water/.test(m))return 'drop';
+  if(/oxy|sục khí|oxygen/.test(m))return 'air';
+  if(/chuyển|moved/.test(m))return 'home';
+  return x.ic&&x.ic!=='heart'&&TKI[x.ic]?x.ic:'fish'}
 function tkLogSeen(){try{return +localStorage.getItem('kotsu-tklog|'+TKCUR)||0}catch(e){return 0}}
 function tkLogUnread(){const T=tkCurObj();return (T.log||[]).filter(x=>x.t>tkLogSeen()).length}
-function tkCheckDeaths(){try{tkGsSync()}catch(e){}const T=tank(),now=Date.now();let ch=0;try{tkFeederTick();tkCannibal();tkFightTick();tkBreed();tkHatch();tkFryEat();tkSickTick()}catch(e){}for(const id in T.fish){const f=T.fish[id];if(f.del||f.dead)continue;const v=tkFat(f,now);if(v<=0){tkLog(L(`${f.name||tkFname(f.sp,f.m)} đã chết đói`,`${f.name||tkFname(f.sp,f.m)} starved to death`),'heart');f.dead=Math.round(Math.min(now,tkDeathAt(f)));f.mt=now;ch=1}}if(ch){T.mt=now;save()}}
+let TKWAIT=0;function tkCheckDeaths(){if(typeof SYNC!=='undefined'&&SYNC.on&&!SYNC.ok1&&performance.now()<60000){if(!TKWAIT)TKWAIT=setTimeout(()=>{TKWAIT=0;tkCheckDeaths();if(TKV)TKV.sync();if($('#tkpanel'))try{tkPanel()}catch(e){}},3000);return 0}try{tkGsSync()}catch(e){}const T=tank(),now=Date.now();let ch=0;try{tkFeederTick();tkCannibal();tkFightTick();tkBreed();tkHatch();tkFryEat();tkSickTick()}catch(e){}for(const id in T.fish){const f=T.fish[id];if(f.del||f.dead)continue;const v=tkFat(f,now);if(v<=0){tkLog(L(`${f.name||tkFname(f.sp,f.m)} đã chết đói`,`${f.name||tkFname(f.sp,f.m)} starved to death`),'heart');f.dead=Math.round(Math.min(now,tkDeathAt(f)));f.mt=now;ch=1}}if(ch){T.mt=now;save()}}
 function tkState(v){return v<=0?['dead',L('Đã chết','Dead')]:v<.15?['dying',L('Sắp chết đói','Starving')]:v<.35?['thin',L('Gầy trơ xương','Very thin')]:v<.6?['hungry',L('Hơi gầy','A bit thin')]:v<.85?['ok',L('Khỏe','Healthy')]:['full',L('Mập mạp','Plump')]}
 function tkMarket(sp,day){const r=tkRng('kotsu-mkt|'+sp+'|'+(day||dayKey()));const base=.8+r()*.45;
   const T=tkCurObj(),now=Date.now();let n=0;Object.values(T.sales||{}).forEach(x=>{if(x.sp===sp)n+=Math.exp(-(now-x.at)/(3*tkD()))});
@@ -1472,6 +1483,7 @@ function tkInv(){const e=$('#tkinv');if(!e)return;const T=tank(),fl=k=>TKV?TKV.f
   {const bd=$('#tkbadge');if(bd){const n=tkLogUnread();bd.textContent=n>9?'9+':n||'';bd.style.display=n?'':'none'}}
   const lc=$('#tklc');if(lc)lc.textContent=lc1;const wc=$('#tkwashc');if(wc){wc.textContent=d>=.5?'!':'';wc.style.display=d>=.5?'':'none'}const w=$('#tkwash');if(w)w.classList.toggle('alert',d>=.5)}
 const TKI=(()=>{const w=d=>`<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;return {
+  grave:w('<path d="M7 21V9a5 5 0 0 1 10 0v12"/><path d="M4 21h16"/><path d="M12 8v6M9.5 10.5h5"/>'),egg:w('<path d="M12 3c-3.6 0-6.5 5.4-6.5 10a6.5 6.5 0 0 0 13 0C18.5 8.4 15.6 3 12 3z"/>'),
   book:w('<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7.5h6"/>'),pill:w('<rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-40 12 12)"/><path d="m9.3 9.3 5.4 5.4"/>'),clock:w('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),bowl:w('<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7c0-1 1-2 1-3M14 7c0-1 1-2 1-3"/>'),
   ruler:w('<path d="M3 17 17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'),bolt:w('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'),
   sun:w('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>'),
@@ -1528,7 +1540,7 @@ function tkMedRow(id,f,part){const T=tank(),now=Date.now(),own=k=>tkSum(T,k),lbl
 function tkPanel(){tkInv();const p=$('#tkpanel');if(!p)return;const T=tank(),now=Date.now();const cfg=tkCfg();
   if(TKTAB==='log'){const seen=tkLogSeen(),lg=(T.log||[]).slice().reverse();try{localStorage.setItem('kotsu-tklog|'+TKCUR,Date.now())}catch(e){}
     const fmt=t=>{const d=new Date(t),td=new Date();const same=d.toDateString()===td.toDateString();return (same?'':d.toLocaleDateString(L('vi-VN','en-GB'),{day:'numeric',month:'numeric'})+' ')+d.toLocaleTimeString(L('vi-VN','en-GB'),{hour:'2-digit',minute:'2-digit'})};
-    p.innerHTML=lg.length?`<div class="tiny" style="margin:0 0 10px">${L('Bể vẫn chạy cả khi anh không mở app. Mọi chuyện xảy ra trong lúc đó được ghi lại ở đây.','The tank keeps running while the app is closed. Everything that happened is listed here.')}</div><div class="tklog">${lg.map(x=>`<div class="tklg ${x.t>seen?'new':''}"><span class="tklg-i">${TKI[x.ic]||TKI.fish}</span><div><div>${esc(x.m)}</div><small>${fmt(x.t)}</small></div></div>`).join('')}</div>`
+    p.innerHTML=lg.length?`<div class="tiny" style="margin:0 0 10px">${L('Bể vẫn chạy cả khi anh không mở app. Mọi chuyện xảy ra trong lúc đó được ghi lại ở đây.','The tank keeps running while the app is closed. Everything that happened is listed here.')}</div><div class="tklog">${lg.map(x=>`<div class="tklg ${x.t>seen?'new':''}"><span class="tklg-i ${tkLogKind(x)}">${TKI[tkLogKind(x)]||TKI.fish}</span><div><div>${esc(x.m)}</div><small>${fmt(x.t)}</small></div></div>`).join('')}</div>`
       :`<div class="tiny">${L('Chưa có chuyện gì. Khi cá ăn nhau, đánh nhau, bệnh, đẻ hay chết, bể sẽ ghi lại ở đây, kể cả lúc anh không mở app.','Nothing yet. Fights, sickness, births and deaths will be listed here, even while the app is closed.')}</div>`;
     tkInv();return}
   if(TKTAB==='fish'){const list=Object.entries(T.fish).filter(([,f])=>!f.del).sort((a,b)=>(a[1].born||0)-(b[1].born||0));const canMv=tkGroupIds().filter(x=>x!==TKCUR).length>0;
@@ -3018,7 +3030,7 @@ const SYNC=(()=>{
   try{localStorage.removeItem('kotsu-auth')}catch(e){}
   let AUTH=ls.get('kotsu-auth2',null);if(AUTH&&FB&&AUTH.p!==FB.project)AUTH=null;
   let SPACE=null,running=null,again=false,timer=null,track=false;
-  const st={state:'off',at:ls.get('kotsu-syncat',0),err:''};
+  const st={state:'off',at:ls.get('kotsu-syncat',0),err:''};let ok1=false;
   let dirty=ls.get('kotsu-dirty',{});       // id thẻ -> mt
   let tomb=ls.get('kotsu-tomb',{});          // id thẻ đã xóa -> lúc xóa
   let metaDirty=ls.get('kotsu-metad',0);
@@ -3181,14 +3193,14 @@ const SYNC=(()=>{
     if(!SPACE)return;if(running){again=true;return running}
     st.state='busy';paint();
     running=(async()=>{try{let ch=await once();if(again){again=false;ch+=await once()}
-        st.state='ok';st.err='';st.at=Date.now();ls.set('kotsu-syncat',st.at);
+        st.state='ok';st.err='';st.at=Date.now();ls.set('kotsu-syncat',st.at);ok1=true;
         if(ch){dropState();if(!AK&&!SS&&!document.querySelector('.veil')&&['home','stats','sys'].includes(TAB))render()}}
       catch(e){console.warn('sync',e);
         if(!navigator.onLine||e instanceof TypeError){st.state='offline';st.err=''}
         else if(e.status===403){st.state='rules';st.err=L('Máy chủ chưa cho phép lưu dữ liệu kotsu. Cần thêm quy tắc Firestore (xem hướng dẫn).','The server does not allow kotsu data yet.')}
         else if(e.status===400||e.status===409||e.status===412){st.state='ok';again=true}   // máy khác vừa ghi: thử lại
         else{st.state='err';st.err=String(e.message||e)}}
-      finally{running=null;paint();if(again){again=false;setTimeout(run,800)}}})();
+      finally{running=null;if(!again)ok1=true;paint();if(again){again=false;setTimeout(run,800)}}})();
     return running;
   }
   const soon=()=>{clearTimeout(timer);timer=setTimeout(run,12000)};
@@ -3233,7 +3245,7 @@ const SYNC=(()=>{
     window.addEventListener('online',run);
     document.addEventListener('click',e=>{if(e.target.closest('[data-sync]'))run()});
   }
-  return {start,run,full,check,putMedia,getMedia,chip:()=>!FB?'':`<button class="syncchip ${st.state}" data-sync>${chipInner()}</button>`,detail:()=>`<div id="sysync">${detail()}</div>`,get state(){return st},get on(){return !!FB}};
+  return {start,run,full,check,putMedia,getMedia,chip:()=>!FB?'':`<button class="syncchip ${st.state}" data-sync>${chipInner()}</button>`,detail:()=>`<div id="sysync">${detail()}</div>`,get state(){return st},get on(){return !!FB},get ok1(){return ok1||!SPACE}};
 })();
 
 /* ---------- tay cầm (controller), giống addon Contanki của Anki ---------- */
