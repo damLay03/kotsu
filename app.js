@@ -986,7 +986,8 @@ function tkBreed(){const T=tank(),now=Date.now(),day=tkGDay();const live=Object.
   for(const sp in by){if(by[sp].length<2)continue;if(now-(T.lastBreed[sp]||0)<5*tkD())continue;const r=tkRng('kotsu-breed|'+sp+'|'+day);if(r()>=.5)continue;
     const kids=1+(r()<.4?1:0);for(let k=0;k<kids&&live.length+n<CAP;k++){const par=by[sp][Math.floor(r()*2)];let m=par.m||'base';
       if(r()>=.7){const W=[60,28,10,2];let x=r()*100,t=0;while(t<3&&x>=W[t]){x-=W[t];t++}const ms=Object.keys(TK_MORPH).filter(q=>TK_MORPH[q].t===t);m=ms[Math.floor(r()*ms.length)]||m}
-      const id='b'+sp+'-'+tkSoldT(day).toString(36)+'-'+k; // cùng id trên mọi máy nên đồng bộ không bị đẻ đôiT.fish=Object.assign({},T.fish,{[id]:{sp,m,name:'',born:now,eat:0,fat:.6,bel:.5,fa:now,mt:now,fry:1}});n++;
+      const id='b'+sp+'-'+tkSoldT(day).toString(36)+'-'+k; // cùng id trên mọi máy nên đồng bộ không bị đẻ đôi
+      T.fish=Object.assign({},T.fish,{[id]:{sp,m,name:'',born:now,eat:0,fat:.6,bel:.5,fa:now,mt:now,fry:1}});n++;
       tkNote(L(`Cá đẻ! Có thêm một ${tkFname(sp,m)} con`,`New baby: ${tkFname(sp,m)}`))}
     T.lastBreed[sp]=now}
   if(n){T.mt=now;save()}return n}
