@@ -2363,8 +2363,7 @@ async function browse(){
       ${wide?'':`<button class="btn line sm" id="bpick">${pick?L('Xong','Done'):L('Chọn nhiều','Select')}</button>`}<button class="btn line sm" id="badd">${L('+ Thêm','+ Add')}</button></div>
     <div class="bulk" id="bulk" hidden><button class="btn line sm" id="ball">${L('Chọn tất cả','Select all')}</button><button class="btn line sm" id="bnone">${L('Bỏ chọn','Clear')}</button><span class="tiny" id="bpn"></span><span class="grow"></span>
       <select class="field sm" id="bact"><option value="">${L('Làm gì với thẻ đã chọn…','Action for selected…')}</option><option value="deck">${L('Đổi deck','Change deck')}</option><option value="susp">${L('Tạm ẩn','Suspend')}</option><option value="unsusp">${L('Bỏ tạm ẩn','Unsuspend')}</option><option value="tag">${L('Thêm tag','Add tag')}</option><option value="untag">${L('Bỏ tag','Remove tag')}</option><option value="due">${L('Đặt ngày đến hạn','Set due date')}</option><option value="forget">${L('Học lại từ đầu','Reset to new')}</option><option value="del">${L('Xóa','Delete')}</option></select></div>
-    ${wide?`<div class="bhead">${BCOLS().map(([k,t])=>`<button class="bc c-${k} ${BR.sort===k?'on':''}" data-sort="${k}">${t}${BR.sort===k?(BR.desc?' ↓':' ↑'):''}</button>`).join('')}</div>`:''}
-    <div id="brows" class="${wide?'btable':'bphone'}" tabindex="0"><div id="bspace"></div></div>
+    <div id="brows" class="${wide?'btable':'bphone'}" tabindex="0">${wide?`<div class="bhead">${BCOLS().map(([k,t])=>`<button class="bc c-${k} ${BR.sort===k?'on':''}" data-sort="${k}">${t}${BR.sort===k?(BR.desc?' ↓':' ↑'):''}</button>`).join('')}</div>`:''}<div id="bspace"></div></div>
     ${wide?`<p class="tiny bhint">${L('Bấm chọn 1 thẻ, giữ Ctrl để chọn thêm, giữ Shift để chọn cả đoạn. ↑ ↓ để đi qua thẻ, Ctrl+A chọn hết.','Click to select, Ctrl to add, Shift for a range. ↑ ↓ to move, Ctrl+A for all.')}</p>`:''}
     </div><div class="bedit card" id="bedit"><div class="tiny">${L('Chọn một thẻ để xem và sửa.','Pick a card to view and edit.')}</div></div></div>`);
   const RH=wide?36:68;const box=$('#brows'),space=$('#bspace');
@@ -2373,7 +2372,7 @@ async function browse(){
   const cell=(c,i)=>{const o=brInfo(c),k=c.card;const due=c.card.state===0?L('mới','new'):fmtD(k.due);
     if(!wide)return `<div class="brow ${BR.sel===c.id?'on':''} ${ms.has(c.id)?'pk':''} ${c.susp?'susp':''}" data-i="${i}" style="top:${i*RH}px">${pick?`<input type="checkbox" class="bpk" tabindex="-1" ${ms.has(c.id)?'checked':''}>`:''}<div class="bt"><span class="bf jp">${esc(o.f.slice(0,60))}</span><span class="bb">${esc(o.b.slice(0,90))}</span><span class="tiny">${esc(deckName[c.deck]||'')} · ${due}${c.susp?' · '+L('tạm ẩn','suspended'):''}</span></div></div>`;
     return `<div class="brow tr ${BR.sel===c.id?'on':''} ${ms.has(c.id)?'pk':''} ${c.susp?'susp':''}" data-i="${i}" style="top:${i*RH}px"><span class="c-front jp">${esc(o.f.slice(0,60))}</span><span class="c-back">${esc(o.b.slice(0,80))}</span><span class="c-deck">${esc((deckName[c.deck]||'').split('::').pop())}</span><span class="c-due">${due}</span><span class="c-ivl">${k.state===2?(k.scheduled_days||0)+L('n','d'):''}</span><span class="c-diff">${k.state?Math.round((k.difficulty||0)*10)/10:''}</span><span class="c-reps">${k.reps||0}</span><span class="c-lapses">${k.lapses||0}</span><span class="c-created">${fmtD(createdAt(c))}</span></div>`};
-  const paint=()=>{const h=box.clientHeight||600,top=box.scrollTop;const a=Math.max(0,Math.floor(top/RH)-8),b=Math.min(list.length,Math.ceil((top+h)/RH)+8);
+  const paint=()=>{const h=box.clientHeight||600,top=Math.max(0,box.scrollTop-space.offsetTop);const a=Math.max(0,Math.floor(top/RH)-8),b=Math.min(list.length,Math.ceil((top+h)/RH)+8);
     let s='';for(let i=a;i<b;i++)s+=cell(list[i],i);space.innerHTML=s};
   const counts=()=>{$('#bcount').textContent=L(`${list.length} thẻ`,`${list.length} cards`)+(ms.size>1||pick?L(` · ${ms.size} đã chọn`,` · ${ms.size} selected`):'');
     const bl=$('#bulk');bl.hidden=!(pick||ms.size>1);$('#bpn').textContent=L(`${ms.size} đã chọn`,`${ms.size} selected`)};
@@ -2387,7 +2386,7 @@ async function browse(){
   box.onscroll=()=>{BR.top=box.scrollTop;requestAnimationFrame(paint)};
   const open=(c,quiet)=>{BR.sel=c.id;editCard(c,st,()=>{dropState();browse()},quiet)};
   const idx=id=>list.findIndex(c=>c.id===id);
-  const show=i=>{if(i*RH<box.scrollTop)box.scrollTop=i*RH;else if((i+1)*RH>box.scrollTop+box.clientHeight)box.scrollTop=(i+1)*RH-box.clientHeight};
+  const show=i=>{const o=space.offsetTop,hh=wide?o:0;if(i*RH+o-hh<box.scrollTop)box.scrollTop=i*RH+o-hh;else if((i+1)*RH+o>box.scrollTop+box.clientHeight)box.scrollTop=(i+1)*RH+o-box.clientHeight};
   let lp=null;
   space.onclick=e=>{const r=e.target.closest('.brow');if(!r)return;const i=+r.dataset.i,c=list[i];if(!c)return;
     if(pick){ms.has(c.id)?ms.delete(c.id):ms.add(c.id);paint();counts();return}

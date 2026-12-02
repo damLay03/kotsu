@@ -1967,20 +1967,20 @@ body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
  .browse.wide .bside{display:none}
  #brows.btable{height:calc(100vh - 330px)}
  .bhead,.btable .brow.tr{display:grid;grid-template-columns:minmax(90px,1.6fr) minmax(90px,2.4fr) minmax(70px,1fr) 78px 56px 50px 44px 50px 78px;gap:10px;align-items:center}
- .bhead{padding:6px 8px;border-bottom:1px solid var(--line);margin-top:8px;scrollbar-gutter:stable;overflow:hidden;container-type:inline-size}
+ .bhead{padding:6px 8px;border-bottom:1px solid var(--line);margin-top:8px;scrollbar-gutter:stable;overflow:hidden}
+ .browse.wide .blist{container-type:inline-size}
  .bhead .bc{background:none;border:0;padding:4px 0;font:700 12px/1.2 var(--ui);color:var(--ink2);text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  .bhead .bc.on{color:var(--ink)}
- .btable{container-type:inline-size}
- .btable .brow.tr{height:36px;padding:0 8px;border-radius:8px;border-bottom:1px solid var(--line);font-size:13.5px}
+ #brows.btable .brow.tr{height:36px;padding:0 8px;border-radius:8px;border-bottom:1px solid var(--line);font-size:13.5px}
  .btable .brow.tr>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
- .btable .c-front{font-weight:700;font-size:15px}.btable .c-back,.btable .c-deck{color:var(--ink2)}
+ .btable .brow .c-front{font-weight:700;font-size:15px}.btable .brow .c-back,.btable .brow .c-deck{color:var(--ink2)}
  .btable .c-ivl,.btable .c-diff,.btable .c-reps,.btable .c-lapses{text-align:right;font-variant-numeric:tabular-nums}
  .btable .brow.tr.on{background:var(--bee-soft);outline:2px solid var(--bee)}
  .bhint{margin:8px 0 0}
 }
-@container (max-width:720px){.btable .c-diff,.btable .c-created,.btable .c-lapses,.bhead .c-diff,.bhead .c-created,.bhead .c-lapses{display:none}
+@container (max-width:760px){.btable .c-diff,.btable .c-created,.btable .c-lapses,.bhead .c-diff,.bhead .c-created,.bhead .c-lapses{display:none}
  .btable .brow.tr,.bhead{grid-template-columns:minmax(80px,1.4fr) minmax(80px,2fr) minmax(60px,1fr) 74px 50px 40px}}
-@container (max-width:520px){.btable .c-deck,.btable .c-ivl,.bhead .c-deck,.bhead .c-ivl{display:none}
+@container (max-width:560px){.btable .c-deck,.btable .c-ivl,.bhead .c-deck,.bhead .c-ivl{display:none}
  .btable .brow.tr,.bhead{grid-template-columns:minmax(80px,1fr) minmax(80px,1.4fr) 74px 40px}}
 @media (min-width:1400px){
  .browse.wide{grid-template-columns:210px minmax(0,1fr) minmax(340px,400px)}
@@ -2009,3 +2009,5 @@ body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
 }
 @media (max-width:899px){.bfil{flex-wrap:wrap}.bfil #bdeck{flex:1 1 100%}}
 .btable .brow.tr{line-height:1.2}
+ .bhead{position:sticky;top:0;z-index:2;background:var(--card-solid);margin:0;scrollbar-gutter:auto;overflow:visible}
+#brows.btable{margin-top:8px}
