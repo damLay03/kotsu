@@ -2086,7 +2086,7 @@ async function deckOptions(name){
      ${H(L('Tự lướt: mở ra là lướt hết thẻ theo thứ tự, không chấm Nhớ/Quên, không tính vào số thẻ cần học hôm nay. Lịch ôn cũ của thẻ vẫn giữ nguyên, đổi lại học đề xuất là tiếp tục như trước.','Flip: browse all cards in order without grading. Existing schedules are kept.'))}
      ${H(L('Chọn deck cha để gom deck này vào trong deck đó (như kéo thả trong Anki). Deck con của nó đi theo.','Pick a parent to nest this deck; its subdecks move along.'))}
      ${sw('osub',false,L('Cho các deck con dùng chung bộ cài đặt này','Apply preset to all subdecks'))}</div>
-   <div class="row wrapbtn" style="margin:6px 0 4px"><button class="btn line sm" id="obrowse">${L('Xem thẻ','Browse')}</button><button class="btn line sm" id="oadd">${L('Thêm thẻ','Add')}</button><button class="btn line sm" id="ostat">${L('Thống kê','Stats')}</button><button class="btn line sm" id="oexp">${L('Xuất file','Export')}</button><button class="btn line sm" id="odel" style="color:var(--ng)">${L('Xóa deck','Delete')}</button></div>
+   <div class="row wrapbtn" style="margin:6px 0 4px"><button class="btn line sm" id="obrowse">${L('Xem thẻ','Browse')}</button><button class="btn line sm" id="oadd">${L('Thêm thẻ','Add')}</button><button class="btn line sm" id="ostat">${L('Thống kê','Stats')}</button><button class="btn line sm" id="oexp">${L('Xuất file .txt','Export .txt')}</button><button class="btn line sm" id="oapkg">${L('Xuất Anki (.apkg)','Export .apkg')}</button><button class="btn line sm" id="odel" style="color:var(--ng)">${L('Xóa deck','Delete')}</button></div>
    <div class="osave"><button class="btn bee" id="osave" style="width:100%">${L('Lưu','Save')}</button></div>
   </div>`;
     const q=s=>v.querySelector(s);
@@ -2118,6 +2118,7 @@ async function deckOptions(name){
     q('#oadd').onclick=()=>{v.remove();addCards(d.id)};
     q('#ostat').onclick=()=>{v.remove();TAB='stats';STA.deck=name;render()};
     q('#oexp').onclick=()=>exportDeck(name,cards);
+    q('#oapkg').onclick=()=>exportAnki(cards,st.decks,name,q('#oapkg'));
     q('#odel').onclick=async()=>{if(!confirm(L(`Xóa deck "${name}" và ${cards.length} thẻ trong đó? Không hoàn tác được.`,`Delete "${name}" and its ${cards.length} cards? This cannot be undone.`)))return;
       for(const id of set)await ANKI.delDeck(id);close()};
   };
@@ -2128,6 +2129,13 @@ function stkShrink(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f
 function stripHtml(s){return String(s||'').replace(/<br\s*\/?>/gi,' ').replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&')}
 function isSimple(c){return c.fl&&c.fl.length>=2&&(c.edited||String(c.front).trim()===String(c.fl[0]).trim())}
 function fieldsOf(c){if(isSimple(c))return [c.fl[0],c.fl.slice(1).join('<br>')];const parts=String(c.back).split(/<hr id=["']?answer["']?\s*\/?>/i);return [c.front,parts.slice(1).join('')]}
+const dl=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
+const stamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}`};
+async function busy(btn,fn){if(btn&&btn.disabled)return;const t=btn&&btn.textContent;if(btn)btn.disabled=true;try{return await fn(m=>{if(btn)btn.textContent=m})}catch(e){console.error(e);toast(L('Lỗi: ','Error: ')+(e&&e.message||e))}finally{if(btn){btn.disabled=false;btn.textContent=t}}}
+function exportAnki(cards,decks,name,btn){return busy(btn,async step=>{
+  const r=await ANKI.exportApkg(cards,decks,fieldsOf,m=>step(m));
+  dl(r.blob,String(name).replace(/[:\\/]+/g,'_')+'_'+stamp()+'.apkg');
+  toast(L(`Đã xuất ${r.cards} thẻ, ${r.rev} lượt ôn`,`Exported ${r.cards} cards, ${r.rev} reviews`))})}
 function exportDeck(name,cards){
   const rows=cards.map(c=>{const [f,b]=fieldsOf(c);return [c.guid||c.id,f,b,c.tags||''].map(x=>String(x).replace(/[\t\n\r]/g,' ')).join('\t')});
   const txt=`#separator:tab\n#html:true\n#guid column:1\n#tags column:4\n#deck:${name}\n`+rows.join('\n')+'\n';

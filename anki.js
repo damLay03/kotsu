@@ -226,5 +226,87 @@ async function logReview(id,entry){const r=await tx('revlog','readonly',s=>s.get
 async function getRev(id){return tx('revlog','readonly',s=>s.get(id))}
 const del=(store,id)=>tx(store,'readwrite',s=>s.delete(id));
 
-window.ANKI={importApkg,all,put,putMany,del,delDeck,hydrate,loadBundle,logReview,getRev,getMedia:n=>tx('media','readonly',s=>s.get(n))};
+/* ---------- xuất .apkg (Anki 2.1, schema 11): giữ lịch ôn và lịch sử ôn ---------- */
+async function getBlob(n){let m=null;try{m=await tx('media','readonly',s=>s.get(n))}catch(e){}if(m&&m.blob)return m.blob;let b=null;try{b=await mediaFromBundle(n)}catch(e){}
+  if(!b&&window.ANKI_FB){try{b=await window.ANKI_FB(n)}catch(e){}}return b}
+const APKG_SQL=`create table col(id integer primary key,crt integer not null,mod integer not null,scm integer not null,ver integer not null,dty integer not null,usn integer not null,ls integer not null,conf text not null,models text not null,decks text not null,dconf text not null,tags text not null);
+create table notes(id integer primary key,guid text not null,mid integer not null,mod integer not null,usn integer not null,tags text not null,flds text not null,sfld integer not null,csum integer not null,flags integer not null,data text not null);
+create table cards(id integer primary key,nid integer not null,did integer not null,ord integer not null,mod integer not null,usn integer not null,type integer not null,queue integer not null,due integer not null,ivl integer not null,factor integer not null,reps integer not null,lapses integer not null,left integer not null,odue integer not null,odid integer not null,flags integer not null,data text not null);
+create table revlog(id integer primary key,cid integer not null,usn integer not null,ease integer not null,ivl integer not null,lastIvl integer not null,factor integer not null,time integer not null,type integer not null);
+create table graves(usn integer not null,oid integer not null,type integer not null);
+create index ix_notes_usn on notes(usn);create index ix_cards_usn on cards(usn);create index ix_revlog_usn on revlog(usn);
+create index ix_cards_nid on cards(nid);create index ix_cards_sched on cards(did,queue,due);create index ix_revlog_cid on revlog(cid);create index ix_notes_csum on notes(csum);`;
+function apkgDeck(id,name,mod){return {id,name,mod,usn:-1,lrnToday:[0,0],revToday:[0,0],newToday:[0,0],timeToday:[0,0],collapsed:false,browserCollapsed:false,desc:'',dyn:0,conf:1,extendNew:0,extendRev:0}}
+function apkgStrip(h){return String(h||'').replace(/<style[\s\S]*?<\/style>/gi,'').replace(/<br\s*\/?>/gi,' ').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&').trim()}
+// cards: thẻ của app; decks: mọi deck (để lấy tên); fieldsOf(c) -> [mặt trước, mặt sau]
+async function exportApkg(cards,decks,fieldsOf,onStep){
+  onStep('Đang tải thư viện…');await script(LIBS.zip);await script(LIBS.sql);
+  const SQL=await initSqlJs({locateFile:()=>LIBS.wasm});const d=new SQL.Database();d.exec(APKG_SQL);
+  const now=Date.now(),nowS=Math.floor(now/1000);
+  const crtMs=new Date(2015,0,1,4).getTime(),crt=Math.floor(crtMs/1000);
+  // deck: tên đầy đủ có '::', thêm cả deck cha cho chắc
+  const deckName={};decks.forEach(x=>deckName[x.id]=x.name);
+  let seq=now;const dk={},deckJson={'1':apkgDeck(1,'Default',nowS)};
+  const ensure=name=>{if(dk[name])return dk[name];const p=name.split('::');if(p.length>1)ensure(p.slice(0,-1).join('::'));const id=++seq;dk[name]=id;deckJson[id]=apkgDeck(id,name,nowS);return id};
+  const mid=1735689600000;
+  const model={id:mid,name:'kotsu',type:0,mod:nowS,usn:-1,sortf:0,did:1,vers:[],tags:[],req:[[0,'any',[0]]],
+    flds:['Front','Back'].map((n,i)=>({name:n,ord:i,sticky:false,rtl:false,font:'Arial',size:20,media:[]})),
+    tmpls:[{name:'Card 1',ord:0,qfmt:'{{Front}}',afmt:'{{FrontSide}}\n\n<hr id=answer>\n\n{{Back}}',bqfmt:'',bafmt:'',did:null,bfont:'',bsize:0}],
+    css:'.card{font-family:arial;font-size:20px;text-align:center;color:black;background-color:white}',
+    latexPre:'\\documentclass[12pt]{article}\n\\special{papersize=3in,5in}\n\\usepackage[utf8]{inputenc}\n\\usepackage{amssymb,amsmath}\n\\pagestyle{empty}\n\\setlength{\\parindent}{0in}\n\\begin{document}\n',latexPost:'\\end{document}'};
+  const dconf={'1':{id:1,name:'Default',mod:0,usn:0,maxTaken:60,autoplay:true,timer:0,replayq:true,dyn:false,
+    new:{bury:false,delays:[1,10],initialFactor:2500,ints:[1,4,0],order:1,perDay:9999},
+    lapse:{delays:[10],leechAction:1,leechFails:8,minInt:1,mult:0},
+    rev:{bury:false,ease4:1.3,ivlFct:1,maxIvl:36500,perDay:9999,hardFactor:1.2}}};
+  const conf={schedVer:2,activeDecks:[1],curDeck:1,newSpread:0,collapseTime:1200,timeLim:0,estTimes:true,dueCounts:true,curModel:mid,nextPos:1,sortType:'noteFld',sortBackwards:false,addToCur:true};
+  // ảnh trong thẻ: đổi tên cho hợp lệ trong Anki
+  const media={},mname={};let mi=0;
+  const fixImg=async h=>{const re=/<img[^>]*?src=["']([^"']+)["']/gi;let m;const names=[];while((m=re.exec(h)))names.push(m[1]);
+    for(const raw of names){let n;try{n=decodeURIComponent(raw)}catch(e){n=raw}if(/^(https?:|data:|blob:)/.test(n))continue;
+      if(!(n in mname)){let b=null;try{b=await getBlob(n)}catch(e){}if(!b){mname[n]=null;continue}
+        let safe=n.replace(/[^\w.\-]+/g,'_');if(!/\.\w{2,4}$/.test(safe))safe+='.'+((b.type||'image/webp').split('/')[1]||'webp').replace('jpeg','jpg').replace('svg+xml','svg');
+        while(Object.values(mname).includes(safe))safe='_'+safe;mname[n]=safe;media[mi++]={safe,b}}
+      if(mname[n])h=h.split(raw).join(mname[n])}return h};
+  onStep('Đang ghi thẻ…');
+  const usedC=new Set(),usedN=new Set(),usedG=new Set(),usedR=new Set();
+  const uniq=(set,v)=>{v=Math.floor(v);while(set.has(v))v++;set.add(v);return v};
+  const gch='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  const ins={n:d.prepare('insert into notes values(?,?,?,?,?,?,?,?,?,?,?)'),c:d.prepare('insert into cards values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'),r:d.prepare('insert into revlog values(?,?,?,?,?,?,?,?,?)')};
+  const rev={};(await all('revlog')).forEach(r=>rev[r.id]=r.logs||[]);
+  let pos=1,nrev=0,k0=0;
+  d.exec('begin');
+  for(const c of cards){
+    if(++k0%300===0)onStep(`Đang ghi thẻ… ${k0}/${cards.length}`);
+    const [f0,b0]=fieldsOf(c);const f=await fixImg(String(f0||'')),b=await fixImg(String(b0||''));
+    const num=/^a\d+$/.test(c.id)?+c.id.slice(1):0;
+    const cid=uniq(usedC,num||c.created||now);const nid=uniq(usedN,(c.nid&&!usedN.has(c.nid)?c.nid:0)||cid);
+    let guid=c.guid&&!usedG.has(c.guid)?c.guid:'';if(!guid){do{guid='';for(let i=0;i<10;i++)guid+=gch[Math.floor(Math.random()*gch.length)]}while(usedG.has(guid))}usedG.add(guid);
+    const sf=apkgStrip(f);const h=new Uint8Array(await crypto.subtle.digest('SHA-1',new TextEncoder().encode(sf)));
+    const csum=((h[0]<<24)>>>0)+(h[1]<<16)+(h[2]<<8)+h[3];
+    const tags=String(c.tags||'').trim();
+    ins.n.run([nid,guid,mid,nowS,-1,tags?' '+tags+' ':'',f+'\x1f'+b,sf,csum,0,'']);
+    const dn=deckName[c.deck]||'kotsu';const did=ensure(dn);
+    const k=c.card||{};const st=k.state|0;const dueMs=k.due?new Date(k.due).getTime():now;
+    let type=0,queue=0,due=0,ivl=0,left=0;
+    if(st===0){due=pos++}
+    else if(st===2){type=2;queue=2;ivl=Math.max(1,Math.round(k.scheduled_days||1));due=Math.max(0,Math.floor((dueMs-crtMs)/864e5))}
+    else{type=st===3?3:1;queue=1;due=Math.round(dueMs/1000);ivl=st===3?Math.max(1,Math.round(k.scheduled_days||1)):0;left=1001}
+    if(c.susp)queue=-1;
+    const data=k.stability>0?JSON.stringify({s:Math.round(k.stability*1e4)/1e4,d:Math.round(k.difficulty*1e3)/1e3}):'';
+    ins.c.run([cid,nid,did,0,nowS,-1,type,queue,due,ivl,st===0?0:2500,k.reps|0,k.lapses|0,left,0,0,0,data]);
+    let last=0;for(const l of rev[c.id]||[]){if(!Array.isArray(l)||!l[0])continue;const e=l[1]|0;if(e<1||e>4)continue;
+      ins.r.run([uniq(usedR,l[0]),cid,-1,e,Math.round(l[2]||0),last,l[3]===0?0:2500,Math.min(60000,Math.max(0,Math.round(l[4]||0))),l[3]|0]);last=Math.round(l[2]||0);nrev++}
+  }
+  d.exec('commit');ins.n.free();ins.c.free();ins.r.free();
+  const run=d.prepare('insert into col values(?,?,?,?,?,?,?,?,?,?,?,?,?)');
+  run.run([1,crt,now,now,11,0,0,0,JSON.stringify(conf),JSON.stringify({[mid]:model}),JSON.stringify(deckJson),JSON.stringify(dconf),'{}']);run.free();
+  onStep('Đang nén file…');
+  const zip=new JSZip();zip.file('collection.anki2',d.export());d.close();
+  const map={};for(const [i,{safe,b}] of Object.entries(media)){map[i]=safe;zip.file(String(i),b)}
+  zip.file('media',JSON.stringify(map));
+  const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE'});
+  return {blob,cards:cards.length,rev:nrev,media:mi};
+}
+
+window.ANKI={importApkg,exportApkg,all,put,putMany,del,delDeck,hydrate,loadBundle,logReview,getRev,getMedia:n=>tx('media','readonly',s=>s.get(n))};
 })();
