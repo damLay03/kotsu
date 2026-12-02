@@ -7,6 +7,9 @@ const EXAM_DAY=new Date('2026-12-06T09:00:00+09:00');
 const $=s=>document.querySelector(s);
 const $$=s=>document.querySelectorAll(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// dạng Cách dùng từ: gạch chân từ đang hỏi trong từng câu trả lời (thử cả dạng đã chia: bớt dần đuôi kana)
+const ulWord=(o,w)=>{w=String(w||'').replace(/<[^>]*>/g,'').trim();const e=esc(o);if(!w)return e;
+  for(let n=w.length;n>=Math.max(1,w.length-3);n--){const k=w.slice(0,n);if(n<w.length&&!/[\u3040-\u309f]/.test(w.slice(n)))break;const i=o.indexOf(k);if(i>=0){let j=i+k.length;if(n<w.length)while(j<o.length&&/[\u3040-\u309f]/.test(o[j])&&j-i-k.length<4&&!/[をにがはでとのもへや、。]/.test(o[j]))j++;return esc(o.slice(0,i))+'<u>'+esc(o.slice(i,j))+'</u>'+esc(o.slice(j))}}return e};
 const rich=s=>esc(s).replace(/&lt;u&gt;/g,'<u>').replace(/&lt;\/u&gt;/g,'</u>');
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -1727,7 +1730,7 @@ function renderSession(){
     let cls='opt';
     if(shown){if(k===q.a)cls+=' right';else if(k===pick)cls+=' wrong';else cls+=' dim'}
     else if(k===pick)cls+=' sel';
-    const label=q.hideOpts&&!shown?`<span class="tiny">${L('(nghe lựa chọn trong audio)','(options are in the audio)')}</span>`:esc(o);
+    const label=q.hideOpts&&!shown?`<span class="tiny">${L('(nghe lựa chọn trong audio)','(options are in the audio)')}</span>`:(q.sec+q.m==='moji5'?ulWord(o,q.q):esc(o));
     let ex2='';
     if(shown){const why=k===q.a?q.why:(q.w&&q.w[k]);if(why)ex2=`<div class="ex">${k===q.a?`<b>${L('Đúng.','Correct.')}</b> `:''}${esc(why)}</div>`}
     return `<button class="${cls}" data-k="${k}" ${shown?'disabled':''}><div class="l"><span class="n">${k+1}</span><span>${label}</span></div><div class="hint">${exam?L('Chạm lần nữa để chọn','Tap again to choose'):L('Chạm lần nữa để chốt','Tap again to confirm')}</div>${ex2}</button>`}).join('');

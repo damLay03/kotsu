@@ -1949,3 +1949,4 @@ body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
 /* bản 156: nhãn nguồn câu hỏi đọc được ở chế độ tối; gạch chân trong đề là vạch mảnh dưới chữ, không đè lên chữ */
 :root[data-mode="night"] .pill.src{background:rgba(255,255,255,.1);color:var(--ink)}
 .stem u{background:none;text-decoration:underline;text-decoration-color:var(--bee);text-decoration-thickness:.09em;text-underline-offset:.2em;text-decoration-skip-ink:none}
+.opt u{text-decoration:underline;text-decoration-color:var(--bee);text-decoration-thickness:.09em;text-underline-offset:.2em;text-decoration-skip-ink:none}
