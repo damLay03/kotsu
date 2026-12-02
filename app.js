@@ -1112,7 +1112,9 @@ function mergeTank(a,b){if(!a||!a.fish)return b;if(!b||!b.fish)return a;
   const o=Object.assign({},b,a);const led=(x,y)=>{const r={};const ks=new Set([...Object.keys(x||{}),...Object.keys(y||{})]);ks.forEach(d=>{{const p=(x||{})[d]||{},q=(y||{})[d]||{};r[d]={};new Set([...Object.keys(p),...Object.keys(q)]).forEach(k=>r[d][k]=Math.max(+p[k]||0,+q[k]||0))}});return r};
   o.earn=led(a.earn,b.earn);o.spent=led(a.spent,b.spent);o.big=[...new Set([...(a.big||[]),...(b.big||[])])].sort().slice(-400);
   const mm=(x,y)=>{const r=Object.assign({},y||{});for(const k in x||{}){if(!r[k]||(x[k].mt||0)>=(r[k].mt||0))r[k]=x[k]}return r};
-  o.fish=mm(a.fish,b.fish);o.eggs=mm(a.eggs,b.eggs);o.items=mm(a.items,b.items);o.sales=mm(a.sales,b.sales);
+  const md=(x,y)=>{const r=mm(x,y);for(const k in r){const p=(x||{})[k],q=(y||{})[k];if(!p||!q)continue;
+    if(p.del&&q.del)r[k]=(p.sold!=null)!==(q.sold!=null)?(p.sold!=null?p:q):((p.mt||0)>=(q.mt||0)?p:q);else if(p.del)r[k]=p;else if(q.del)r[k]=q}return r};
+  o.fish=md(a.fish,b.fish);o.eggs=md(a.eggs,b.eggs);o.items=mm(a.items,b.items);o.sales=mm(a.sales,b.sales);
   o.lights=[...new Set([...(a.lights||[]),...(b.lights||[])])];o.sands=[...new Set([...(a.sands||[]),...(b.sands||[])])];
   const nw=(a.smt||0)>=(b.smt||0)?a:b;o.light=nw.light;o.sand=nw.sand;o.smt=nw.smt;
   {const so={};[a.sold||{},b.sold||{}].forEach(x=>{for(const d in x)so[d]=[...new Set([...(so[d]||[]),...x[d]])]});const ks=Object.keys(so).sort((p,q)=>tkSoldT(q)-tkSoldT(p)).slice(0,8);o.sold={};ks.forEach(k=>o.sold[k]=so[k])}
@@ -1731,7 +1733,10 @@ function examList(){
   const exs=examsSorted();
   if(EXD&&exs.find(e=>e.id===EXD))return examDetail(exs.find(e=>e.id===EXD));
   const info=new Map(exs.map(e=>[e,examInfo(e)]));
-  const next=exs.find(e=>!info.get(e).done)||exs[0];const ni=info.get(next);const np=ni.parts.find(x=>!x.best)||ni.parts[0];
+  let next=exs.find(e=>!info.get(e).done)||exs[0];const ni=info.get(next);let np=ni.parts.find(x=>!x.best)||ni.parts[0];
+  {const lv=Object.entries(S.exRun||{}).filter(([,r])=>r&&runDone(r)).sort((a,b)=>(b[1].mt||0)-(a[1].mt||0));
+   for(const [k] of lv){const i=k.indexOf('|'),e=exs.find(x=>x.id===k.slice(0,i));const pp=e&&e.parts.find(x=>x.name===k.slice(i+1));if(pp){next=e;np={p:pp};break}}}
+  const nrun=partRun(next,np.p),ndn=runDone(nrun);
   const doneN=exs.filter(e=>info.get(e).done).length,startedN=exs.filter(e=>info.get(e).started).length;
   const years={};exs.forEach(e=>{const y=(e.short||'').split('/')[1]||'—';(years[y]=years[y]||[]).push(e)});
   const card=e=>{const I_=info.get(e),[m]=(e.short||'').split('/');const pct=I_.n?I_.d/I_.n:0;
@@ -1743,9 +1748,9 @@ function examList(){
   <div class="exhero">
     <div class="exh-l">
       <button class="exh-k" id="exday">${daysLeft()===null?L('Đặt ngày thi để đếm ngược','Set your exam date'):`${L('Còn','')} <b>${daysLeft()}</b> ${L('ngày tới kỳ thi','days to')} ${esc(examName())}`} <span class="edit">✎</span></button>
-      <div class="exh-t">${L('Nên làm tiếp','Up next')}: ${L('đề','test')} ${esc(exShort(next))}</div>
-      <div class="exh-s">${L('Phần','Section')} ${esc(partName(np.p))} · ${partQs(next,np.p).length} ${L('câu','Qs')} · ${np.p.min} ${L('phút','min')}</div>
-      <div class="row wrapbtn" style="margin-top:14px"><button class="btn bee" id="exgo">${L('Thi thật phần này','Start timed')}</button><button class="btn line" id="exopen">${L('Xem cả đề','Open test')}</button></div>
+      <div class="exh-t">${ndn?L('Đang làm dở','In progress'):L('Nên làm tiếp','Up next')}: ${L('đề','test')} ${esc(exShort(next))}</div>
+      <div class="exh-s">${L('Phần','Section')} ${esc(partName(np.p))} · ${ndn?`${L('đang làm dở','in progress')} ${ndn}/`:''}${partQs(next,np.p).length} ${L('câu','Qs')}</div>
+      <div class="row wrapbtn" style="margin-top:14px"><button class="btn bee" id="exgo">${ndn?L('Làm tiếp','Continue'):L('Làm phần này','Start this section')}</button><button class="btn line" id="exopen">${L('Xem cả đề','Open test')}</button></div>
     </div>
     <div class="exh-r">
       <div class="exh-st"><b>${doneN}<small>/${exs.length}</small></b><span>${L('đề đã làm đủ 3 phần','tests fully done')}</span></div>
@@ -1759,28 +1764,43 @@ function examList(){
   `);
   $$('[data-exo]').forEach(b=>b.onclick=()=>{EXD=b.dataset.exo;S.exSel=EXD;save();examList()});
   $$('[data-prac]').forEach(b=>b.onclick=()=>startPractice(b.dataset.prac));
-  $('#exgo').onclick=()=>startExam(next,np.p,true);
+  $('#exgo').onclick=()=>startPart(next,np.p,false);
   $('#exopen').onclick=()=>{EXD=next.id;examList()};
   $('#exday').onclick=()=>examDayDialog(examList);
   $('#vqopen').onclick=()=>{VQV=1;vqScreen()};
 }
 function examDetail(ex){
-  const hist=(S.exams[ex.id]||[]).slice(-5).reverse();
+  const all=S.exams[ex.id]||[];const dt=t=>new Date(t).toLocaleString(L('vi-VN','en-GB'),{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
   shell(`${header()}
   <button class="btn line sm exback" id="exback">‹ ${L('Tất cả đề','All tests')}</button>
   <div class="card"><div style="font-size:21px;font-weight:800">${esc(examTitle(ex))}</div><div class="tiny" style="margin-top:2px">${esc(ex.note?L(ex.note,ex.note):'')}</div></div>
-  ${ex.parts.map((p,i)=>{const qs=partQs(ex,p);return `<div class="card"><div style="font-size:17px;font-weight:800">${partName(p)}</div><div class="tiny">${qs.length} ${L('câu','questions')} · ${p.min} ${L('phút','min')}</div>
-   <div class="row" style="margin-top:12px"><button class="btn bee" data-ex="${i}">${L('Thi thật','Timed test')}</button><button class="btn line" data-exp="${i}">${L('Luyện từng câu','One by one')}</button></div></div>`}).join('')}
-  ${hist.length?`<div class="h">${L('Lần làm gần đây','Recent attempts')}</div><div class="card">${hist.map((h,hi)=>`<div class="list-item" data-hist="${hi}" style="cursor:pointer"><div class="grow"><div>${esc(partName(ex.parts.find(p=>p.name===h.name)||{name:h.name}))}</div><div class="tiny">${new Date(h.at).toLocaleString(L('vi-VN','en-GB'))}</div></div><b>${h.c}/${h.n}</b></div>`).join('')}</div>`:''}
+  ${ex.parts.map((p,i)=>{const qs=partQs(ex,p);const r=partRun(ex,p);const dn=runDone(r);
+    const hs=all.map((h,hi)=>[h,hi]).filter(([h])=>h.name===p.name).reverse();
+    return `<div class="card"><div class="row" style="gap:10px"><div class="grow"><div style="font-size:17px;font-weight:800">${partName(p)}</div><div class="tiny">${qs.length} ${L('câu','questions')}${r&&dn?` · ${L('đang làm dở','in progress')} ${dn}/${qs.length}`:''}</div></div></div>
+   ${r&&dn?`<div class="meter" style="margin-top:10px"><i style="width:${dn/qs.length*100}%"></i></div>`:''}
+   <div class="row wrapbtn" style="margin-top:12px">${r&&dn?`<button class="btn bee" data-pc="${i}">${L('Làm tiếp','Continue')} (${dn}/${qs.length})</button><button class="btn line" data-pn="${i}">${L('Làm mới từ đầu','Start over')}</button>`
+      :`<button class="btn bee" data-pn="${i}">${hs.length?L('Làm lại','Do again'):L('Bắt đầu','Start')}</button>`}</div>
+   ${hs.length?`<div class="tiny" style="margin:14px 0 2px;font-weight:800">${L('Lịch sử','History')}</div>${hs.slice(0,8).map(([h,hi])=>`<div class="list-item" data-hist="${hi}" style="cursor:pointer;padding:8px 0"><div class="grow tiny">${dt(h.at)}${h.m==='prac'?'':` · ${L('thi thật','timed')}`}</div><b>${h.c}/${h.n}</b><span class="tiny">›</span></div>`).join('')}`:''}</div>`}).join('')}
   `);
   $('#exback').onclick=()=>{EXD=null;examList()};
-  $$('[data-ex]').forEach(b=>b.onclick=()=>startExam(ex,ex.parts[+b.dataset.ex],true));
-  $$('[data-hist]').forEach(b=>b.onclick=()=>histResult(ex,hist[+b.dataset.hist]));
-  $$('[data-exp]').forEach(b=>b.onclick=()=>startExam(ex,ex.parts[+b.dataset.exp],false));
+  $$('[data-pc]').forEach(b=>b.onclick=()=>startPart(ex,ex.parts[+b.dataset.pc],false));
+  $$('[data-pn]').forEach(b=>b.onclick=()=>{const p=ex.parts[+b.dataset.pn];const dn=runDone(partRun(ex,p));
+    if(dn&&!confirm(L(`Bỏ ${dn} câu đang làm dở và làm lại từ đầu?`,`Discard ${dn} answered questions and start over?`)))return;startPart(ex,p,true)});
+  $$('[data-hist]').forEach(b=>b.onclick=()=>histResult(ex,all[+b.dataset.hist]));
 }
 
 /* ---------- phiên làm bài ---------- */
-function startExam(ex,part,timed){SS={kind:timed?'exam':'practice',title:partName(part),ex,qs:partQs(ex,part),i:0,picks:{},shown:{},t0:Date.now(),qt:Date.now(),deadline:timed?Date.now()+part.min*60000:0,total:part.min*60,part};render()}
+// bản 172: bỏ thi thật. Luyện từng câu theo phần đề, bài dở lưu trong S.exRun[đề|phần] để vào lại làm tiếp
+const runKey=(ex,part)=>ex.id+'|'+part.name;
+function partRun(ex,part){const r=(S.exRun||{})[runKey(ex,part)];return r&&Array.isArray(r.ids)?r:null}
+const runDone=r=>r?r.ids.filter(id=>r.shown&&r.shown[id]).length:0;
+function startPart(ex,part,fresh){S.exRun=S.exRun||{};const k=runKey(ex,part);const qs=partQs(ex,part);let r=fresh?null:partRun(ex,part);
+  if(!r||r.ids.length!==qs.length||r.ids.some((id,i)=>id!==qs[i].id))r={ids:qs.map(q=>q.id),picks:{},shown:{},i:0,t0:Date.now()};
+  r.mt=Date.now();S.exRun=Object.assign({},S.exRun,{[k]:r});save();
+  SS={kind:'practice',run:k,title:partName(part),ex,part,qs,i:Math.max(0,Math.min(r.i||0,qs.length-1)),picks:Object.assign({},r.picks),shown:Object.assign({},r.shown),t0:r.t0,qt:Date.now()};render()}
+function runSave(){if(!SS||!SS.run||!S.exRun||!S.exRun[SS.run])return;
+  S.exRun=Object.assign({},S.exRun,{[SS.run]:Object.assign({},S.exRun[SS.run],{picks:Object.assign({},SS.picks),shown:Object.assign({},SS.shown),i:SS.i,mt:Date.now()})});save()}
+function startExam(ex,part){startPart(ex,part,false)}
 function startPractice(sec,n=10){
   const score=q=>{const lo=lastOk(q.id);return lo===null?0:lo===0?1:2};
   const pick=shuffle(allBy(sec)).sort((a,b)=>score(a)-score(b)).slice(0,n);
@@ -1822,7 +1842,15 @@ function renderSession(){
   let nav='';
   if(exam)nav=`<div class="navq"><button class="btn line" id="prev" ${SS.i?'':'disabled'}>${L('Câu trước','Previous')}</button>${last?`<button class="btn bee" id="submit">${L('Nộp bài','Submit')}</button>`:`<button class="btn bee" id="next">${L('Câu sau','Next')}</button>`}</div>
     <details><summary>${L('Phiếu trả lời','Answer sheet')}</summary><div class="sheet">${SS.qs.map((x,k)=>`<button data-go="${k}" class="${SS.picks[x.id]!=null?'done':''} ${k===SS.i?'cur':''}">${k+1}</button>`).join('')}</div></details>`;
-  else if(shown)nav=`<div class="navq"><button class="btn bee" id="next">${last?L('Xem kết quả','See results'):L('Câu tiếp','Next')}</button></div>`;
+  else if(SS.kind==='view'){if(shown)nav=`<div class="navq"><button class="btn bee" id="next">${last?L('Xem kết quả','See results'):L('Câu tiếp','Next')}</button></div>`}
+  else{const allDone=SS.qs.every(x=>SS.shown[x.id]);const b=[];
+    if(SS.i)b.push(`<button class="btn line" id="prev">${L('Câu trước','Previous')}</button>`);
+    if(!last)b.push(`<button class="btn ${shown&&!allDone?'bee':'line'}" id="next">${shown?L('Câu tiếp','Next'):L('Bỏ qua','Skip')}</button>`);
+    else if(!allDone)b.push(`<button class="btn ${shown?'bee':'line'}" id="tofirst">${L('Tới câu chưa làm','Next unanswered')}</button>`);
+    if(allDone)b.push(`<button class="btn bee" id="fin">${L('Xem kết quả','See results')}</button>`);
+    const dn=SS.qs.filter(x=>SS.shown[x.id]).length;
+    nav=`<div class="navq">${b.join('')}</div>
+    <details class="sheetd" ${S.sheetOpen?'open':''}><summary>${L('Phiếu trả lời','Answer sheet')} · ${dn}/${SS.qs.length} ${L('câu đã làm','done')}</summary><div class="sheet">${SS.qs.map((x,k)=>{const sh=SS.shown[x.id];const c=sh?(SS.picks[x.id]===x.a?'ok':'ng'):SS.picks[x.id]!=null?'done':'';return `<button data-go="${k}" class="${c} ${k===SS.i?'cur':''}">${k+1}</button>`}).join('')}</div></details>`}
   const verdict=shown?`<div class="verdict ${pick===q.a?'ok':'ng'}">${pick===q.a?I.ok+' '+L('Chính xác','Correct'):(pick==null?L('Chưa chọn','No answer'):L('Chưa đúng','Wrong'))+' · '+L('đáp án ','answer ')+(q.a+1)}</div>`:'';
   const qpane=`${q.audio?audioHTML(q):''}<div class="qmeta"><span class="pill src">${esc(srcLabel(q,ex))}</span><span class="pill">${esc(typeName(q))}</span></div>${stem}${verdict}<div class="opts">${opts}</div>${after}${nav}`;
   const bar=exam?`<div class="tbar" id="tbar"><i id="tfill"></i></div>`:'';
@@ -1839,7 +1867,7 @@ function renderSession(){
       grip.onpointerup=()=>{grip.onpointermove=null}}}
   {const se=$('.sess');if(se)se.classList.add('exsess')}bindSizeBtn(null,'exSize');
   if(SS.kind==='view')$('#quit').onclick=()=>{const b=SS.back;SS=null;resultScreen(b)};
-  else $('#quit').onclick=()=>{if(exam&&!confirm(L('Thoát bài thi? Các câu đã chọn sẽ không được chấm.','Quit the test? Your answers will not be scored.')))return;SS=null;clearInterval(TIMER);render()};
+  else $('#quit').onclick=()=>{if(SS.run){runSave();SS=null;stopAudio();render();toast(L('Đã lưu chỗ đang làm, lần sau vào làm tiếp','Saved, continue next time'));return}if(exam&&!confirm(L('Thoát bài thi? Các câu đã chọn sẽ không được chấm.','Quit the test? Your answers will not be scored.')))return;SS=null;clearInterval(TIMER);render()};
   // chạm một lần để chọn, chạm lại để chốt
   $$('.opt').forEach(b=>b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.click()}});
   $$('.opt').forEach(b=>b.onclick=()=>{if(shown)return;const sl=window.getSelection();if(sl&&!sl.isCollapsed&&b.contains(sl.anchorNode))return;const k=+b.dataset.k;
@@ -1849,11 +1877,14 @@ function renderSession(){
       return}
     SS.picks[q.id]=k;$$('.opt').forEach(o=>o.classList.toggle('sel',+o.dataset.k===k));
     const d=document.querySelector(`[data-go="${SS.i}"]`);if(d)d.classList.add('done')});
-  const nx=$('#next');if(nx)nx.onclick=()=>{if(!exam&&last){if(SS.kind==='view')return;return finish()}SS.i++;SS.qt=Date.now();renderSession()};
-  const pv=$('#prev');if(pv)pv.onclick=()=>{SS.i--;renderSession()};
+  const nx=$('#next');if(nx)nx.onclick=()=>{if(!exam&&last){if(SS.kind==='view')return;return finish()}SS.i++;SS.qt=Date.now();runSave();renderSession()};
+  const pv=$('#prev');if(pv)pv.onclick=()=>{SS.i--;SS.qt=Date.now();runSave();renderSession()};
+  const tf=$('#tofirst');if(tf)tf.onclick=()=>{const k=SS.qs.findIndex(x=>!SS.shown[x.id]);if(k>=0){SS.i=k;SS.qt=Date.now();runSave();renderSession()}};
+  const fn=$('#fin');if(fn)fn.onclick=()=>finish();
+  const sd=document.querySelector('.sheetd');if(sd)sd.ontoggle=()=>{S.sheetOpen=sd.open?1:0;save()};
   const gs=$('#guess');if(gs)gs.onclick=()=>{rate(q.id,1);const a=S.ans[q.id];if(a)a[a.length-1].g=1;save();toast(L('Đã cho vào ôn lại','Added to review'));gs.remove()};
   const sb=$('#submit');if(sb)sb.onclick=()=>{const left=SS.qs.filter(x=>SS.picks[x.id]==null).length;if(left&&!confirm(L(`Còn ${left} câu chưa chọn. Nộp bài?`,`${left} unanswered. Submit?`)))return;finish()};
-  $$('[data-go]').forEach(b=>b.onclick=()=>{SS.i=+b.dataset.go;renderSession()});
+  $$('[data-go]').forEach(b=>b.onclick=()=>{SS.i=+b.dataset.go;SS.qt=Date.now();runSave();renderSession()});
   if(exam){let showNum=false;const tb=$('#tbar');
     const tick=()=>{const left=(SS.deadline-Date.now())/1000;const f=$('#tfill');if(f)f.style.width=Math.max(0,left/SS.total*100)+'%';if(tb)tb.classList.toggle('warn',left<300);
       const qn=$('#qn');if(qn)qn.textContent=showNum?fmtTime(left):`${SS.i+1}/${SS.qs.length}`;
@@ -1866,7 +1897,7 @@ function check(q){
   const pick=SS.picks[q.id];SS.shown[q.id]=1;SS.justChecked=1;stopAudio();
   const ok=pick===q.a;record(q,ok,SS.kind,Date.now()-SS.qt);
   if(SS.kind==='review')rate(q.id,ok?3:1);else if(!ok)rate(q.id,1);else if(S.cards[q.id])rate(q.id,3);
-  save();renderSession();
+  save();runSave();renderSession();
 }
 
 /* ---------- từ sai trong đề → danh sách chờ soạn thẻ (deck riêng, thẻ tạm ẩn) ---------- */
@@ -1973,6 +2004,9 @@ function finish(){
     const c=s.qs.filter(q=>s.picks[q.id]===q.a).length;
     (S.exams[s.ex.id]=S.exams[s.ex.id]||[]).push({at:Date.now(),name:s.part.name,c,n:s.qs.length,secs:Math.round((Date.now()-s.t0)/1000),ids:s.qs.map(q=>q.id),p:s.qs.map(q=>s.picks[q.id]!=null?s.picks[q.id]:-1)});save();
   }
+  if(s.run){const c=s.qs.filter(q=>s.picks[q.id]===q.a).length;const now=Date.now();
+    (S.exams[s.ex.id]=S.exams[s.ex.id]||[]).push({at:now,name:s.part.name,c,n:s.qs.length,m:'prac',ids:s.qs.map(q=>q.id),p:s.qs.map(q=>s.picks[q.id]!=null?s.picks[q.id]:-1)});
+    const o=Object.assign({},S.exRun);delete o[s.run];S.exRun=o;save();s.t1=now;s.noTime=1}
   s.qs.forEach(q=>s.shown[q.id]=1);SS=null;resultScreen(s);
   if(s.qs.some(q=>q.sec==='moji'))vqScan().then(vqToast);
 }
@@ -1981,12 +2015,12 @@ function histResult(ex,h){const part=ex.parts.find(p=>p.name===h.name)||{name:h.
   if(h.ids){qs=h.ids.map(id=>QI[id]&&QI[id].q).filter(Boolean);h.ids.forEach((id,k)=>{const v=(h.p||[])[k];if(v!=null&&v>=0)picks[id]=v})}
   else{qs=part.key?partQs(ex,part):[];qs.forEach(q=>{const a=(S.ans[q.id]||[]).find(x=>x.m==='exam'&&Math.abs(x.t-h.at)<15000);if(a)picks[q.id]=a.ok?q.a:-2})}
   if(!qs.length){toast(L('Lần làm này không còn dữ liệu từng câu','No per-question data for this attempt'));return}
-  const s={kind:'exam',title:partName(part),ex,qs,i:0,picks,shown:{},t0:h.at-(h.secs||0)*1000,t1:h.at,part,old:!h.ids};qs.forEach(q=>s.shown[q.id]=1);resultScreen(s)}
+  const s={kind:'exam',title:partName(part),ex,qs,i:0,picks,shown:{},t0:h.at-(h.secs||0)*1000,t1:h.at,part,old:!h.ids,noTime:h.m==='prac'};qs.forEach(q=>s.shown[q.id]=1);resultScreen(s)}
 function resultScreen(s){
   const c=s.qs.filter(q=>s.picks[q.id]===q.a).length, n=s.qs.length;
   const byM={};s.qs.forEach(q=>{const k=typeName(q);const o=byM[k]=byM[k]||{c:0,n:0};o.n++;if(s.picks[q.id]===q.a)o.c++});
   shell(`<div class="top"><button class="iconbtn" id="back" aria-label="Back">${I.back}</button><div class="tiny">${esc(s.title)}</div><span style="width:40px"></span></div>
-   <div class="card center"><div class="big" style="font-size:46px">${c}<span class="muted" style="font-size:22px"> / ${n}</span></div><div class="muted small">${Math.round(c/n*100)}% · ${fmtTime(((s.t1||Date.now())-s.t0)/1000)}${s.t1?' · '+new Date(s.t1).toLocaleString(L('vi-VN','en-GB')):''}</div></div>
+   <div class="card center"><div class="big" style="font-size:46px">${c}<span class="muted" style="font-size:22px"> / ${n}</span></div><div class="muted small">${Math.round(c/n*100)}%${s.noTime?'':' · '+fmtTime(((s.t1||Date.now())-s.t0)/1000)}${s.t1?' · '+new Date(s.t1).toLocaleString(L('vi-VN','en-GB')):''}</div></div>
    <div class="h">${L('Theo dạng câu','By question type')}</div><div class="card">${Object.entries(byM).map(([k,o])=>`<div class="list-item"><div class="grow" style="font-size:15px">${esc(k)}</div><div class="meter ${o.c/o.n<.6?'low':''}" style="max-width:110px"><i style="width:${o.c/o.n*100}%"></i></div><b style="min-width:44px;text-align:right">${o.c}/${o.n}</b></div>`).join('')}</div>
    <div class="h">${L('Xem lại từng câu','Review each question')}</div><div class="card">${s.qs.map((q,k)=>{const ok=s.picks[q.id]===q.a;return `<div class="list-item" data-rv="${k}" style="cursor:pointer"><span class="rvmark ${ok?'ok':'ng'}">${ok?'○':'×'}</span><div class="grow jp" style="font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(plain(q.q))}<div class="tiny" style="font-family:inherit">${esc(srcLabel(q,QI[q.id].ex))}</div></div><span class="tiny">${s.picks[q.id]!=null&&s.picks[q.id]>=0?s.picks[q.id]+1:'–'} → ${q.a+1}</span></div>`}).join('')}</div>`,{tabs:false});
   $('#back').onclick=()=>{if(s.t1&&s.ex){examDetail(s.ex);return}TAB='home';render()};

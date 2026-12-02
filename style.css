@@ -2030,4 +2030,7 @@ body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
 .vqpop .vqhit{cursor:pointer;border:0;font-size:16px}
 
 /* v171: cỡ chữ riêng khi làm đề */
-.sess.exsess{--jp-size:var(--ex-size,19px)}.sess.exsess .ex{font-size:calc(var(--ex-size,19px) - 4.5px)}.sbar .szw{flex:none}
+.sess.exsess{--jp-size:var(--ex-size,19px)}.sess.exsess .ex{font-size:max(14.5px,calc(var(--ex-size,19px) * .65))}.sbar .szw{flex:none}
+
+/* v172: phiếu trả lời khi luyện */
+.sheetd{margin-top:14px}.sheetd summary{cursor:pointer;font-weight:700;font-size:14px}.sheet button.ok{background:var(--ok);color:#fff;box-shadow:none}.sheet button.ng{background:var(--ng);color:#fff;box-shadow:none}.sheet button.ok.cur,.sheet button.ng.cur{box-shadow:inset 0 0 0 2.5px var(--bee)}
