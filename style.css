@@ -1951,3 +1951,4 @@ body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
 .stem u{background:none;text-decoration:underline;text-decoration-color:var(--bee);text-decoration-thickness:.09em;text-underline-offset:.2em;text-decoration-skip-ink:none}
 .opt u{text-decoration:underline;text-decoration-color:var(--bee);text-decoration-thickness:.09em;text-underline-offset:.2em;text-decoration-skip-ink:none}
 .rvmark{flex:0 0 40px;height:40px;border-radius:50%;display:grid;place-items:center;font:900 24px/1 var(--ui);background:var(--bee-soft)}.rvmark.ok{color:var(--ok);background:var(--ok-soft)}.rvmark.ng{color:var(--ng);background:var(--ng-soft);font-size:28px}
+.vqbtn{position:fixed;z-index:60;box-shadow:0 4px 14px rgba(0,0,0,.18)}.toast.vqt{display:flex;align-items:center;gap:12px}.toast.vqt .btn{flex:none}.vqpop{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.35);display:grid;place-items:center;padding:16px}.vqpop .card{max-width:420px;width:100%}

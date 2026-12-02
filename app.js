@@ -1789,6 +1789,77 @@ function check(q){
   if(SS.kind==='review')rate(q.id,ok?3:1);else if(!ok)rate(q.id,1);else if(S.cards[q.id])rate(q.id,3);
   save();renderSession();
 }
+
+/* ---------- từ sai trong đề → danh sách chờ soạn thẻ (deck riêng, thẻ tạm ẩn) ---------- */
+const vqDeckName=()=>(S.vqDeck||'Vocabulary').trim()||'Vocabulary', vqHoldName=()=>(S.vqHold||'Từ chờ soạn').trim()||'Từ chờ soạn';
+const JPRE=/[぀-ヿ㐀-鿿豈-﫿]/, KANJI=/[㐀-鿿豈-﫿々]/;
+const hira=t=>String(t||'').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+const vqNorm=t=>String(t||'').replace(/[～〜~\s　]/g,'').replace(/[（(].*?[）)]/g,'');
+const isKana=t=>/^[぀-ヿー・]+$/.test(t);
+// cách đọc của từ đang hỏi: lấy từ đáp án / chữ gạch chân / lời giải
+function vqReading(q){const w=vqNorm(q.tag);if(isKana(w))return w;
+  if(q.type==='漢字読み'&&q.o&&isKana(vqNorm(q.o[q.a])))return vqNorm(q.o[q.a]);
+  if(q.type==='表記'){const u=String(q.q||'').match(/<u>(.*?)<\/u>/);if(u&&isKana(vqNorm(stripHtml(u[1]))))return vqNorm(stripHtml(u[1]))}
+  const toks=String(q.why||'').match(/[぀-ゟー]{2,}/g)||[];return toks.find(t=>!w.includes(t))||''}
+function vqMeaning(q){return stripHtml(q.why||'').trim()}
+// chỉ mục deck Vocabulary: mặt trước và cách đọc (dòng đầu mặt sau)
+async function vqIndex(){const [decks,cards]=await Promise.all([ANKI.all('decks'),ANKI.all('cards')]);
+  const dn={};decks.forEach(d=>dn[d.id]=d.name);const V=vqDeckName(),Hn=vqHoldName();
+  const front=new Map(),read={},hold=[];
+  cards.forEach(c=>{const n=dn[c.deck]||'';const inV=n===V||n.startsWith(V+'::'),inH=n===Hn;if(!inV&&!inH)return;
+    const [f,b]=fieldsOf(c);const fw=vqNorm(stripHtml(f));if(inH){hold.push({c,w:fw});return}
+    front.set(fw,c);const r0=stripHtml(String(b||'').split(/<br\s*\/?>/i)[0]);
+    r0.split(/\s*[\/／、]\s*/).forEach(r=>{r=hira(vqNorm(r));if(r&&isKana(r))(read[r]=read[r]||[]).push(fw)})});
+  return {decks,front,read,hold}}
+// từ đã có trong Vocabulary chưa: trả về danh sách thẻ trùng
+function vqHas(ix,w,r){w=vqNorm(w);if(!w)return [];if(ix.front.has(w))return [w];
+  if(isKana(w))return ix.read[hira(w)]||[];
+  if(r){const ks=[...w].filter(ch=>KANJI.test(ch));return (ix.read[hira(r)]||[]).filter(f=>ks.some(k=>f.includes(k)))}return []}
+async function vqHoldDeck(ix){const n=vqHoldName();let d=ix.decks.find(x=>x.name===n);if(!d){d={id:'d'+Date.now(),name:n,at:Date.now(),cfgId:'1'};await ANKI.put('decks',d);ix.decks.push(d)}return d}
+function vqCard(deck,w,r,m,ctx,tag){const back=[r||'',m?esc(m):'',ctx?L('Câu: ','Sentence: ')+esc(ctx):''].filter(Boolean).join('<br><br>');
+  const c=makeCard(deck.id,esc(w),back,'cho-soan '+tag);c.susp=1;return c}
+const vqTag=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return `tusai-${String(d.getFullYear()).slice(2)}${z(d.getMonth()+1)}${z(d.getDate())}${z(d.getHours())}${z(d.getMinutes())}`};
+// quét mọi câu 文字・語彙 đang sai (lần làm gần nhất sai) → thêm từ chưa có vào deck chờ
+let vqBusy=false;
+async function vqScan(){if(vqBusy)return null;vqBusy=true;try{
+  const ix=await vqIndex();if(!ix.front.size)return null;const seen=S.vqSeen=S.vqSeen||{};
+  // dọn: từ chờ đã có thẻ thật trong Vocabulary thì bỏ thẻ chờ
+  for(const h of ix.hold){const r=stripHtml(String(fieldsOf(h.c)[1]||'').split(/<br\s*\/?>/i)[0]);if(vqHas(ix,h.w,isKana(vqNorm(r))?vqNorm(r):'').length){await ANKI.del('cards',h.c.id);ST=null}}
+  const holdW=new Set(ix.hold.map(h=>h.w));const add=[];const tag=vqTag();let deck=null;
+  for(const [id,a] of Object.entries(S.ans)){const x=QI[id];if(!x||x.q.sec!=='moji'||!a.length)continue;const q=x.q;const l=a[a.length-1];if(l.ok&&!l.g)continue;
+    const w=vqNorm(q.tag);if(!w||!JPRE.test(w)||seen[w]||holdW.has(w))continue;const r=vqReading(q);
+    if(vqHas(ix,w,r).length){seen[w]=1;continue}
+    if(!deck)deck=await vqHoldDeck(ix);const ctx=q.type==='用法'?'':stripHtml(q.q);
+    add.push(vqCard(deck,w,r,vqMeaning(q),ctx,tag));seen[w]=1;holdW.add(w)}
+  if(add.length)await ANKI.putMany('cards',add);ST=null;save();return add.length?{n:add.length,tag,words:add.map(c=>stripHtml(c.front))}:null}
+  catch(e){console.warn('vq',e);return null}finally{vqBusy=false}}
+function vqToast(r){if(!r)return;const d=document.createElement('div');d.className='toast vqt';
+  d.innerHTML=`<span>${esc(L(`Đã thêm ${r.n} từ sai vào "${vqHoldName()}"`,`Added ${r.n} missed words to "${vqHoldName()}"`))}</span><button class="btn sm">${L('Xem','View')}</button>`;
+  d.querySelector('button').onclick=()=>{d.remove();SS=null;TAB='browse';BR.q='tag:'+r.tag;BR.sel=null;render()};
+  document.body.appendChild(d);setTimeout(()=>d.remove(),8000)}
+// bôi đen chữ trong đề → thêm vào danh sách chờ
+let vqBtn=null;
+function vqSelInit(){document.addEventListener('selectionchange',()=>{clearTimeout(vqSelInit.t);vqSelInit.t=setTimeout(vqSelShow,250)})}
+function vqSelShow(){const sel=window.getSelection();const t=sel&&!sel.isCollapsed?vqNorm(sel.toString()):'';
+  const node=sel&&sel.anchorNode&&(sel.anchorNode.nodeType===1?sel.anchorNode:sel.anchorNode.parentElement);
+  const okPlace=node&&!node.closest('input,textarea,[contenteditable],.vqpop')&&(SS||document.querySelector('.rvmark'));
+  if(!t||t.length>20||!JPRE.test(t)||!okPlace){if(vqBtn){vqBtn.remove();vqBtn=null}return}
+  const rc=sel.getRangeAt(0).getBoundingClientRect();if(!vqBtn){vqBtn=document.createElement('button');vqBtn.className='btn sm vqbtn';document.body.appendChild(vqBtn)}
+  vqBtn.textContent='＋ '+L('Thêm từ','Add word');vqBtn.style.top=Math.min(innerHeight-50,rc.bottom+8)+'px';vqBtn.style.left=Math.max(8,Math.min(innerWidth-140,rc.left))+'px';
+  const ctx=(node.closest('.stem,.opt,p,li,div')||node).textContent.trim().slice(0,140);
+  vqBtn.onpointerdown=e=>e.preventDefault();vqBtn.onclick=()=>{vqBtn.remove();vqBtn=null;vqManual(t,ctx)}}
+async function vqManual(w,ctx){const ix=await vqIndex();const r=isKana(w)?w:'';
+  if(ix.hold.some(h=>h.w===w)){toast(L(`"${w}" đã nằm trong ${vqHoldName()}`,`"${w}" is already waiting`));return}
+  const hit=vqHas(ix,w,r);
+  const doAdd=async()=>{const deck=await vqHoldDeck(ix);const c=vqCard(deck,w,r,'',ctx,vqTag());await ANKI.put('cards',c);ST=null;(S.vqSeen=S.vqSeen||{})[w]=1;save();toast(L(`Đã thêm "${w}" vào ${vqHoldName()}`,`Added "${w}"`))};
+  if(!hit.length)return doAdd();
+  if(hit.length===1&&hit[0]===vqNorm(w)){toast(L(`"${w}" đã có trong ${vqDeckName()}`,`"${w}" is already in ${vqDeckName()}`));return}
+  const v=document.createElement('div');v.className='vqpop';
+  v.innerHTML=`<div class="card"><b>${esc(L(`Deck ${vqDeckName()} đã có từ đọc giống "${w}":`,`${vqDeckName()} has words read like "${w}":`))}</b>
+   <div class="row" style="flex-wrap:wrap;gap:8px;margin:12px 0">${hit.map(f=>`<span class="chip jp">${esc(f)}</span>`).join('')}</div>
+   <div class="row" style="gap:8px"><button class="btn line" data-x="0">${L('Có rồi, thôi','Already have it')}</button><button class="btn" data-x="1">${L('Từ khác, vẫn thêm','Different word, add')}</button></div></div>`;
+  document.body.appendChild(v);v.onclick=e=>{const b=e.target.closest('[data-x]');if(e.target===v||b){v.remove();if(b&&b.dataset.x==='1')doAdd()}}}
+
 function finish(){
   clearInterval(TIMER);stopAudio();const s=SS;
   if(s.kind==='exam'){
@@ -1797,6 +1868,7 @@ function finish(){
     (S.exams[s.ex.id]=S.exams[s.ex.id]||[]).push({at:Date.now(),name:s.part.name,c,n:s.qs.length,secs:Math.round((Date.now()-s.t0)/1000),ids:s.qs.map(q=>q.id),p:s.qs.map(q=>s.picks[q.id]!=null?s.picks[q.id]:-1)});save();
   }
   s.qs.forEach(q=>s.shown[q.id]=1);SS=null;resultScreen(s);
+  if(s.qs.some(q=>q.sec==='moji'))vqScan().then(vqToast);
 }
 // lần làm cũ: lần nào lưu đáp án (từ bản 160) thì hiện đủ; lần trước đó chỉ biết đúng hay sai từng câu, lấy từ S.ans
 function histResult(ex,h){const part=ex.parts.find(p=>p.name===h.name)||{name:h.name,key:''};let qs,picks={};
@@ -3092,7 +3164,7 @@ const PAD=(()=>{
   const c=ls.get('kotsu-code',null);
   if(c){try{DATA=await loadContent(c);indexData()}catch(e){DATA=null}}
   if(DATA)await openBundle(c);
-  render();if(DATA)SYNC.start(c);FLYBY.start();
+  render();if(DATA)SYNC.start(c);FLYBY.start();vqSelInit();if(DATA)setTimeout(()=>vqScan().then(vqToast),25000);
   const it=document.getElementById('intro');if(it){const wait=Math.max(0,1800-(Date.now()-(window.T0||0)));setTimeout(()=>{it.classList.add('out');setTimeout(()=>it.remove(),700)},wait)}
 })();
 })();
