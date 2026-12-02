@@ -2227,6 +2227,11 @@ function splitFB(F){F=String(F||'');if(!F.includes('\t')&&/&#x0*9;|&#0*9;|&lt;\/
   if(m&&stripHtml(m[2]).trim())return [m[1].trim(),m[2].replace(/^(\s*<br\s*\/?>)+/i,'').trim()];return null}
 function parsePaste(txt){
   let deckName=null,tagCol=0;const out=[];
+  // "#mode:update": mỗi dòng id⇥Mặt trước⇥Mặt sau sửa thẻ có sẵn (giữ lịch ôn, tag, ★); "#delete:id" xóa thẻ
+  if(/^\s*#mode:\s*update\s*$/im.test(txt)){const ups=[],dels=[],bad=[];
+    txt.split(/\r?\n/).forEach(line=>{if(!line.trim())return;const d=line.match(/^#delete:\s*(.+?)\s*$/i);if(d){dels.push(d[1]);return}if(line.startsWith('#'))return;
+      const c=line.split('\t');if(c.length<3||!c[0].trim()){bad.push(line);return}ups.push({key:c[0].trim(),front:c[1].trim(),back:c[2].trim()})});
+    return {mode:'update',ups,dels,bad,rows:[]}}
   txt.split(/\r?\n/).forEach(line=>{if(!line.trim())return;
     const m=line.match(/^#deck:\s*(.+)$/i);if(m){deckName=m[1].trim();return}
     const tc=line.match(/^#tags column:\s*(\d+)/i);if(tc){tagCol=+tc[1];return}
@@ -2267,7 +2272,9 @@ async function addCards(deckId){
   // chèn ảnh vào thẻ đơn
   [['af',L('Chèn ảnh vào mặt trước','Image on front')],['ab',L('Chèn ảnh vào mặt sau','Image on back')]].forEach(([id,lab])=>{const t=v.querySelector('#'+id);const b=document.createElement('button');b.className='btn line sm';b.style.marginTop='6px';b.textContent='🖼 '+lab;
     b.onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{const n=await imgToCard(i.files[0]);t.value+=(t.value?'<br>':'')+`<img src="${n}">`};i.click()};t.parentNode.after(b)});
-  const info=()=>{const r=parsePaste(v.querySelector('#atxt').value);const ok=r.rows.filter(x=>!x.err).length,bad=r.rows.length-ok;
+  const info=()=>{const r=parsePaste(v.querySelector('#atxt').value);
+    if(r.mode==='update'){v.querySelector('#ainfo').textContent=L(`Cập nhật theo id: ${r.ups.length} thẻ sửa, ${r.dels.length} thẻ xóa${r.bad.length?`, ${r.bad.length} dòng lỗi`:''}. Deck ở trên không dùng.`,`Update by id: ${r.ups.length} edits, ${r.dels.length} deletions`);return}
+    const ok=r.rows.filter(x=>!x.err).length,bad=r.rows.length-ok;
     v.querySelector('#ainfo').textContent=ok||bad?L(`${ok} thẻ hợp lệ${bad?`, ${bad} dòng thiếu dấu tab`:''}${r.deckName?` · vào deck ${r.deckName}`:''}`,`${ok} cards${bad?`, ${bad} lines without a tab`:''}${r.deckName?` · into ${r.deckName}`:''}`):''};
   v.querySelector('#atxt').oninput=info;
   v.querySelector('#ago').onclick=async()=>{
@@ -2279,6 +2286,19 @@ async function addCards(deckId){
     if(mode==='one'){let f=v.querySelector('#af').value.trim(),b=v.querySelector('#ab').value.trim();if(!f)return;if(!b){const r=splitFB(f);if(r&&!/\n/.test(f)){f=r[0];b=r[1]}}
       await ANKI.put('cards',makeCard(deck,f,b,v.querySelector('#at').value.trim()));toast(L('Đã thêm 1 thẻ','Added 1 card'));v.querySelector('#af').value='';v.querySelector('#ab').value='';v.querySelector('#af').focus();dropState();return}
     const r=parsePaste(v.querySelector('#atxt').value);
+    if(r.mode==='update'){const key=new Map();all.forEach(c=>{if(c.guid&&!key.has(c.guid))key.set(c.guid,c)});all.forEach(c=>key.set(c.id,c));
+      const ups=[],miss=[],dels=[];const seen=new Set();
+      r.ups.forEach(x=>{const c=key.get(x.key);if(!c){miss.push(x.key);return}if(seen.has(c.id))return;seen.add(c.id);ups.push([c,x])});
+      r.dels.forEach(k=>{const c=key.get(k);if(!c){miss.push(k);return}if(!dels.includes(c))dels.push(c)});
+      const both=dels.filter(c=>seen.has(c.id)).length;
+      const msg=L(`Cập nhật theo id:\n• Sửa ${ups.length} thẻ (giữ lịch ôn, tag, ★)\n• XÓA ${dels.length} thẻ, không hoàn tác được${miss.length?`\n• ${miss.length} id không tìm thấy, bỏ qua: ${miss.slice(0,5).join(', ')}${miss.length>5?'…':''}`:''}${both?`\n• ${both} thẻ vừa sửa vừa xóa: sẽ xóa`:''}${r.bad.length?`\n• ${r.bad.length} dòng thiếu cột, bỏ qua`:''}\n\nLàm luôn?`,
+        `Update by id: edit ${ups.length}, DELETE ${dels.length}${miss.length?`, ${miss.length} ids not found`:''}. Continue?`);
+      if(!ups.length&&!dels.length){toast(L('Không có thẻ nào khớp id','No matching ids'));return}
+      if(!confirm(msg))return;
+      const upd=ups.filter(([c])=>!dels.includes(c)).map(([c,x])=>{c.fl=[x.front,x.back].concat(isSimple(c)?c.fl.slice(2):[]);c.front=x.front;c.back=x.front+'<hr id=answer>'+x.back;c.edited=1;return c});
+      for(let i=0;i<upd.length;i+=500)await ANKI.putMany('cards',upd.slice(i,i+500));
+      for(const c of dels)await ANKI.del('cards',c.id);
+      toast(L(`Đã sửa ${upd.length} thẻ, xóa ${dels.length} thẻ`,`Edited ${upd.length}, deleted ${dels.length}`));close();return}
     if(r.deckName){let d=(await ANKI.all('decks')).find(x=>x.name===r.deckName);if(!d){d={id:'d'+Date.now(),name:r.deckName,at:Date.now(),cfgId:'1'};await ANKI.put('decks',d)}deck=d.id}
     const byFront={};all.filter(c=>c.deck===deck).forEach(c=>byFront[stripHtml(fieldsOf(c)[0]).trim()]=c);
     const over=v.querySelector('#aover').checked;const add=[],upd=[];let dup=0;const seen=new Set();
