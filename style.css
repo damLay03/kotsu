@@ -2064,3 +2064,54 @@ body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
 .vqentry>.tiny:last-child{font-size:22px;line-height:1;color:var(--ink3)}
 /* vòng focus bàn phím cho mọi nút chưa có kiểu riêng */
 button:focus-visible,summary:focus-visible{outline:2px solid var(--bee-deep);outline-offset:2px}
+/* v177: bảng bể cá ở chế độ đêm */
+:root[data-mode="night"] .tkgame{--k-ink:var(--ink);--k-mut:var(--ink3);--k-line:var(--line);--k-soft:rgba(255,255,255,.05)}
+:root[data-mode="night"] .tkgame .tkrow>.tksheet{background:var(--card-solid)!important;border-color:var(--line)!important;box-shadow:0 8px 28px rgba(0,0,0,.35)!important}
+/* v177: các khối trong bảng bể cá (đêm): nền tối một bậc, chữ sáng, màu ngữ nghĩa giữ sắc nhưng sáng hơn */
+:root[data-mode="night"] .tkgame .tksheet{--nt-s1:rgba(255,255,255,.045);--nt-s2:rgba(255,255,255,.08);--nt-s3:rgba(255,255,255,.12);--ol:var(--ink);color:var(--ink)}
+:root[data-mode="night"] .tkgame .tksheet .tksh-h{background:transparent!important;border-color:var(--line)!important}
+:root[data-mode="night"] .tkgame .tksheet .card,:root[data-mode="night"] .tkgame .tksheet .tkdx.on,:root[data-mode="night"] .tkgame .tksheet .tkbi,:root[data-mode="night"] .tkgame .tksheet .tkrowc{background:var(--nt-s1)!important;border-color:var(--line)!important;box-shadow:none!important;color:var(--ink)!important}
+:root[data-mode="night"] .tkgame .tksheet .tkdx{background:rgba(255,255,255,.025)!important;border-color:var(--line)!important}
+:root[data-mode="night"] .tkgame .tksheet .tkseg2{background:var(--nt-s1)!important}
+:root[data-mode="night"] .tkgame .tksheet .tkseg2 button{color:var(--ink3)!important}
+:root[data-mode="night"] .tkgame .tksheet .tkseg2 button.on{background:var(--nt-s3)!important;color:var(--ink)!important;box-shadow:none!important}
+:root[data-mode="night"] .tkgame .tksheet b,:root[data-mode="night"] .tkgame .tksheet td,:root[data-mode="night"] .tkgame .tksheet .tkq,:root[data-mode="night"] .tkgame .tksheet .tkhave,:root[data-mode="night"] .tkgame .tksheet .tkmk2-n,:root[data-mode="night"] .tkgame .tksheet .tkmk2-p,:root[data-mode="night"] .tkgame .tksheet .tklog div,:root[data-mode="night"] .tkgame .tksheet .tkdex-h b{color:var(--ink)!important}
+:root[data-mode="night"] .tkgame .tksheet .tkmeter,:root[data-mode="night"] .tkgame .tksheet .tkmeter b,:root[data-mode="night"] .tkgame .tksheet .tkmeter b.tkst{color:var(--ink2)!important}
+:root[data-mode="night"] .tkgame .tksheet .tkshtabs button,:root[data-mode="night"] .tkgame .tksheet .tksh-h span{color:var(--ink3)!important}
+:root[data-mode="night"] .tkgame .tksheet .tkshtabs button.on,:root[data-mode="night"] .tkgame .tksheet .tkshtabs button.on span{color:var(--ink)!important}
+:root[data-mode="night"] .tkgame .tksheet .btn.line{background:transparent!important;color:var(--ink)!important;border-color:var(--line2)!important;box-shadow:none!important}
+:root[data-mode="night"] .tkgame .tksheet .meter{background:var(--nt-s3)!important}
+:root[data-mode="night"] .tkgame .tksheet .tkchip{background:var(--nt-s2)!important;color:var(--ink2)!important}
+:root[data-mode="night"] .tkgame .tksheet .tkchip.act{background:#4a3d1c!important;color:#ffd77a!important}
+:root[data-mode="night"] .tkgame .tksheet .tkchip.hab{background:#203b33!important;color:#9fe0c4!important}
+:root[data-mode="night"] .tkgame .tksheet .tkchip.warn{background:#4a2626!important;color:#ff9c9c!important}
+:root[data-mode="night"] .tkgame .tksheet .tkchip.gold{background:#463a17!important;color:#ffd970!important}
+:root[data-mode="night"] .tkgame .tksheet .tksick{background:#432522!important;color:#ffc2b8!important}
+:root[data-mode="night"] .tkgame .tksheet .tktier.t0{background:var(--nt-s3)!important;color:var(--ink2)!important}
+:root[data-mode="night"] .tkgame .tksheet .tktier.t1{background:#22304a!important;color:#9fc0ff!important}
+:root[data-mode="night"] .tkgame .tksheet .tktier.t2{background:#35264d!important;color:#d0b0ff!important}
+:root[data-mode="night"] .tkgame .tksheet .tktier.t3{background:#463a17!important;color:#ffd970!important}
+:root[data-mode="night"] .tkgame .tksheet .tkdex-n{background:var(--nt-s2)!important;color:var(--ink2)!important}
+:root[data-mode="night"] .tkgame .tksheet .tkdex-n.full{background:#203b33!important;color:#9fe0c4!important}
+:root[data-mode="night"] .tkgame .tksheet .tkcd{background:#463a17!important;color:#ffd970!important}
+:root[data-mode="night"] .tkgame .tksheet .tkfull,:root[data-mode="night"] .tkgame .tksheet summary,:root[data-mode="night"] .tkgame .tksheet li{color:#ffb38a!important}
+:root[data-mode="night"] .tkgame .tksheet .tkmore summary{color:var(--ink3)!important}
+:root[data-mode="night"] .tkgame .tksheet .up,:root[data-mode="night"] .tkgame .tksheet .tkmk2-p.hi,:root[data-mode="night"] .tkgame .tksheet .tkmk2-d.up{color:var(--ok)!important}
+:root[data-mode="night"] .tkgame .tksheet .dn,:root[data-mode="night"] .tkgame .tksheet .tkmk2-p.lo,:root[data-mode="night"] .tkgame .tksheet .tkmk2-d.dn{color:var(--ng)!important}
+:root[data-mode="night"] .tkgame .tksheet .tkpill{background:var(--nt-s2)!important}
+:root[data-mode="night"] .tkgame .tksheet .tklg-i{background:var(--nt-s2)!important}
+:root[data-mode="night"] .tkgame .tksheet .tklg{background:var(--nt-s1)!important}
+:root[data-mode="night"] .tkgame .tksheet .tklg.new{background:rgba(255,134,163,.1)!important}
+:root[data-mode="night"] .tkgame .tksheet .field{background:var(--nt-s1)!important;color:var(--ink)!important;border-color:var(--line2)!important}
+:root[data-mode="night"] .tkgame .tksheet .tkshp{filter:brightness(.82) saturate(.9)}
+:root[data-mode="night"] .tkgame .tksheet .tkmk2 tr,:root[data-mode="night"] .tkgame .tksheet .tkmk2 td,:root[data-mode="night"] .tkgame .tksheet .tkmk2 th{border-color:var(--line)!important}
+
+:root[data-mode="night"] .tkgame .tksheet .card .ot,:root[data-mode="night"] .tkgame .tksheet .tklg,:root[data-mode="night"] .tkgame .tksheet .tkdexh-n b,:root[data-mode="night"] .tkgame .tksheet .tkdx.on b,:root[data-mode="night"] .tkgame .tksheet .tkcbs b,:root[data-mode="night"] .tkgame .tksheet .tkcb-d,:root[data-mode="night"] .tkgame .tksheet span:not([class]),:root[data-mode="night"] .tkgame .tksheet .card.tiny{color:var(--ink)!important}
+:root[data-mode="night"] .tkgame .tksheet .tkseg2 button:not(.on),:root[data-mode="night"] .tkgame .tksheet .tktier.t0{color:var(--ink2)!important}
+
+/* bể cá tự đặt bảng màu sáng riêng (.tkgame --ink…), nên ban đêm gán lại bằng màu đêm của app (lấy ở :root rồi truyền xuống) */
+:root[data-mode="night"]{--nk-ink:var(--ink);--nk-ink2:var(--ink2);--nk-ink3:var(--ink3);--nk-line:var(--line);--nk-line2:var(--line2);--nk-card:var(--card-solid)}
+:root[data-mode="night"] .tkgame .tksheet{--ink:var(--nk-ink);--ink2:var(--nk-ink2);--ink3:var(--nk-ink3);--line:var(--nk-line);--line2:var(--nk-line2);--card:var(--nk-card);--ol:var(--nk-ink)}
+:root[data-mode="night"] .tkgame .tksheet .tkname{color:var(--ink)!important;background:transparent!important}
+:root[data-mode="night"] .tkgame .tksheet .tkname::placeholder{color:var(--ink)!important;opacity:.92}
+:root[data-mode="night"] .tkgame .tksheet .tkshp .tktier,:root[data-mode="night"] .tkgame .tksheet .tksh>.tktier{background:rgba(20,14,18,.6)!important;color:#fff!important}
