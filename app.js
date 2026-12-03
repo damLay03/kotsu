@@ -3480,7 +3480,7 @@ const PAD=(()=>{
   function clickable(el){return el&&el.closest('button,a[href],input,select,textarea,label,[data-tab],[data-sub],[data-fi],[data-study],[data-flipd],[data-sec],.dn,[tabindex],.fc,.frow,.opt,[onclick]')}
   function hover(){const el=clickable(under());if(el!==hov){if(hov)hov.classList.remove('padhover');hov=el;if(el)el.classList.add('padhover')}}
   function moveCursor(dx,dy){const c=cursorEl();cx=Math.max(2,Math.min(innerWidth-2,cx+dx));cy=Math.max(2,Math.min(innerHeight-2,cy+dy));
-    c.style.transform=`translate(${cx}px,${cy}px)`;c.classList.add('on');cmoved=Date.now();hover()}
+    c.style.transform=`translate(${cx}px,${cy}px)`;c.classList.add('on');cmoved=Date.now();hover();if(pick.on)pick.at(cx,cy)}
   function mclick(){if(!cur)return;const el=under();if(!el)return;const o={bubbles:true,cancelable:true,clientX:cx,clientY:cy,view:window,button:0};
     cur.classList.add('tap');setTimeout(()=>cur&&cur.classList.remove('tap'),160);cmoved=Date.now();
     try{el.dispatchEvent(new PointerEvent('pointerdown',Object.assign({pointerType:'mouse',isPrimary:true},o)))}catch(e){}el.dispatchEvent(new MouseEvent('mousedown',o));
@@ -3504,9 +3504,14 @@ const PAD=(()=>{
       const sl=window.getSelection();let k=0;
       if(last&&last.key===qkey()){k=Math.min(last.k,segs.length-1);if(txt(k)!==last.w){let best=-1,bd=1e9;segs.forEach((x,m)=>{if(txt(m)===last.w&&Math.abs(m-last.k)<bd){bd=Math.abs(m-last.k);best=m}});if(best>=0)k=best}}
       if(sl&&sl.rangeCount&&!sl.isCollapsed){const n0=sl.getRangeAt(0).startContainer;const f=segs.findIndex(x=>x.n===n0);if(f>=0)k=f}
+      if(cursorOn()){const f=segAt(cx,cy);if(f>=0)k=f}
       i=j=k;P.on=true;document.body.classList.add('padpick');
       if(!bar){bar=document.createElement('div');bar.className='padpickbar';document.body.appendChild(bar)}
       bar.innerHTML=`<b class="jp"></b><span>${chip(14)}${chip(15)} ${L('đổi từ','move')}</span><span>${chip(12)} ${L('nối thêm','extend')}</span><span>${chip(13)} ${L('bớt','shrink')}</span><span>${chip(0)} ${L('thêm vào Từ chờ soạn','save word')}</span><span>${chip(1)} ${L('thôi','cancel')}</span>`;show()};
+    const segAt=(x,y)=>{let n=null,o=0;if(document.caretRangeFromPoint){const r=document.caretRangeFromPoint(x,y);if(r){n=r.startContainer;o=r.startOffset}}
+      else if(document.caretPositionFromPoint){const r=document.caretPositionFromPoint(x,y);if(r){n=r.offsetNode;o=r.offset}}
+      if(!n||n.nodeType!==3)return -1;let k=segs.findIndex(x=>x.n===n&&o>=x.s&&o<x.e);if(k<0)k=segs.findIndex(x=>x.n===n&&o===x.e);return k};
+    P.at=(x,y)=>{if(!P.on)return;const k=segAt(x,y);if(k>=0&&(k!==i||j!==i)){i=j=k;show()}};
     P.stop=()=>{if(P.on&&segs[i])last={key:qkey(),k:i,w:txt(i)};P.on=false;document.body.classList.remove('padpick');if(bar){bar.remove();bar=null}const sl=window.getSelection();if(sl)sl.removeAllRanges()};
     P.btn=b=>{const same=k=>segs[k]&&segs[i]&&segs[k].n===segs[i].n&&segs[k].s===segs[j].e;
       if(b===14||b===4){if(i>0){i--;j=i;show()}}
