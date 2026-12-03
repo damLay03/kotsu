@@ -1437,7 +1437,10 @@ function tankScreen(){try{if(typeof SYNC!=='undefined'&&SYNC.run&&Date.now()-TKS
     </div>
    <div class="tksheet open v114" id="tksheet"><div class="tksh-h"><b id="tksht" hidden>${(tabs.find(x=>x[0]===TKTAB)||tabs[0])[1]}</b><div class="tkshtabs">${tabs.map(([k,l,ic])=>`<button data-tks="${k}" class="mk-${k} ${TKTAB===k?'on':''}">${TKI[ic]}<span>${l}</span></button>`).join('')}</div></div><div class="tksh-b" id="tkshb"><div id="tkpanel"></div></div></div>
   </div></div>`);
-  tkNoPellets();TKV=tkMount($('#tkview'),{edit:true,onEat:(id,k,fid)=>{TKSND.play('eat');TKDBG.e++;const T0=tank();if(!tkAte(T0,fid,k)){TKDBG.f++;if(fid&&(T0.pf||{})[fid]){const pf=Object.assign({},T0.pf);delete pf[fid];T0.pf=pf;T0.mt=Date.now()}return}tkFeed(id,k,1);const T=tank(),o=TKV.fish().find(x=>x.id===id);if(o&&T.fish[id])o.f=T.fish[id]}});
+  tkNoPellets();TKV=tkMount($('#tkview'),{edit:true,onEat:(id,k,fid)=>{TKSND.play('eat');TKDBG.e++;const T0=tank();if(!tkAte(T0,fid,k)){TKDBG.f++;if(fid&&(T0.pf||{})[fid]){const pf=Object.assign({},T0.pf);delete pf[fid];T0.pf=pf;T0.mt=Date.now()}return}tkFeed(id,k,1);const T=tank(),all=TKV.fish(),o=all.find(x=>x.id===id);if(o&&T.fish[id])o.f=T.fish[id];
+    // bản 198: một phần trùn chỉ là một nắm trùn, mấy con cá bột đang đói ở gần cùng ăn chung (tối đa 4 con nữa)
+    if(k==='lw'&&o&&T.fish[id]&&T.fish[id].fry){const now=Date.now();all.filter(p=>p!==o&&p.f&&p.f.fry&&!p.f.dead&&T.fish[p.id]&&!T.fish[p.id].del&&tkBel(T.fish[p.id],now)<.85&&Math.hypot(p.x-o.x,p.y-o.y)<150)
+      .sort((a,b)=>Math.hypot(a.x-o.x,a.y-o.y)-Math.hypot(b.x-o.x,b.y-o.y)).slice(0,4).forEach(p=>{tkFeed(p.id,k,1);const T2=tank();if(T2.fish[p.id])p.f=T2.fish[p.id];p.jaw=1})}}});
   {const T=tank();tkPfMigrate(T);tkAteFold(T);tkFoodSync(T)}
   const hasAir=()=>Object.values(tank().items||{}).some(v=>!v.del&&v.k==='air');
   // âm thanh cần một lần chạm mới phát được; rời tab thì tắt
