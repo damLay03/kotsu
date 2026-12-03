@@ -3520,9 +3520,10 @@ const PAD=(()=>{
     const c=ctx();let a=c!=='all'?map(c)[b]:undefined;if(a===undefined||a==='inherit')a=map('all')[b];
     if(a&&a!=='none'){run(a);shown=Date.now();legend()}}
   function scrollAt(dy){// cuộn vùng nằm dưới con trỏ (hoặc giữa màn hình)
-    let el=document.elementFromPoint(cursorOn()?cx:innerWidth/2,cursorOn()?cy:innerHeight/2);
+    let el=document.elementFromPoint(cur?cx:innerWidth/2,cur?cy:innerHeight/2);
+    if(cur&&el&&el.closest&&el.closest('.padcursor'))el=null;
     while(el&&el!==document.body){const cs=getComputedStyle(el);if(/(auto|scroll)/.test(cs.overflowY)&&el.scrollHeight>el.clientHeight+2){el.scrollTop+=dy;return true}el=el.parentElement}return false}
-  function scrollBy(dy){if(!on())return;if(scrollAt(dy))return;const f=[...document.querySelectorAll('.fvstage .face')].find(e=>vis(e)&&e.scrollHeight>e.clientHeight+2);
+  function scrollBy(dy){if(!on())return;if(scrollAt(dy))return;{const pp=!cur&&document.querySelector('.exsess #pp');if(pp){pp.scrollTop+=dy;return}}const f=[...document.querySelectorAll('.fvstage .face')].find(e=>vis(e)&&e.scrollHeight>e.clientHeight+2);
     const tgt=FV&&f&&f.scrollHeight>f.clientHeight?f:(document.querySelector('.sess')&&document.querySelector('.sess').scrollHeight>document.querySelector('.sess').clientHeight?document.querySelector('.sess'):null);
     if(tgt)tgt.scrollTop+=dy;else window.scrollBy(0,dy)}
   function tick(t){raf=0;const g=pads()[0];if(!g){prev=[];return}const dt=lt?Math.min(50,t-lt)/16.7:1;lt=t;
@@ -3532,11 +3533,8 @@ const PAD=(()=>{
       else if(p&&prev[i]&&(i>=12&&i<=15||(i===6||i===7)&&ctx()==='ex')&&t-held[i]>380){held[i]=t-(i<8?340:300);press(i)}
       prev[i]=p});
     const dz=.12,cv=v=>{const a=Math.abs(v);if(a<dz)return 0;const k=(a-dz)/(1-dz);return Math.sign(v)*(k*k*.75+k*.25)};
-    // luyện đề có bài đọc: cần trái cuộn bài đọc, cần phải cuộn câu hỏi và đáp án
-    const split=on()&&ctx()==='ex'&&!pick.on?document.querySelector('.exsess #pp'):null,pq=split&&document.querySelector('.exsess #pq');
-    const y1=cv(g.axes[1]||0);if(y1){if(split)split.scrollTop+=y1*30*dt;else scrollBy(y1*30*dt)}
-    const cz=v=>Math.hypot(g.axes[2]||0,g.axes[3]||0)<.28?0:cv(v);const mx=cz(g.axes[2]||0),my=cz(g.axes[3]||0);
-    if(pq){if(my)pq.scrollTop+=my*30*dt}else if((mx||my)&&on())moveCursor(mx*20*dt,my*20*dt);
+    const y1=cv(g.axes[1]||0);if(y1)scrollBy(y1*30*dt);
+    const cz=v=>Math.hypot(g.axes[2]||0,g.axes[3]||0)<.28?0:cv(v);const mx=cz(g.axes[2]||0),my=cz(g.axes[3]||0);if((mx||my)&&on())moveCursor(mx*20*dt,my*20*dt);
     const x=g.axes[0]||0,y0=g.axes[1]||0;// cần trái gạt ngang = như phím trái/phải
     const st=Math.abs(x)>.6?(x>0?15:14):0;if(st&&!ax[0]){ax[0]=1;press(st)}else if(!st)ax[0]=0;
     raf=requestAnimationFrame(tick)}
