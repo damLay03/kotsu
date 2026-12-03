@@ -707,7 +707,7 @@ const TK_CFG={slots:6,shoph:4,gs:4,coin:400,dcoin:700,hardc:200,qcoin:1000,bcoin
 let FVACT=0;setInterval(()=>{try{if(document.hidden||!document.querySelector('.fvstage')||Date.now()-FVACT>60000)return;const r=+tkCfg().tlcoin||0;if(r>0)tkEarn({c:r/4})}catch(e){}},15000);
 // chỉ số từng loài: starve = số ngày từ no căng tới chết đói, cap = số mồi viên để no căng, grow = lượng mồi để gần trưởng thành
 const TK_SP={
-  piranha:{tier:0,n:['Cá piranha','Piranha'],price:400,starve:5,cap:10,grow:120,min:.55,max:1,spd:1.15,beh:'school',len:150,h:.62,mx:.42,nose:4,
+  piranha:{tier:0,n:['Cá piranha','Piranha'],price:360,starve:5,cap:10,grow:120,min:.55,max:1,spd:1.15,beh:'school',len:150,h:.62,mx:.42,nose:4,
     c:{back:'#5b6672',mid:'#aab6be',belly:'#d24a36',fin:'#c4472f',tail:'#4f5a64',eye:'#e2682e',ink:'#33373d'},pat:'speck',tail:'fork',teeth:3,jaw:1.15,
     d:['Đi theo đàn, thấy mồi là cả đàn lao vào giành. Đói nhanh.','Moves in a group and fights over food. Gets hungry fast.']},
   snakehead:{tier:0,n:['Cá lóc','Snakehead'],price:120,starve:12,cap:16,grow:200,min:.55,max:1.15,spd:.75,beh:'bottom',len:210,h:.27,mx:.35,nose:2,
@@ -722,7 +722,7 @@ const TK_SP={
   barracuda:{tier:2,n:['Cá nhồng','Barracuda'],price:1200,starve:6,cap:14,grow:240,min:.5,max:1.2,spd:1.3,beh:'cruise',len:230,h:.17,mx:.5,nose:1,
     c:{back:'#465867',mid:'#b5c2ca',belly:'#f2f4f2',fin:'#8a98a3',tail:'#5d6d7a',eye:'#d8d1a0',ink:'#2d343b'},pat:'bars',tail:'fork',teeth:3,jaw:1.25,snout:1,
     d:['Lượn vòng quanh bể không nghỉ, thấy mồi thì phóng tới.','Patrols in loops and darts at prey.']},
-  arowana:{tier:2,n:['Cá rồng','Arowana'],price:2000,starve:9,cap:18,grow:320,min:.45,max:1.3,spd:.7,beh:'surface',len:240,h:.26,mx:.38,nose:-6,
+  arowana:{tier:2,n:['Cá rồng','Arowana'],price:1200,starve:9,cap:18,grow:320,min:.45,max:1.3,spd:.7,beh:'surface',len:240,h:.26,mx:.38,nose:-6,
     c:{back:'#7e7b5c',mid:'#d8c27a',belly:'#f1e6b0',fin:'#b8a05a',tail:'#a08c4c',eye:'#c9a034',ink:'#3a3424'},pat:'scales',tail:'round',teeth:0,jaw:.9,barbel:1,
     d:['Lượn chậm sát mặt nước, đớp mồi ở trên, ít khi xuống đáy. Lớn rất chậm.','Glides near the surface and feeds from above. Grows slowly.']}};
 // màu biến thể: bậc càng cao càng đẹp, càng hiếm, càng mắc
@@ -767,10 +767,10 @@ Object.assign(TK_SP,{
   grouper:{tier:1,n:['Cá mú','Grouper'],price:800,starve:10,cap:18,grow:260,min:.5,max:1.25,spd:.7,beh:'ambush',len:190,h:.42,mx:.45,nose:3,
     c:{back:'#6a5444',mid:'#a88a6c',belly:'#e2cfb4',fin:'#7d6150',tail:'#6e5646',eye:'#e0b04a',ink:'#33281f'},pat:'dspots',tail:'round',teeth:1,jaw:1.25,
     d:['Ở cạnh đá và lũa, miệng rộng hút mồi một phát là gọn.','Lurks by rocks and wood and inhales prey in one gulp.']},
-  datnoid:{tier:2,n:['Cá hường vện','Siamese tigerfish'],price:4800,starve:8,cap:12,grow:180,min:.5,max:1.1,spd:.6,beh:'hover',len:170,h:.5,mx:.45,nose:4,
+  datnoid:{tier:2,n:['Cá hường vện','Siamese tigerfish'],price:260,starve:8,cap:12,grow:180,min:.5,max:1.1,spd:.6,beh:'hover',len:170,h:.5,mx:.45,nose:4,
     c:{back:'#5a4a2e',mid:'#d8c48c',belly:'#efe3bc',fin:'#c9b276',tail:'#c2aa6c',eye:'#e0a030',ink:'#2e271a'},pat:'vbars',tail:'round',teeth:0,jaw:1.2,
     d:['Đứng lặng giữa nước, đầu hơi chúi xuống, rình rồi đớp rất nhanh.','Holds still with its head tilted down, then strikes fast.']},
-  gar:{tier:2,n:['Cá sấu hỏa tiễn','Alligator gar'],price:1000,starve:14,cap:16,grow:300,min:.5,max:1.4,spd:.8,beh:'lurktop',len:250,h:.14,mx:.5,nose:0,
+  gar:{tier:2,n:['Cá sấu hỏa tiễn','Alligator gar'],price:480,starve:14,cap:16,grow:300,min:.5,max:1.4,spd:.8,beh:'lurktop',len:250,h:.14,mx:.5,nose:0,
     c:{back:'#5e6a4a',mid:'#a7ad86',belly:'#e6e2c8',fin:'#7a7350',tail:'#6b6646',eye:'#d8b24a',ink:'#2e3124'},pat:'gar',tail:'round',teeth:3,jaw:1.4,snout:1,
     d:['Trôi sát mặt nước như khúc gỗ, mõm dài đầy răng. Chịu đói cực giỏi.','Drifts at the surface like a log. Can go very long without food.']}});
 const TK_IT={
@@ -824,7 +824,7 @@ Object.assign(TK_SP,{
   oscar:{tier:0,n:['Cá tai tượng da beo','Oscar'],price:600,starve:10,cap:16,grow:220,min:.5,max:1.15,spd:.8,beh:'hover',len:180,h:.5,mx:.45,nose:4,
     c:{back:'#3a3430',mid:'#6e5a48',belly:'#e0763a',fin:'#4a403a',tail:'#463c34',eye:'#e04a2a',ink:'#221e1a'},pat:'marble',tail:'round',teeth:0,jaw:1.2,
     d:['Khôn, nhận ra chủ, lượn chậm rồi đớp mồi một phát rất mạnh.','Smart and curious; cruises slowly then gulps prey hard.']},
-  bichir:{tier:1,n:['Cá khủng long','Bichir'],price:800,starve:15,cap:14,grow:240,min:.5,max:1.2,spd:.55,beh:'bottom',len:220,h:.16,mx:.4,nose:1,
+  bichir:{tier:1,n:['Cá khủng long','Bichir'],price:400,starve:15,cap:14,grow:240,min:.5,max:1.2,spd:.55,beh:'bottom',len:220,h:.16,mx:.4,nose:1,
     c:{back:'#4e4a3a',mid:'#8c8466',belly:'#ddd6b8',fin:'#6c664c',tail:'#5e5842',eye:'#d8a840',ink:'#2a2820'},pat:'blotch',tail:'round',teeth:1,jaw:1.05,snout:1,
     d:['Hóa thạch sống, bò dưới đáy bằng vây ngực, lâu lâu ngoi lên hớp khí.','A living fossil that crawls on the bottom and gulps air.']},
   wolf:{tier:1,n:['Cá sói','Wolf fish'],price:1600,starve:12,cap:14,grow:220,min:.5,max:1.2,spd:.9,beh:'ambush',len:200,h:.3,mx:.42,nose:3,
