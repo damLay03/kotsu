@@ -710,7 +710,7 @@ const TK_SP={
   piranha:{tier:0,n:['Cá piranha','Piranha'],price:400,starve:5,cap:10,grow:120,min:.55,max:1,spd:1.15,beh:'school',len:150,h:.62,mx:.42,nose:4,
     c:{back:'#5b6672',mid:'#aab6be',belly:'#d24a36',fin:'#c4472f',tail:'#4f5a64',eye:'#e2682e',ink:'#33373d'},pat:'speck',tail:'fork',teeth:3,jaw:1.15,
     d:['Đi theo đàn, thấy mồi là cả đàn lao vào giành. Đói nhanh.','Moves in a group and fights over food. Gets hungry fast.']},
-  snakehead:{tier:0,n:['Cá lóc','Snakehead'],price:1400,starve:12,cap:16,grow:200,min:.55,max:1.15,spd:.75,beh:'bottom',len:210,h:.27,mx:.35,nose:2,
+  snakehead:{tier:0,n:['Cá lóc','Snakehead'],price:120,starve:12,cap:16,grow:200,min:.55,max:1.15,spd:.75,beh:'bottom',len:210,h:.27,mx:.35,nose:2,
     c:{back:'#45412f',mid:'#7a7153',belly:'#d9d0b2',fin:'#5a5340',tail:'#4d4836',eye:'#d9a441',ink:'#2c2a22'},pat:'blotch',tail:'round',teeth:1,jaw:1,
     d:['Nằm im dưới đáy, lâu lâu ngoi lên đớp không khí. Rất chịu đói.','Rests on the bottom and rises to gulp air. Very hardy.']},
   pike:{tier:1,n:['Cá chó','Pike'],price:2000,starve:8,cap:14,grow:220,min:.5,max:1.2,spd:1,beh:'ambush',len:220,h:.22,mx:.4,nose:1,
@@ -752,13 +752,13 @@ function tkOffers(day,k){k=Math.max(1,k||1);const r=tkRng('kotsu-shop|'+day);con
     return Object.assign({},o,{g,eat,cm:Math.round(sp.len*size/10),price:Math.round(o.price*Math.max(1,1.1*Math.pow(size/sp.min,2))/1000)*1000})})}
 const TK_DTIER={weed:0,grass:0,pebble:0,air:0,fern:1,rock:1,wood:2,dusk:1,jade:2,deep:2,dark:1,white:1};
 Object.assign(TK_SP,{
-  goby:{tier:0,n:['Cá bống tượng','Marble goby'],price:200,starve:10,cap:12,grow:200,min:.55,max:1.15,spd:.5,beh:'sit',len:180,h:.3,mx:.35,nose:2,
+  goby:{tier:0,n:['Cá bống tượng','Marble goby'],price:60,starve:10,cap:12,grow:200,min:.55,max:1.15,spd:.5,beh:'sit',len:180,h:.3,mx:.35,nose:2,
     c:{back:'#4a3e2e',mid:'#8a7656',belly:'#d8cdb2',fin:'#6a5a44',tail:'#5a4c38',eye:'#c8a040',ink:'#2a241a'},pat:'marble',tail:'round',teeth:1,jaw:1.1,
     d:['Nằm im trên cát như cục đá, mồi bơi ngang qua thì bật lên đớp.','Sits on the sand like a stone and snaps at passing prey.']},
   peacock:{tier:1,n:['Cá hoàng đế','Peacock bass'],price:1000,starve:6,cap:14,grow:200,min:.5,max:1.2,spd:1.3,beh:'dash',len:190,h:.36,mx:.45,nose:2,
     c:{back:'#4c6a2c',mid:'#d8c040',belly:'#f0a040',fin:'#d86a2a',tail:'#7a8a3a',eye:'#d03a2a',ink:'#2a3018'},pat:'peacock',tail:'round',teeth:1,jaw:1.15,
     d:['Tuần tra khắp bể, rượt mồi tới cùng, có đốm mắt ở đuôi.','Patrols the whole tank and chases prey down.']},
-  knife:{tier:1,n:['Cá thát lát còm','Clown knifefish'],price:300,starve:9,cap:14,grow:220,min:.5,max:1.2,spd:.6,beh:'hover',len:210,h:.3,mx:.3,nose:3,
+  knife:{tier:1,n:['Cá thát lát còm','Clown knifefish'],price:160,starve:9,cap:14,grow:220,min:.5,max:1.2,spd:.6,beh:'hover',len:210,h:.3,mx:.3,nose:3,
     c:{back:'#5c5f66',mid:'#b9bdc4',belly:'#e8eaec',fin:'#a0a4aa',tail:'#9aa0a6',eye:'#d0c890',ink:'#2c2e33'},pat:'ocel',tail:'round',teeth:0,jaw:1,
     d:['Lơ lửng giữa nước, lượn bằng vây bụng dài như dải lụa, ăn chậm rãi.','Hovers mid-water, rippling its long ribbon fin.']},
   catfish:{tier:1,n:['Cá lăng đuôi đỏ','Redtail catfish'],price:800,starve:11,cap:20,grow:280,min:.5,max:1.3,spd:.65,beh:'bottom',len:220,h:.25,mx:.35,nose:2,
@@ -818,7 +818,7 @@ const TK_HAB={piranha:{act:'day',shy:.85,terr:0},snakehead:{act:'dusk',shy:.2,te
 const TK_AGG={piranha:.5,snakehead:.8,pike:.6,tiger:.7,barracuda:.3,arowana:.4,goby:.3,peacock:.7,knife:.1,catfish:.2,grouper:.5,datnoid:.4,gar:.2};
 // bản 135: thêm 6 loài săn mồi
 Object.assign(TK_SP,{
-  rodong:{tier:0,n:['Cá rô đồng','Climbing perch'],price:100,starve:12,cap:10,grow:150,min:.5,max:1,spd:1,beh:'dash',len:150,h:.38,mx:.42,nose:3,
+  rodong:{tier:0,n:['Cá rô đồng','Climbing perch'],price:32,starve:12,cap:10,grow:150,min:.5,max:1,spd:1,beh:'dash',len:150,h:.38,mx:.42,nose:3,
     c:{back:'#4a5530',mid:'#9aa060',belly:'#e4dcae',fin:'#7a7a44',tail:'#6c6c3c',eye:'#e0b040',ink:'#2a2e1c'},pat:'vbars',tail:'round',teeth:1,jaw:1.1,
     d:['Cá đồng quê, gan lì, đớp gì cũng được, còn ngoi lên thở không khí.','A tough paddy fish that eats anything and gulps air.']},
   oscar:{tier:0,n:['Cá tai tượng da beo','Oscar'],price:600,starve:10,cap:16,grow:220,min:.5,max:1.15,spd:.8,beh:'hover',len:180,h:.5,mx:.45,nose:4,
