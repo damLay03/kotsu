@@ -2041,6 +2041,11 @@ function vqHas(ix,w,r){w=vqNorm(w);if(!w)return [];if(ix.front.has(w))return [w]
   if(r){const ks=[...w].filter(ch=>KANJI.test(ch));return (ix.read[hira(r)]||[]).filter(f=>ks.some(k=>f.includes(k)))}return []}
 // danh sách chờ nằm trong S.vq (đồng bộ cùng cài đặt), hiện ở tab Luyện đề
 const vqList=()=>(S.vq=Array.isArray(S.vq)?S.vq:[]);
+// từ đã nằm trong Từ chờ soạn chưa: cùng chữ, hoặc cùng cách đọc (chữ kana / cùng kanji)
+function vqInList(w,r){w=vqNorm(w);if(!w)return null;const hw=isKana(w)?hira(w):'',hr=r?hira(vqNorm(r)):'';const ks=[...w].filter(ch=>KANJI.test(ch));
+  return vqList().find(x=>{const xw=vqNorm(x.w);if(xw===w)return true;const xr=x.r?hira(vqNorm(x.r)):(isKana(xw)?hira(xw):'');
+    if(hw&&(xr===hw||(isKana(xw)&&hira(xw)===hw)))return true;
+    if(hr&&xr===hr&&(!ks.length||ks.some(k=>xw.includes(k))))return true;return false})||null}
 function vqPush(w,r,m,ctx,src){vqList().push({w,r:r||'',m:m||'',ctx:ctx||'',src:src||'',at:Date.now()});(S.vqSeen=S.vqSeen||{})[w]=1}
 // bản 162–165 để từ chờ trong deck "Từ chờ soạn": chuyển sang danh sách rồi bỏ deck đó
 async function vqMigrate(ix){const n=S.vqHold||'Từ chờ soạn';const d=ix.decks.find(x=>x.name===n);if(!d)return false;
@@ -2057,7 +2062,7 @@ async function vqScan(){if(vqBusy)return null;vqBusy=true;try{
   const before=vqList().length;S.vq=vqList().filter(x=>!vqHas(ix,x.w,x.r).length);
   const have=new Set(S.vq.map(x=>x.w));const add=[];
   for(const [id,a] of Object.entries(S.ans)){const x=QI[id];if(!x||x.q.sec!=='moji'||!a.length)continue;const q=x.q;const l=a[a.length-1];if(l.ok&&!l.g)continue;
-    const w=vqNorm(q.tag);if(!w||!JPRE.test(w)||seen[w]||have.has(w))continue;const r=vqReading(q);
+    const w=vqNorm(q.tag);if(!w||!JPRE.test(w)||seen[w]||have.has(w))continue;const r=vqReading(q);if(vqInList(w,r)){seen[w]=1;continue}
     if(vqHas(ix,w,r).length){seen[w]=1;continue}
     vqPush(w,r,vqMeaning(q),q.type==='用法'?'':stripHtml(q.q),id);have.add(w);add.push(w)}
   if(add.length||S.vq.length!==before)save();return add.length?{n:add.length,words:add}:null}
@@ -2093,7 +2098,7 @@ function vqSelShow(){const sel=window.getSelection();const t=sel&&!sel.isCollaps
   const ctx=(node.closest('.stem,.opt,p,li,div')||node).textContent.trim().slice(0,140);
   vqBtn.onpointerdown=e=>e.preventDefault();vqBtn.onclick=()=>{vqBtn.remove();vqBtn=null;vqManual(t,ctx)}}
 async function vqManual(w,ctx){const ix=await vqIndex();const r=isKana(w)?w:'';
-  if(vqList().some(x=>x.w===w)){toast(L(`"${w}" đã nằm trong Từ chờ soạn`,`"${w}" is already waiting`));return}
+  {const inl=vqInList(w,r);if(inl){toast(inl.w===w?L(`"${w}" đã nằm trong Từ chờ soạn`,`"${w}" is already waiting`):L(`Từ chờ soạn đã có "${inl.w}" (giống "${w}")`,`"${inl.w}" (like "${w}") is already waiting`));return}}
   const hit=vqHas(ix,w,r);
   const doAdd=async()=>{vqPush(w,r,'',ctx,'');save();toast(L(`Đã thêm "${w}" vào Từ chờ soạn`,`Added "${w}"`))};
   if(!hit.length)return doAdd();
