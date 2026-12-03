@@ -532,7 +532,7 @@ function startFlipDeck(st,set,name){
   const all=st.cards.filter(c=>!c.susp&&set.has(c.deck)).sort((a,b)=>(rank[a.deck]-rank[b.deck])||createdAt(a)-createdAt(b)||String(a.id).localeCompare(String(b.id)));
   if(!all.length){toast(L('Deck này chưa có thẻ','This deck has no cards'));return}
   fixOneSided(all);
-  S.flipPos=S.flipPos||{};FV={decks:st.decks,key:'d:'+name,title:name.split('::').pop(),secs,col:new Set(ls.get('kotsu-fcol:'+name,null)||(secs.filter(x=>all.some(c=>c.deck===x.id)).length>1?secs.map(x=>x.id):[])),all,only:!!(S.flipOnly||{})[name],name,shuf:false,view:'list',i:0,show:false,auto:false};
+  S.flipPos=S.flipPos||{};FV={st,decks:st.decks,key:'d:'+name,title:name.split('::').pop(),secs,col:new Set(ls.get('kotsu-fcol:'+name,null)||(secs.filter(x=>all.some(c=>c.deck===x.id)).length>1?secs.map(x=>x.id):[])),all,only:!!(S.flipOnly||{})[name],name,shuf:false,view:'list',i:0,show:false,auto:false};
   flipItems();render()}
 function flipItems(){const F=FV;let it=F.all;if(F.only)it=it.filter(isStar);if(F.shuf)it=F.shufOrder?F.shufOrder.filter(c=>it.includes(c)):it;F.items=it;
   if(F.i>=it.length)F.i=Math.max(0,it.length-1)}
@@ -578,17 +578,21 @@ function renderFlipList(){
       <div class="meter flh-m"><i style="width:${rc?(()=>{const ds=F.all.filter(x=>x.deck===rc.deck);return (ds.indexOf(rc)+1)/ds.length*100})():0}%"></i></div>
 </div>
     ${N?groups.map((g,gi)=>{const open=!multi||!F.col.has(g.id);const ns=g.cards.filter(isStar).length;
-      const gcol=okColor(deckColor(g.id,F.decks));return `<section class="fsec c${gi%6+1}" ${gcol?`style="--acc:${gcol}"`:''}>${multi?`<button class="fsh" data-sec="${esc(g.id)}"><span class="car">${open?'▾':'▸'}</span><b>${esc(g.name)}</b><span class="tiny">${g.cards.length} ${L('thẻ','cards')}${ns?` · ★ ${ns}`:''}</span></button>`:''}
+      const gcol=okColor(deckColor(g.id,F.decks));return `<section class="fsec c${gi%6+1}" ${gcol?`style="--acc:${gcol}"`:''}>${multi?`<button class="fsh" data-sec="${esc(g.id)}"><span class="car">${open?'▾':'▸'}</span><b>${esc(g.name)}</b><span class="tiny">${g.cards.length} ${L('thẻ','cards')}${ns?` · ★ ${ns}`:''}</span>${F.st&&g.name!==F.title&&!F.shuf?`<span class="fopen">${L('Mở','Open')} ›</span>`:''}</button>`:''}
        ${open?`<div class="frows">${g.cards.map(row).join('')}</div>`:''}</section>`}).join('')
       :`<div class="card center tiny">${L('Chưa có thẻ ★ nào.','No starred cards.')}</div>`}
    </div>`);
   bindFlipTop();
-  $('#fvq').onclick=()=>{FV=null;TAB='home';render()};
+  $('#fvq').onclick=()=>{if(F.parent){FV=F.parent;flipItems();render();return}FV=null;TAB='home';render()};
   $$('[data-fi]').forEach(b=>b.onclick=e=>{if(e.target.closest('[data-fst]'))return;F.i=+b.dataset.fi;F.view='card';F.show=false;render()});
   if($('#fvgo'))$('#fvgo').onclick=()=>{const k=F.items.indexOf(rc);if(k<0)return;F.i=k;F.view='card';F.show=false;render()};
   $$('[data-fst]').forEach(b=>b.onclick=async e=>{e.stopPropagation();const c=F.items[+b.dataset.fst],on=!isStar(c);await setStar(c,on);b.classList.toggle('on',on);b.closest('.frow').classList.toggle('st',on);const s=$('#fvonly small');if(s)s.textContent=F.all.filter(isStar).length});
   $$('[data-sec]').forEach(b=>b.onclick=e=>{if(e.target.closest('[data-sgo]')){F.i=+e.target.closest('[data-sgo]').dataset.sgo;F.view='card';F.show=false;return render()}
-    const id=b.dataset.sec;F.col.has(id)?F.col.delete(id):F.col.add(id);ls.set('kotsu-fcol:'+F.name,[...F.col]);const y=$('.flist').scrollTop;renderFlipList();$('.flist').scrollTop=y});
+    const id=b.dataset.sec;
+    // bản 206: chạm tên mục con (vd N3 trong Ngữ pháp) mở hẳn deck đó như khi bấm deck N3; chạm mũi tên thì chỉ gập/mở
+    const sc=F.secs.find(x=>x.id===id),sub=sc&&F.st&&sc.name!==F.title?F.name+'::'+sc.name:'';
+    if(sub&&!e.target.closest('.car')){const par=FV,tr=deckTree(F.st);if(tr.nodes[sub]){startFlipDeck(F.st,nodeSet(F.st,tr,sub),sub);if(FV&&FV!==par)FV.parent=par;return}}
+    F.col.has(id)?F.col.delete(id):F.col.add(id);ls.set('kotsu-fcol:'+F.name,[...F.col]);const y=$('.flist').scrollTop;renderFlipList();$('.flist').scrollTop=y});
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);const c=F.items[+e.target.dataset.th];
     const m=String(c.front).match(/<img[^>]*>/i);if(m){e.target.innerHTML=m[0];ANKI.hydrate(e.target)}}),{rootMargin:'300px'});
   $$('[data-th]').forEach(x=>io.observe(x));

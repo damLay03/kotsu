@@ -2333,3 +2333,7 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
  .sess.exsess .split:has(#pp) .grip i{width:5px;height:44px}
  .sess.exsess .split:has(#pp) .pane-q{min-width:0;padding-top:4px}
 }
+/* bản 206: mũi tên chỉ gập/mở, chạm tên mục thì mở deck con */
+.fsh .car{width:34px;height:34px;margin:-10px -4px -10px -10px;display:grid;place-items:center;border-radius:10px}
+.fsh .car:hover{background:var(--line)}
+.fsh .fopen{margin-left:auto;font-size:13px;font-weight:800;color:var(--ink3);padding:4px 10px;border-radius:999px;border:1px solid var(--line)}
