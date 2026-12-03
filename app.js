@@ -719,7 +719,7 @@ const TK_SP={
   tiger:{tier:1,n:['Cá hổ','Tigerfish'],price:8000,starve:4,cap:12,grow:160,min:.5,max:1.1,spd:1.6,beh:'dash',len:190,h:.33,mx:.45,nose:3,
     c:{back:'#566a78',mid:'#c6d0d4',belly:'#eef1ee',fin:'#e2602f',tail:'#d9542c',eye:'#f0b23c',ink:'#30363b'},pat:'stripes',tail:'fork',teeth:4,jaw:1.1,
     d:['Bơi nhanh, hung dữ, răng nhe ra ngoài. Đói nhanh nhất bể.','Fast and fierce, teeth always showing. Gets hungry fastest.']},
-  barracuda:{tier:2,n:['Cá nhồng','Barracuda'],price:1200,starve:6,cap:14,grow:240,min:.5,max:1.2,spd:1.3,beh:'cruise',len:230,h:.17,mx:.5,nose:1,
+  barracuda:{gone:1,tier:2,n:['Cá nhồng','Barracuda'],price:1200,starve:6,cap:14,grow:240,min:.5,max:1.2,spd:1.3,beh:'cruise',len:230,h:.17,mx:.5,nose:1,
     c:{back:'#465867',mid:'#b5c2ca',belly:'#f2f4f2',fin:'#8a98a3',tail:'#5d6d7a',eye:'#d8d1a0',ink:'#2d343b'},pat:'bars',tail:'fork',teeth:3,jaw:1.25,snout:1,
     d:['Lượn vòng quanh bể không nghỉ, thấy mồi thì phóng tới.','Patrols in loops and darts at prey.']},
   arowana:{tier:2,n:['Cá rồng','Arowana'],price:1200,starve:9,cap:18,grow:320,min:.45,max:1.3,spd:.7,beh:'surface',len:240,h:.26,mx:.38,nose:-6,
@@ -741,7 +741,7 @@ const tkFname=(sp,m)=>{const a=TK_SP[sp]||TK_SP.piranha,b=TK_MORPH[m]||TK_MORPH.
 // hàng trong ngày: sinh theo hạt là ngày, nên máy nào cũng thấy cùng 4 con cá và 2 món trang trí
 function tkRng(seed){let h=2166136261;for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619)}return ()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296}}
 // k = số đợt hàng mỗi ngày; đổi hàng nhanh gấp k thì đồ hiếm ra ít đi k lần, để tính cả ngày vẫn như cũ
-function tkOffers(day,k){k=Math.max(1,k||1);const r=tkRng('kotsu-shop|'+day);const W=[0,30/k,11/k,3/k];W[0]=100-W[1]-W[2]-W[3];const fishAll=[];Object.keys(TK_SP).forEach(sp=>Object.keys(TK_MORPH).forEach(m=>fishAll.push({kind:'fish',sp,m,t:tkTier(sp,m),price:tkPrice(sp,m)})));
+function tkOffers(day,k){k=Math.max(1,k||1);const r=tkRng('kotsu-shop|'+day);const W=[0,30/k,11/k,3/k];W[0]=100-W[1]-W[2]-W[3];const fishAll=[];tkSpLive().forEach(sp=>Object.keys(TK_MORPH).forEach(m=>fishAll.push({kind:'fish',sp,m,t:tkTier(sp,m),price:tkPrice(sp,m)})));
   const decAll=[...Object.keys(TK_IT).map(k=>({kind:'it',k,t:TK_DTIER[k]||0,price:TK_IT[k].price*TK_XU})),...Object.keys(TK_LIGHT).filter(k=>k!=='day').map(k=>({kind:'light',k,t:TK_DTIER[k]||0,price:TK_LIGHT[k].price*TK_XU})),...Object.keys(TK_SAND).filter(k=>k!=='light').map(k=>({kind:'sand',k,t:TK_DTIER[k]||0,price:TK_SAND[k].price*TK_XU})),
     {kind:'feeder',k:'feeder',t:1,price:TK_FEEDER},...[1,2,3].map(lv=>({kind:'filter',k:'f'+lv,lv,t:lv-1,price:TK_FILTER[lv].pr}))];
   const out=[],same=(a,b)=>a.kind===b.kind&&a.sp===b.sp&&a.m===b.m&&a.k===b.k;
@@ -764,7 +764,7 @@ Object.assign(TK_SP,{
   catfish:{tier:1,n:['Cá lăng đuôi đỏ','Redtail catfish'],price:800,starve:11,cap:20,grow:280,min:.5,max:1.3,spd:.65,beh:'bottom',len:220,h:.25,mx:.35,nose:2,
     c:{back:'#3b3a3c',mid:'#6b6a6e',belly:'#f4f1e8',fin:'#4a4a4e',tail:'#d24a2c',eye:'#cfc8a0',ink:'#232326'},pat:'cat',tail:'fork',teeth:0,jaw:1,barbel:2,
     d:['Sục râu dưới đáy tìm mồi, ăn rất nhiều, lớn nhanh.','Searches the bottom with its whiskers. Eats a lot and grows fast.']},
-  grouper:{tier:1,n:['Cá mú','Grouper'],price:800,starve:10,cap:18,grow:260,min:.5,max:1.25,spd:.7,beh:'ambush',len:190,h:.42,mx:.45,nose:3,
+  grouper:{gone:1,tier:1,n:['Cá mú','Grouper'],price:800,starve:10,cap:18,grow:260,min:.5,max:1.25,spd:.7,beh:'ambush',len:190,h:.42,mx:.45,nose:3,
     c:{back:'#6a5444',mid:'#a88a6c',belly:'#e2cfb4',fin:'#7d6150',tail:'#6e5646',eye:'#e0b04a',ink:'#33281f'},pat:'dspots',tail:'round',teeth:1,jaw:1.25,
     d:['Ở cạnh đá và lũa, miệng rộng hút mồi một phát là gọn.','Lurks by rocks and wood and inhales prey in one gulp.']},
   datnoid:{tier:2,n:['Cá hường vện','Siamese tigerfish'],price:260,starve:8,cap:12,grow:180,min:.5,max:1.1,spd:.6,beh:'hover',len:170,h:.5,mx:.45,nose:4,
@@ -857,6 +857,9 @@ function tkHabTxt(sp){const h=tkHab(sp),a=[];a.push(h.act==='day'?L('Hoạt đ�
   if(h.shy>=.6)a.push(L('Nhát, gõ kính là chạy trốn.','Skittish, flees when startled.'));if(h.terr)a.push(L('Giữ lãnh thổ, đuổi cá khác ra khỏi chỗ mình.','Territorial, chases others away.'));
   if(h.air)a.push(L('Thở được khí trời, hay ngoi lên đớp không khí.','Breathes air, rises to gulp it.'));if(h.jump)a.push(L('Hay nhảy khỏi mặt nước.','Likes to jump.'));if(h.cann)a.push(L('Đói thì ăn cả đồng loại.','Eats its own kind when starving.'));return a.join(' ')}
 const TK_STARTERS=['piranha','snakehead','peacock'];
+// bản 200: bỏ cá biển (nhồng, mú) khỏi cửa hàng/sổ tay/chợ. Con nào đang nuôi thì vẫn giữ nguyên
+const tkSpLive=()=>Object.keys(TK_SP).filter(k=>!TK_SP[k].gone);
+const tkSpOwned=k=>{try{return tkSvIds?Object.values(tank().fish||{}).some(f=>f.sp===k&&!f.del&&!f.dead):false}catch(e){return false}};
 // bể chính là S.tank (giữ nguyên để đồng bộ cũ), các bể khác nằm trong S.tank2 {id:bể}; bể đang chọn lưu riêng từng máy
 let TKCUR=(()=>{try{return localStorage.getItem('kotsu-tkcur')||'main'}catch(e){return 'main'}})();
 function tkSetCur(id){TKCUR=id;try{localStorage.setItem('kotsu-tkcur',id)}catch(e){}}
@@ -1676,7 +1679,7 @@ function tkPanel(){tkInv();const p=$('#tkpanel');if(!p)return;const T=tank(),now
     $$('[data-tkus]').forEach(b=>b.onclick=()=>{T.sand=b.dataset.tkus;T.smt=T.mt=Date.now();save();apply('tk-s-',/tk-s-\w+/,T.sand);tkPanel()});
     $$('[data-tkbp]').forEach(b=>b.onclick=()=>{const [k,n,pr]=TK_PACK[+b.dataset.tkbp];if(!pay(pr,'moi'))return;tkAdd('earn',k,n);save();toast(L(`Đã mua ${n} ${TK_PREY[k].n[0].toLowerCase()}`,`Bought ${n} ${TK_PREY[k].n[1].toLowerCase()}`));tkPanel();tkInv()});return}
   if(TKTAB==='book'){const sub=[['dex',L('Loài cá','Species')],['item',L('Vật phẩm','Items')],['coin',L('Sổ tiền','Coin book')]];let body='';
-    if(TKBOOK==='dex'){const dx=tkDexScan(),ms=Object.keys(TK_MORPH),sps=Object.keys(TK_SP),tot=sps.length*ms.length;const keys=Object.keys(dx).filter(k=>{const [a,b]=k.split('|');return TK_SP[a]&&TK_MORPH[b]});const born=keys.filter(k=>dx[k].b&&TK_MORPH[k.split('|')[1]].t>0).length;
+    if(TKBOOK==='dex'){const dx=tkDexScan(),ms=Object.keys(TK_MORPH),sps=Object.keys(TK_SP).filter(k=>!TK_SP[k].gone||Object.keys(dx).some(x=>x.split('|')[0]===k)),tot=sps.length*ms.length;const keys=Object.keys(dx).filter(k=>{const [a,b]=k.split('|');return TK_SP[a]&&TK_MORPH[b]});const born=keys.filter(k=>dx[k].b&&TK_MORPH[k.split('|')[1]].t>0).length;
       if(TKWIKI&&TK_SP[TKWIKI])body=tkWikiPage(TKWIKI,dx,ms);
       else{const byT=[0,1,2,3].map(t=>sps.filter(k=>TK_SP[k].tier===t)).filter(x=>x.length);
        body=`<div class="tkwi-h"><div><b>${keys.length}</b><span>/ ${tot} ${L('loài và màu đã nuôi','species and colours raised')}</span></div><div class="fxbar"><i style="width:${keys.length/tot*100}%"></i></div><p>${L(`Bấm vào một loài để xem trang chi tiết: ăn gì, đẻ thế nào, bán được bao nhiêu. Đã có ${born} màu hiếm do cá trong bể đẻ ra.`,`Tap a species for its page. ${born} rare colours were born in your tanks.`)}</p></div>`+
@@ -1717,7 +1720,7 @@ function tkPanel(){tkInv();const p=$('#tkpanel');if(!p)return;const T=tank(),now
      $$('[data-tkus]').forEach(b=>b.onclick=()=>{T.sand=b.dataset.tkus;T.smt=T.mt=Date.now();save();ap('tk-s-',/tk-s-\w+/,T.sand);tkPanel()})}
     return}
   if(TKTAB==='market'){const yd=new Date(Date.parse(dayKey())-864e5).toDateString();
-    const rows=Object.keys(TK_SP).map(k=>{const M=tkMarket(k),Y=tkMarket(k,yd),pc=Math.round(M.m*100),d=pc-Math.round(Y.m*100);return {k,pc,d,glut:M.glut>.3,big:Math.round(tkPrice(k,'base')*3*M.m/5)*5}}).sort((a,b)=>b.pc-a.pc);
+    const rows=Object.keys(TK_SP).filter(k=>!TK_SP[k].gone||tkSpOwned(k)).map(k=>{const M=tkMarket(k),Y=tkMarket(k,yd),pc=Math.round(M.m*100),d=pc-Math.round(Y.m*100);return {k,pc,d,glut:M.glut>.3,big:Math.round(tkPrice(k,'base')*3*M.m/5)*5}}).sort((a,b)=>b.pc-a.pc);
     p.innerHTML=`<div class="tksub"><span>${L('Giá đổi mỗi ngày. Dòng cá nào anh bán nhiều thì rớt giá, vài ngày không bán thì hồi lại.','Prices change daily. Selling a lot of one kind drops its price; it recovers after a few days.')}</span></div>
      <div class="card tkmk2"><div class="tkmk2-h"><span>${L('Loài cá','Species')}</span><span>${L('Giá hôm nay','Today')}</span><span>${L('So hôm qua','vs yesterday')}</span><span>${L('Cá lớn hết cỡ bán được','Fully grown sells for')}</span></div>
      ${rows.map(r=>`<div class="tkmk2-r"><span class="tkmk2-n">${L(TK_SP[r.k].n[0],TK_SP[r.k].n[1])}${r.glut?`<em>${L('đang ế','oversupplied')}</em>`:''}</span><span class="tkmk2-p ${r.pc>=110?'hi':r.pc<90?'lo':''}">${r.pc}%</span><span class="tkmk2-d ${r.d>0?'up':r.d<0?'dn':''}">${r.d>0?'+'+r.d+'%':r.d<0?r.d+'%':L('như cũ','same')}</span><span class="tkmk2-x">~${XU(r.big)}đ</span></div>`).join('')}
