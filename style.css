@@ -2183,3 +2183,24 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--bee-deep);out
 :root[data-mode="night"] .exc-p b.perf{color:#ffd970}
 :root[data-mode="night"] .exh-open:hover{background:rgba(255,255,255,.04)}
 .hsc .hfrom{font-style:normal;font-weight:700;font-size:12px;opacity:.6;margin-right:2px}
+
+/* v182: hồ sơ nuôi từng loài trong Sổ tay */
+.tkgame .tkprof{margin-top:12px;border-top:1px dashed var(--line,#e5e0ef);padding-top:10px}
+.tkgame .tkprof>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;font:800 14px var(--ui);color:var(--ink2,#4b4468)}
+.tkgame .tkprof>summary::-webkit-details-marker{display:none}
+.tkgame .tkprof>summary::before{content:"›";font-size:18px;line-height:1;transition:transform .2s}
+.tkgame .tkprof[open]>summary::before{transform:rotate(90deg)}
+.tkgame .tkpf{display:grid;gap:10px;margin-top:12px}
+@media (min-width:900px){.tkgame .tkpf{grid-template-columns:1fr 1fr}}
+.tkgame .tkpf-s{background:rgba(43,35,80,.04);border-radius:14px;padding:12px 14px;display:grid;gap:7px;align-content:start}
+.tkgame .tkpf-h{display:flex;align-items:center;gap:8px;color:var(--ink2,#4b4468);margin-bottom:2px}
+.tkgame .tkpf-h b{font:800 14px var(--ui);color:var(--ink,#2b2350)}
+.tkgame .tkpf-r{display:flex;gap:12px;justify-content:space-between;align-items:baseline;font-size:13px}
+.tkgame .tkpf-r span{color:var(--ink3,#6f6a88);flex:none}
+.tkgame .tkpf-r b{font-weight:700;color:var(--ink,#2b2350);text-align:right}
+.tkgame .tkpf-l{margin:2px 0 0;padding:0 0 0 18px;font-size:13px;color:var(--ink2,#4b4468);display:grid;gap:3px}
+.tkgame .tkpf-l b{color:var(--ink,#2b2350)}
+.tkgame .tkpf p.tiny{margin:2px 0 0;line-height:1.45}
+:root[data-mode="night"] .tkgame .tksheet .tkpf-s{background:rgba(255,255,255,.05)!important}
+:root[data-mode="night"] .tkgame .tksheet .tkprof>summary,:root[data-mode="night"] .tkgame .tksheet .tkpf li{color:var(--ink2)!important}
+.tkgame .tkpf-r{display:grid;grid-template-columns:118px 1fr;gap:10px;align-items:baseline}.tkgame .tkpf-r b{text-align:left}
