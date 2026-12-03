@@ -2048,3 +2048,19 @@ body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
 
 /* v175: ô bể ở trang chính chỉ hiện xu, đồng xu rõ */
 .tkmxu{display:inline-flex;align-items:center;gap:6px;font-size:15px;color:var(--ink)}.tkmxu b{font-weight:800}.tkmxu small{color:var(--ink2);font-size:13px}.tkcoin{flex:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.15))}
+/* v176 đánh bóng: thụt lề deck con chỉ ở cột tên, cột số luôn thẳng hàng */
+.deckrow{padding-left:0;--ind:18px}.deckrow .tw{margin-left:calc(var(--d)*var(--ind))}.deckrow .dn{min-width:0}
+@media (max-width:600px){.deckrow{--ind:12px}}
+/* danh sách đề: máy tính rộng xếp hai năm một hàng, mỗi năm hai đề, không để trống nửa màn */
+@media (min-width:1200px){.exyears{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}.exyears .exgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* số thứ tự đáp án canh giữa dòng chữ đầu (trước đây lệch lên trên khi chữ to) */
+.opt .n{margin-top:max(0px,calc(((var(--jp-size) - 1px) * 1.65 - 28px) / 2))}
+/* máy tính bảng (cột nội dung ~570px): 5 tab bể cá vừa một hàng, không bị cắt chữ Cài đặt */
+@media (min-width:601px) and (max-width:899px){.tkgame .tksheet .tkshtabs{justify-content:space-between}.tkgame .tksheet .tkshtabs button{padding:14px 6px 12px!important;gap:5px;font-size:13.5px!important}.tkgame .tksheet .tkshtabs button svg{width:17px;height:17px}}
+/* bảng bể cá đã có gap 12px: thẻ con không cộng thêm lề (trước đây khoảng cách thành 38px) */
+#tkpanel>.card{margin:0}
+/* nút Tạo file save mới rộng bằng các khối save phía trên */
+.tksv.tksv-newsave{width:100%;min-height:180px}
+.vqentry>.tiny:last-child{font-size:22px;line-height:1;color:var(--ink3)}
+/* vòng focus bàn phím cho mọi nút chưa có kiểu riêng */
+button:focus-visible,summary:focus-visible{outline:2px solid var(--bee-deep);outline-offset:2px}
