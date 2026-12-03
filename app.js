@@ -1262,7 +1262,7 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
   const spawnBub=(x,y,r)=>{if(bub.length>40)return;const e=document.createElement('i');e.className='tk-bub';FX.appendChild(e);bub.push({x,y,r:r||3+Math.random()*4,vy:-(40+Math.random()*40),ph:Math.random()*6,el:e})};
   const addFood=(kind,x,y0,fid)=>{const e=document.createElement(kind==='f'?'i':'img');if(kind==='f')e.className='tk-pel';else{e.className='tk-prey';tkSrc(e,tkPreyArt((TK_PREY[kind]||TK_PREY.l).art));if(kind==='lw')e.classList.add('worm');e.draggable=false}FX.appendChild(e);
     const o={kind,x:x==null?W*(.15+Math.random()*.7):x,y:kind==='f'||kind==='lc'?TOP+6:(y0==null?TOP+30:Math.max(TOP+20,Math.min(SAND-10,y0))),vx:(Math.random()-.5)*30,vy:kind==='f'?20:kind==='lw'?6:40,age:0,el:e,ph:Math.random()*6,dir:1,fid:fid||null};food.push(o);return o};
-  const eat=(o,fd)=>{fd.el.remove();food.splice(food.indexOf(fd),1);o.jaw=1;o.food=null;
+  const eat=(o,fd)=>{const ix=food.indexOf(fd);if(ix<0){o.food=null;return}fd.el.remove();food.splice(ix,1);o.jaw=1;o.food=null;fish.forEach(p=>{if(p.food===fd)p.food=null});
     for(let i=0;i<5;i++)spawnBub(fd.x+(Math.random()-.5)*14,fd.y,1.5+Math.random()*2);
     if(opt.onEat)opt.onEat(o.id,fd.kind,fd.fid)};
   // mục tiêu bơi theo tập tính
