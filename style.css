@@ -2308,3 +2308,11 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--bee-deep);out
 .tkgame .tksel.tksel0 .tiny{font:800 13px var(--ui);color:var(--ink3);letter-spacing:.02em}
 :root[data-mode="night"] .tkgame #tkpanel .field,:root[data-mode="night"] .tkgame #tkpanel select,:root[data-mode="night"] .tkgame #tkpanel input{color:var(--nk-ink)!important;-webkit-text-fill-color:var(--nk-ink)!important;background:rgba(255,255,255,.06)!important;border-color:var(--nk-line2)!important}
 :root[data-mode="night"] .tkgame #tkpanel select option{background:#2a2540;color:#fff}
+/* v185: bôi từ bằng tay cầm */
+.padpickbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 14px;max-width:calc(100vw - 24px);padding:10px 16px;border-radius:18px;background:rgba(29,43,68,.94);color:#fff;font:700 13px var(--ui);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.padpickbar b{font-size:22px;min-width:2em;text-align:center;color:#ffd75e}
+.padpickbar span{display:inline-flex;align-items:center;gap:4px;opacity:.9}
+body.padpick .vqbtn{display:none}
+body.padpick ::selection{background:#ffd75e;color:#1d2b44}
+.padpickbar .pbtn:not(.pb0):not(.pb1){background:#fff!important;color:#1d2b44!important;border-color:#fff!important}
+.padpickbar{width:max-content}

@@ -2010,7 +2010,7 @@ function renderSession(){
 }
 function check(q){
   const pick=SS.picks[q.id];SS.shown[q.id]=1;SS.justChecked=1;stopAudio();
-  const ok=pick===q.a;record(q,ok,SS.kind,Date.now()-SS.qt);
+  const ok=pick===q.a;SFX.play(ok?'exok':'exng');record(q,ok,SS.kind,Date.now()-SS.qt);
   if(SS.kind==='review')rate(q.id,ok?3:1);else if(!ok)rate(q.id,1);else if(S.cards[q.id])rate(q.id,3);
   save();runSave();renderSession();
 }
@@ -3120,6 +3120,8 @@ const SFX=(()=>{
       const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=900;a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(.08*vol(),t+.05);a.gain.linearRampToValueAtTime(.0001,t+.5);o.connect(f);f.connect(a);a.connect(out);o.start(t);l.start(t);o.stop(t+.52);l.stop(t+.52)}, // chó ong vo ve
     woof(t){tone(520,t,.16,'triangle',.2,900);tone(900,t+.16,.26,'triangle',.18,480)},  // meo~  // "gâu gâu" nhỏ
     done(t){[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,t+i*.09,.6,'sine',.16))},
+    exok(t){tone(1046.5,t,.22,'sine',.09);tone(1568,t+.06,.32,'sine',.07)},   // luyện đề đúng: "ting" nhẹ
+    exng(t){tone(330,t,.22,'sine',.08,300);tone(262,t+.08,.3,'sine',.06)},    // luyện đề sai: trầm, nhẹ
     open(t){tone(523.25,t,.25,'sine',.12);tone(783.99,t+.1,.4,'sine',.12)}};
   return {play(k){if(!on())return;try{init();if(ctx.state==='suspended')ctx.resume();P[k](ctx.currentTime+.01)}catch(e){}},set(v){S.sfx=v?1:0;save()},get on(){return on()}};
 })();
@@ -3377,20 +3379,20 @@ const PAD=(()=>{
     tabn:[L('Tab kế tiếp','Next tab')],tabp:[L('Tab trước','Previous tab')],
     sup:[L('Cuộn lên','Scroll up')],sdn:[L('Cuộn xuống','Scroll down')],
     exok:[L('Chốt đáp án / câu tiếp','Confirm / next')],exup:[L('Chọn đáp án trên','Previous option')],exdn:[L('Chọn đáp án dưới','Next option')],exau:[L('Phát / dừng audio','Play / pause audio')],
-    exnx:[L('Câu sau','Next question')],expv:[L('Câu trước','Previous question')]};
+    exnx:[L('Câu sau','Next question')],expick:[L('Bôi từ để thêm vào Từ chờ soạn','Pick a word to save')],expv:[L('Câu trước','Previous question')]};
   // mặc định theo bộ nút anh đang dùng trong Contanki (Xbox Series)
   const DEF={all:{11:'click',0:'select',1:'back',4:'tabp',5:'tabn',6:'sizedn',7:'sizeup',8:'back',9:'menu',12:'up',13:'down',14:'left',15:'right'},
     q:{0:'flip',1:'none',2:'none',3:'none',4:'undo',5:'none',12:'sup',13:'sdn'},a:{0:'good',1:'again',2:'again',3:'good',4:'undo',5:'none',12:'sup',13:'sdn'},
     flip:{0:'flip',1:'back',3:'star',12:'sup',13:'sdn',14:'prev',15:'next',4:'prev',5:'next'},
-    ex:{0:'exok',1:'back',2:'exau',3:'exau',4:'expv',5:'exnx',12:'exup',13:'exdn',14:'expv',15:'exnx'}};
+    ex:{0:'exok',1:'back',2:'exau',3:'expick',4:'expv',5:'exnx',12:'exup',13:'exdn',14:'expv',15:'exnx'}};
   const cfg=()=>S.pad||{};
   const on=()=>cfg().on!==0;
   const map=c=>Object.assign({},DEF[c]||{},(cfg().b||{})[c]||{});
   let shown=0,raf=0,prev=[],held={},cap=null,lastId='',hint=null,focusEl=null,ax=[0,0,0,0];
   const pads=()=>[...(navigator.getGamepads?navigator.getGamepads():[])].filter(g=>g&&g.connected);
-  function ctx(){if(document.querySelector('.veil'))return 'all';if(AK&&AK.list&&AK.list[AK.i])return AK.show?'a':'q';if(FV&&FV.view!=='list'&&FV.key)return 'flip';if(SS&&SS.key&&document.querySelector('.exsess'))return 'ex';return 'all'}
+  function ctx(){if(document.querySelector('.veil,.vqpop'))return 'all';if(AK&&AK.list&&AK.list[AK.i])return AK.show?'a':'q';if(FV&&FV.view!=='list'&&FV.key)return 'flip';if(SS&&SS.key&&document.querySelector('.exsess'))return 'ex';return 'all'}
   const vis=el=>{const r=el.getBoundingClientRect();return r.width>2&&r.height>2&&r.bottom>0&&r.top<innerHeight&&getComputedStyle(el).visibility!=='hidden'};
-  function items(){const root=[...document.querySelectorAll('.veil')].pop()||document;
+  function items(){const root=[...document.querySelectorAll('.veil,.vqpop')].pop()||document;
     const all=[...root.querySelectorAll('button,a[href],input,select,textarea,[data-tab],[data-sub],.dn,[tabindex]')].concat([...root.querySelectorAll('#app div,#app li,#app span')].filter(e=>e.onclick));
     return all.filter(e=>!e.disabled&&vis(e)&&!e.closest('.szpop:not(.open)'))}
   function mark(el){if(focusEl)focusEl.classList.remove('padfocus');focusEl=el;if(!el)return;el.classList.add('padfocus');try{el.focus({preventScroll:true})}catch(e){}el.scrollIntoView({block:'nearest',behavior:'smooth'})}
@@ -3402,7 +3404,7 @@ const PAD=(()=>{
     if(best)mark(best);else window.scrollBy({top:dy*160,behavior:'smooth'})}
   const key=k=>{const e={key:k,target:document.body,preventDefault(){},ctrlKey:false,metaKey:false};if(AK&&AK.key)AK.key(e);else if(FV&&FV.key)FV.key(e);else if(SS&&SS.key)SS.key(e)};
   const click=sel=>{const el=[...document.querySelectorAll(sel)].find(vis);if(el){el.click();return true}return false};
-  function back(){const v=[...document.querySelectorAll('.veil')].pop();if(v){const x=v.querySelector('.panel .iconbtn')||v.querySelector('.iconbtn');if(x)x.click();else v.remove();return}
+  function back(){const vq=document.querySelector('.vqpop [data-x="0"]');if(vq){vq.click();return}const v=[...document.querySelectorAll('.veil')].pop();if(v){const x=v.querySelector('.panel .iconbtn')||v.querySelector('.iconbtn');if(x)x.click();else v.remove();return}
     const p=document.querySelector('.szpop.open,#akpop.open');if(p){p.classList.remove('open');return}
     click('#fvq,#akq,#quit,#back,#eclose,#edx,#akb')}
   function tab(d){if(AK||SS||FV||document.querySelector('.veil'))return;const O=['home','browse','stats','exam','examstats','sys'];let i=O.indexOf(TAB);if(i<0)i=0;const n=O[(i+d+O.length)%O.length];
@@ -3416,7 +3418,7 @@ const PAD=(()=>{
       case 'back':back();break;
       case 'up':move(0,-1);break;case 'down':move(0,1);break;case 'left':move(-1,0);break;case 'right':move(1,0);break;
       case 'flip':key(' ');break;
-      case 'exok':key('Enter');break;case 'exup':key('ArrowUp');break;case 'exdn':key('ArrowDown');break;case 'exau':key(' ');break;case 'exnx':key('ArrowRight');break;case 'expv':key('ArrowLeft');break;case 'good':key('3');break;case 'again':key('1');break;
+      case 'exok':key('Enter');break;case 'exup':key('ArrowUp');break;case 'exdn':key('ArrowDown');break;case 'exau':key(' ');break;case 'exnx':key('ArrowRight');break;case 'expick':pick.start();break;case 'expv':key('ArrowLeft');break;case 'good':key('3');break;case 'again':key('1');break;
       case 'undo':if(AK)key('Backspace');break;
       case 'next':key('ArrowRight');break;case 'prev':key('ArrowLeft');break;case 'star':key('s');break;
       case 'sizeup':size(1);break;case 'sizedn':size(-1);break;
@@ -3440,9 +3442,35 @@ const PAD=(()=>{
     const t=el.closest('input,textarea,select');if(t){t.focus();if(t.tagName==='SELECT'&&t.showPicker)try{t.showPicker()}catch(e){}}
     el.dispatchEvent(new MouseEvent('click',o));setTimeout(hover,60)}
   setInterval(()=>{if(cur&&!cursorOn()){cur.classList.remove('on');if(hov){hov.classList.remove('padhover');hov=null}}},500);
+  // bôi từ bằng tay cầm: ←→ đổi từ, ↑ nối thêm từ sau, ↓ bớt, A thêm vào Từ chờ soạn, B/Y thoát
+  const pick=(()=>{let segs=[],i=0,j=0,bar=null;const P={on:false};
+    const seg=typeof Intl!=='undefined'&&Intl.Segmenter?new Intl.Segmenter('ja',{granularity:'word'}):null;
+    function collect(){const out=[];const roots=[...document.querySelectorAll('.exsess #pp,.exsess .stem,.exsess .opt .l>span:last-child,.exsess .opt .ex,.exsess .script')].filter(vis);
+      roots.forEach(r=>{const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){const t=n.nodeValue;if(!JPRE.test(t))continue;
+        const parts=seg?[...seg.segment(t)].map(x=>({s:x.index,e:x.index+x.segment.length,w:x.segment})):[...t.matchAll(/[぀-ヿ㐀-鿿豈-﫿々ー]+/g)].map(m=>({s:m.index,e:m.index+m[0].length,w:m[0]}));
+        parts.forEach(x=>{if(JPRE.test(x.w))out.push({n,s:x.s,e:x.e})})}});return out}
+    function show(){const a=segs[i],b=segs[j];if(!a||!b)return;const r=document.createRange();r.setStart(a.n,a.s);r.setEnd(b.n,b.e);const sl=window.getSelection();sl.removeAllRanges();sl.addRange(r);
+      const el=a.n.parentElement;if(el)el.scrollIntoView({block:'nearest',behavior:'smooth'});
+      if(bar){const t=vqNorm(r.toString());bar.querySelector('b').textContent=t}}
+    P.start=()=>{segs=collect();if(!segs.length){toast(L('Không có chữ Nhật để bôi','No Japanese text here'));return}
+      const sl=window.getSelection();let k=0;if(sl&&sl.rangeCount&&!sl.isCollapsed){const n0=sl.getRangeAt(0).startContainer;const f=segs.findIndex(x=>x.n===n0);if(f>=0)k=f}
+      i=j=k;P.on=true;document.body.classList.add('padpick');
+      if(!bar){bar=document.createElement('div');bar.className='padpickbar';document.body.appendChild(bar)}
+      bar.innerHTML=`<b class="jp"></b><span>${chip(14)}${chip(15)} ${L('đổi từ','move')}</span><span>${chip(12)} ${L('nối thêm','extend')}</span><span>${chip(13)} ${L('bớt','shrink')}</span><span>${chip(0)} ${L('thêm vào Từ chờ soạn','save word')}</span><span>${chip(1)} ${L('thôi','cancel')}</span>`;show()};
+    P.stop=()=>{P.on=false;document.body.classList.remove('padpick');if(bar){bar.remove();bar=null}const sl=window.getSelection();if(sl)sl.removeAllRanges()};
+    P.btn=b=>{const same=k=>segs[k]&&segs[i]&&segs[k].n===segs[i].n&&segs[k].s===segs[j].e;
+      if(b===14||b===4){if(i>0){i--;j=i;show()}}
+      else if(b===15||b===5){if(j<segs.length-1){i=j+1;j=i;show()}}
+      else if(b===12){const blk=x=>x.n.parentElement&&x.n.parentElement.closest('#pp,.stem,.opt,.script');const nx=segs[j+1];
+        if(nx&&j-i<8&&blk(nx)===blk(segs[j])&&(nx.n!==segs[j].n||nx.s===segs[j].e)){j++;show()}}
+      else if(b===13){if(j>i){j--;show()}}
+      else if(b===0){const t=vqNorm(window.getSelection().toString());const ctxEl=segs[i].n.parentElement;const c=ctxEl?(ctxEl.closest('.stem,.opt,p,li,div')||ctxEl).textContent.trim().slice(0,140):'';P.stop();if(t&&t.length<=20){vqManual(t,c);setTimeout(()=>{const x=document.querySelector('.vqpop [data-x="1"]');if(x)mark(x)},500)}}
+      else if(b===1||b===3)P.stop()};
+    return P})();
   function press(b){if(cap){const c=cap;cap=null;c(b);return}if(!on())return;
     if(b===0&&cursorOn()&&ctx()==='all'){mclick();return}
-    if(ctx()==='ex'&&SS&&SS.anyGo&&SS.goNext&&b!==8&&b!==9&&b!==16){SS.goNext();shown=Date.now();return}
+    if(pick.on){if(!document.querySelector('.exsess')){pick.stop();}else{pick.btn(b);return}}
+    if(ctx()==='ex'&&SS&&SS.anyGo&&SS.goNext&&b!==3&&b!==8&&b!==9&&b!==16){SS.goNext();shown=Date.now();return}
     const c=ctx();let a=c!=='all'?map(c)[b]:undefined;if(a===undefined||a==='inherit')a=map('all')[b];
     if(a&&a!=='none'){run(a);shown=Date.now();legend()}}
   function scrollAt(dy){// cuộn vùng nằm dưới con trỏ (hoặc giữa màn hình)
