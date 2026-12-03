@@ -2316,3 +2316,6 @@ body.padpick .vqbtn{display:none}
 body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 .padpickbar .pbtn:not(.pb0):not(.pb1){background:#fff!important;color:#1d2b44!important;border-color:#fff!important}
 .padpickbar{width:max-content}
+/* v187: chọn deck kiểm tra từ bôi đen */
+.vqdk .vqdc{border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:700;background:none;box-shadow:inset 0 0 0 1.5px var(--line2,rgba(0,0,0,.15));color:var(--ink2)}
+.vqdk .vqdc.on{background:var(--bee-soft);color:var(--ink);box-shadow:inset 0 0 0 2px var(--bee)}
