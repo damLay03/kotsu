@@ -1854,7 +1854,12 @@ function renderSession(){
   let nav='';
   if(exam)nav=`<div class="navq"><button class="btn line" id="prev" ${SS.i?'':'disabled'}>${L('Câu trước','Previous')}</button>${last?`<button class="btn bee" id="submit">${L('Nộp bài','Submit')}</button>`:`<button class="btn bee" id="next">${L('Câu sau','Next')}</button>`}</div>
     <details><summary>${L('Phiếu trả lời','Answer sheet')}</summary><div class="sheet">${SS.qs.map((x,k)=>`<button data-go="${k}" class="${SS.picks[x.id]!=null?'done':''} ${k===SS.i?'cur':''}">${k+1}</button>`).join('')}</div></details>`;
-  else if(SS.kind==='view'){if(shown)nav=`<div class="navq"><button class="btn bee" id="next">${last?L('Xem kết quả','See results'):L('Câu tiếp','Next')}</button></div>`}
+  else if(SS.kind==='view'){const wr=SS.qs.map((x,k)=>SS.picks[x.id]!==x.a?k:-1).filter(k=>k>=0),nw=wr.find(k=>k>SS.i);const b=[];
+    if(SS.i)b.push(`<button class="btn line" id="prev">${L('Câu trước','Previous')}</button>`);
+    if(!last)b.push(`<button class="btn line" id="next">${L('Câu sau','Next')}</button>`);
+    if(nw!=null)b.push(`<button class="btn bee" id="nextw">${L('Câu sai','Wrong')} ${nw+1}</button>`);else b.push(`<button class="btn bee" id="vback">${L('Về kết quả','Back to results')}</button>`);
+    nav=`<div class="navq">${b.join('')}</div>
+    <details class="sheetd" open><summary>${L('Phiếu trả lời','Answer sheet')} · ${SS.qs.length-wr.length}/${SS.qs.length} ${L('đúng','correct')}</summary><div class="sheet">${SS.qs.map((x,k)=>`<button data-go="${k}" class="${SS.picks[x.id]===x.a?'ok':'ng'} ${k===SS.i?'cur':''}">${k+1}</button>`).join('')}</div></details>`}
   else{const allDone=SS.qs.every(x=>SS.shown[x.id]);const b=[];
     if(SS.i)b.push(`<button class="btn line" id="prev">${L('Câu trước','Previous')}</button>`);
     if(!last)b.push(`<button class="btn ${shown&&!allDone?'bee':'line'}" id="next">${shown?L('Câu tiếp','Next'):L('Bỏ qua','Skip')}</button>`);
@@ -1893,7 +1898,9 @@ function renderSession(){
   const pv=$('#prev');if(pv)pv.onclick=()=>{SS.i--;SS.qt=Date.now();runSave();renderSession()};
   const tf=$('#tofirst');if(tf)tf.onclick=()=>{const k=SS.qs.findIndex(x=>!SS.shown[x.id]);if(k>=0){SS.i=k;SS.qt=Date.now();runSave();renderSession()}};
   const fn=$('#fin');if(fn)fn.onclick=()=>finish();
-  const sd=document.querySelector('.sheetd');if(sd)sd.ontoggle=()=>{S.sheetOpen=sd.open?1:0;save()};
+  const nwb=$('#nextw');if(nwb)nwb.onclick=()=>{const k=SS.qs.findIndex((x,k)=>k>SS.i&&SS.picks[x.id]!==x.a);if(k>=0){SS.i=k;renderSession();window.scrollTo(0,0)}};
+  const vb=$('#vback');if(vb)vb.onclick=()=>$('#quit').click();
+  const sd=document.querySelector('.sheetd');if(sd&&SS.kind!=='view')sd.ontoggle=()=>{S.sheetOpen=sd.open?1:0;save()};
   const gs=$('#guess');if(gs)gs.onclick=()=>{rate(q.id,1);const a=S.ans[q.id];if(a)a[a.length-1].g=1;save();toast(L('Đã cho vào ôn lại','Added to review'));gs.remove()};
   const sb=$('#submit');if(sb)sb.onclick=()=>{const left=SS.qs.filter(x=>SS.picks[x.id]==null).length;if(left&&!confirm(L(`Còn ${left} câu chưa chọn. Nộp bài?`,`${left} unanswered. Submit?`)))return;finish()};
   $$('[data-go]').forEach(b=>b.onclick=()=>{SS.i=+b.dataset.go;SS.qt=Date.now();runSave();renderSession()});
