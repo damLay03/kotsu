@@ -1737,7 +1737,7 @@ function lockScreen(err){
 
 /* ---------- đề thi ---------- */
 function examInfo(e){const H=S.exams[e.id]||[];const n=e.qs.length,d=e.qs.filter(q=>S.ans[q.id]).length;
-  const parts=e.parts.map(p=>{const h=H.filter(x=>x.name===p.name);const best=h.length?h.reduce((m,x)=>x.c/x.n>m.c/m.n?x:m):null;return {p,best}});
+  const parts=e.parts.map(p=>{const h=H.filter(x=>x.name===p.name);const best=h.length?h.map(x=>({c:hScore(x),n:hN(x)})).reduce((m,x)=>x.c/x.n>m.c/m.n?x:m):null;return {p,best}});
   return {n,d,parts,started:parts.some(x=>x.best)||d>0,done:parts.every(x=>x.best)}}
 const PSHORT={'moji':['Từ vựng','Vocabulary'],'bunpou+dokkai':['Ngữ pháp · Đọc','Grammar · Reading'],'choukai':['Nghe','Listening']};
 function ring(pct,size=54){const r=(size-8)/2,c=2*Math.PI*r;return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" class="rb"/><circle cx="${size/2}" cy="${size/2}" r="${r}" class="rf" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-pct)}"/><text x="50%" y="50%" dy=".35em" text-anchor="middle">${Math.round(pct*100)}%</text></svg>`}
@@ -1756,7 +1756,7 @@ function examList(){
   const card=e=>{const I_=info.get(e),[m]=(e.short||'').split('/');const pct=I_.n?I_.d/I_.n:0;
     return `<button class="excard m${m}" data-exo="${esc(e.id)}">
       <div class="exc-top"><div><small>${L('Tháng','Month')}</small><b>${esc(m)}</b></div>${ring(pct)}</div>
-      <div class="exc-parts">${I_.parts.map(({p,best})=>{const v=best?best.c/best.n:0;return `<div class="exc-p"><span>${esc(LL(PSHORT[p.key])||partName(p))}</span><i class="mb"><i class="${best?(v>=.6?'ok':'ng'):''}" style="width:${best?v*100:0}%"></i></i><b>${best?`${best.c}/${best.n}`:'—'}</b></div>`}).join('')}</div>
+      <div class="exc-parts">${I_.parts.map(({p,best})=>{const v=best?best.c/best.n:0;return `<div class="exc-p"><span>${esc(LL(PSHORT[p.key])||partName(p))}</span><i class="mb"><i class="${best?(v>=1?'perf':v>=.6?'ok':'ng'):''}" style="width:${best?v*100:0}%"></i></i><b class="${best&&best.c===best.n?'perf':''}">${best?`${best.c}/${best.n}`:'—'}</b></div>`}).join('')}</div>
     </button>`};
   shell(`${header()}
   <div class="exhero">
@@ -1785,22 +1785,30 @@ function examList(){
 }
 function examDetail(ex){
   const all=S.exams[ex.id]||[];const dt=t=>new Date(t).toLocaleString(L('vi-VN','en-GB'),{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  const pill=(h)=>{const n=hN(h),sc=hScore(h),fixed=h.fx&&h.fx.length&&sc!==h.c;return `<span class="hsc ${sc===n?'perf':sc/n>=.6?'ok':'ng'}">${fixed?`<em class="hfrom">${h.c} →</em>`:''}${sc}<small>/${n}</small></span>`};
   shell(`${header()}
   <button class="btn line sm exback" id="exback">‹ ${L('Tất cả đề','All tests')}</button>
-  <div class="card"><div style="font-size:21px;font-weight:800">${esc(examTitle(ex))}</div><div class="tiny" style="margin-top:2px">${esc(ex.note?L(ex.note,ex.note):'')}</div></div>
-  ${ex.parts.map((p,i)=>{const qs=partQs(ex,p);const r=partRun(ex,p);const dn=runDone(r);
-    const hs=all.map((h,hi)=>[h,hi]).filter(([h])=>h.name===p.name).reverse();
-    return `<div class="card"><div class="row" style="gap:10px"><div class="grow"><div style="font-size:17px;font-weight:800">${partName(p)}</div><div class="tiny">${qs.length} ${L('câu','questions')}${r&&dn?` · ${L('đang làm dở','in progress')} ${dn}/${qs.length}`:''}</div></div></div>
-   ${r&&dn?`<div class="meter" style="margin-top:10px"><i style="width:${dn/qs.length*100}%"></i></div>`:''}
-   <div class="row wrapbtn" style="margin-top:12px">${r&&dn?`<button class="btn bee" data-pc="${i}">${L('Làm tiếp','Continue')} (${dn}/${qs.length})</button><button class="btn line" data-pn="${i}">${L('Làm mới từ đầu','Start over')}</button>`
-      :`<button class="btn bee" data-pn="${i}">${hs.length?L('Làm lại','Do again'):L('Bắt đầu','Start')}</button>`}</div>
-   ${hs.length?`<div class="tiny" style="margin:14px 0 2px;font-weight:800">${L('Lịch sử','History')}</div>${hs.slice(0,8).map(([h,hi])=>`<div class="list-item" data-hist="${hi}" style="cursor:pointer;padding:8px 0"><div class="grow tiny">${dt(h.at)}${h.m==='prac'?'':` · ${L('thi thật','timed')}`}</div><b>${h.c}/${h.n}</b><span class="tiny">›</span></div>`).join('')}`:''}</div>`}).join('')}
+  <div class="card exdh"><div class="exdh-t">${esc(examTitle(ex))}</div>${ex.note?`<div class="tiny">${esc(ex.note)}</div>`:''}</div>
+  <div class="exparts">${ex.parts.map((p,i)=>{const qs=partQs(ex,p);const r=partRun(ex,p);const dn=runDone(r);
+    const hs=all.map((h,hi)=>[h,hi]).filter(([h])=>h.name===p.name).reverse();const last=hs.length?hs[0][0]:null;
+    const best=hs.length?Math.max(...hs.map(([h])=>hScore(h)/hN(h))):0;const perf=hs.some(([h])=>h.ids&&!hWrong(h).length);
+    const lw=last&&last.ids?hWrong(last):[];const lr=last&&last.ids?fixRun(ex,last):null,ld=runDone(lr);
+    return `<section class="card expart ${perf?'perf':''}">
+     <div class="exp-h">${ring(best)}<div class="grow"><div class="exp-t">${partName(p)}</div><div class="tiny">${qs.length} ${L('câu','questions')} · ${hs.length?L(`${hs.length} lần làm`,`${hs.length} attempts`):L('chưa làm','not started')}</div></div>${perf?`<span class="exp-star" title="${L('Đã đạt điểm tuyệt đối','Perfect score reached')}">${L('Tuyệt đối','Perfect')}</span>`:''}</div>
+     ${r&&dn?`<div class="exp-run"><div class="tiny">${L('Đang làm dở','In progress')} ${dn}/${qs.length}</div><div class="fxbar"><i style="width:${dn/qs.length*100}%"></i></div></div>`:''}
+     ${last&&last.ids&&!(r&&dn)?(lw.length?`<div class="exp-fix"><div class="grow"><b>${L('Lần gần nhất','Last attempt')} ${pill(last)}</b><div class="tiny">${ld?L(`Đang cải thiện dở ${ld}/${lr.ids.length} câu`,`Improving ${ld}/${lr.ids.length}`):L(`Còn ${lw.length} câu sai, làm lại riêng các câu đó để lên ${hN(last)}/${hN(last)}`,`${lw.length} wrong left, redo them for a perfect score`)}</div></div><button class="btn bee" data-fix="${all.indexOf(last)}">${ld?L('Cải thiện tiếp','Keep improving'):L('Cải thiện','Improve')} (${lw.length})</button></div>`
+       :`<div class="exp-fix done"><div class="grow"><b>${L('Lần gần nhất','Last attempt')} ${pill(last)}</b><div class="tiny">${L('Đúng hết. Làm lại cả phần khi muốn ôn.','All correct. Redo the section any time to review.')}</div></div></div>`):''}
+     <div class="row wrapbtn exp-act">${r&&dn?`<button class="btn bee" data-pc="${i}">${L('Làm tiếp','Continue')} (${dn}/${qs.length})</button><button class="btn line" data-pn="${i}">${L('Làm mới từ đầu','Start over')}</button>`
+      :`<button class="btn ${last&&lw.length?'line':'bee'}" data-pn="${i}">${hs.length?L('Làm lại cả phần','Redo section'):L('Bắt đầu','Start')}</button>`}</div>
+     ${hs.length?`<details class="exhist" ${hs.length<=3?'open':''}><summary>${L('Lịch sử','History')} <small>${hs.length}</small></summary><div class="exh-list">${hs.slice(0,12).map(([h,hi])=>{const w=hWrong(h);return `<div class="exh-row"><button class="exh-open" data-hist="${hi}"><span class="grow"><span class="exh-d">${dt(h.at)}</span><span class="tiny">${h.m==='prac'?'':L('thi thật · ','timed · ')}${h.fx&&h.fx.length?L(`cải thiện ${h.fx.length} lần`,`improved ${h.fx.length}×`):L('lần đầu','first try')}</span></span>${pill(h)}</button>${h.ids&&w.length&&h!==last?`<button class="btn line sm" data-fix="${hi}">${L('Cải thiện','Improve')} (${w.length})</button>`:''}</div>`}).join('')}</div></details>`:''}
+    </section>`}).join('')}</div>
   `);
   $('#exback').onclick=()=>{EXD=null;examList()};
   $$('[data-pc]').forEach(b=>b.onclick=()=>startPart(ex,ex.parts[+b.dataset.pc],false));
   $$('[data-pn]').forEach(b=>b.onclick=()=>{const p=ex.parts[+b.dataset.pn];const dn=runDone(partRun(ex,p));
     if(dn&&!confirm(L(`Bỏ ${dn} câu đang làm dở và làm lại từ đầu?`,`Discard ${dn} answered questions and start over?`)))return;startPart(ex,p,true)});
   $$('[data-hist]').forEach(b=>b.onclick=()=>histResult(ex,all[+b.dataset.hist]));
+  $$('[data-fix]').forEach(b=>b.onclick=e=>{e.stopPropagation();startFix(ex,all[+b.dataset.fix])});
 }
 
 /* ---------- phiên làm bài ---------- */
@@ -1815,6 +1823,17 @@ function startPart(ex,part,fresh){S.exRun=S.exRun||{};const k=runKey(ex,part);co
 function runSave(){if(!SS||!SS.run||!S.exRun||!S.exRun[SS.run])return;
   S.exRun=Object.assign({},S.exRun,{[SS.run]:Object.assign({},S.exRun[SS.run],{picks:Object.assign({},SS.picks),shown:Object.assign({},SS.shown),i:SS.i,mt:Date.now()})});save()}
 function startExam(ex,part){startPart(ex,part,false)}
+// bản 181: cải thiện một lần làm. h.p = đáp án lần đầu (giữ nguyên), h.fp = đáp án sau các lần cải thiện, h.fx = [{at,c,n}] từng lần cải thiện
+const hPick=h=>h.fp||h.p||[];
+const hOkAt=(h,k)=>{const id=h.ids[k],q=QI[id]&&QI[id].q;return !q||hPick(h)[k]===q.a};
+function hWrong(h){return h&&h.ids?h.ids.filter((id,k)=>QI[id]&&!hOkAt(h,k)):[]}
+const hScore=h=>h.ids?h.ids.length-hWrong(h).length:h.c;
+const hN=h=>h.ids?h.ids.length:h.n;
+const fixKey=(ex,h)=>ex.id+'|'+h.name+'|fix'+h.at;
+function fixRun(ex,h){const r=(S.exRun||{})[fixKey(ex,h)];return r&&Array.isArray(r.ids)?r:null}
+function startFix(ex,h){const wr=hWrong(h);if(!wr.length)return;const part=ex.parts.find(p=>p.name===h.name)||{name:h.name,key:''};const k=fixKey(ex,h);S.exRun=S.exRun||{};
+  let r=fixRun(ex,h);if(!r||r.ids.join()!==wr.join())r={ids:wr,picks:{},shown:{},i:0,t0:Date.now()};r.mt=Date.now();S.exRun=Object.assign({},S.exRun,{[k]:r});save();
+  SS={kind:'practice',run:k,fix:h.at,title:partName(part)+' · '+L('Cải thiện','Improve'),ex,part,qs:wr.map(id=>QI[id].q),i:Math.max(0,Math.min(r.i||0,wr.length-1)),picks:Object.assign({},r.picks),shown:Object.assign({},r.shown),t0:r.t0,qt:Date.now()};render()}
 function startPractice(sec,n=10){
   const score=q=>{const lo=lastOk(q.id);return lo===null?0:lo===0?1:2};
   const pick=shuffle(allBy(sec)).sort((a,b)=>score(a)-score(b)).slice(0,n);
@@ -2025,6 +2044,11 @@ function finish(){
     const c=s.qs.filter(q=>s.picks[q.id]===q.a).length;
     (S.exams[s.ex.id]=S.exams[s.ex.id]||[]).push({at:Date.now(),name:s.part.name,c,n:s.qs.length,secs:Math.round((Date.now()-s.t0)/1000),ids:s.qs.map(q=>q.id),p:s.qs.map(q=>s.picks[q.id]!=null?s.picks[q.id]:-1)});save();
   }
+  if(s.run&&s.fix){const now=Date.now();const A=(S.exams[s.ex.id]||[]).slice();const h=A.find(x=>x.at===s.fix);
+    if(h&&h.ids){const before=hScore(h),P=hPick(h).slice();let got=0;s.qs.forEach(q=>{const k=h.ids.indexOf(q.id);if(k>=0&&s.picks[q.id]===q.a){P[k]=q.a;got++}});
+      h.fp=P;h.fx=(h.fx||[]).concat([{at:now,c:got,n:s.qs.length}]);S.exams=Object.assign({},S.exams,{[s.ex.id]:A});s.fixInfo={before,after:hScore(h),n:hN(h),got,tried:s.qs.length,at:h.at}}
+    const o=Object.assign({},S.exRun);delete o[s.run];S.exRun=o;save();s.t1=now;s.noTime=1;s.qs.forEach(q=>s.shown[q.id]=1);SS=null;resultScreen(s);
+    if(s.qs.some(q=>q.sec==='moji'))vqScan().then(vqToast);return}
   if(s.run){const c=s.qs.filter(q=>s.picks[q.id]===q.a).length;const now=Date.now();
     (S.exams[s.ex.id]=S.exams[s.ex.id]||[]).push({at:now,name:s.part.name,c,n:s.qs.length,m:'prac',ids:s.qs.map(q=>q.id),p:s.qs.map(q=>s.picks[q.id]!=null?s.picks[q.id]:-1)});
     const o=Object.assign({},S.exRun);delete o[s.run];S.exRun=o;save();s.t1=now;s.noTime=1}
@@ -2037,14 +2061,21 @@ function histResult(ex,h){const part=ex.parts.find(p=>p.name===h.name)||{name:h.
   else{qs=part.key?partQs(ex,part):[];qs.forEach(q=>{const a=(S.ans[q.id]||[]).find(x=>x.m==='exam'&&Math.abs(x.t-h.at)<15000);if(a)picks[q.id]=a.ok?q.a:-2})}
   if(!qs.length){toast(L('Lần làm này không còn dữ liệu từng câu','No per-question data for this attempt'));return}
   const s={kind:'exam',title:partName(part),ex,qs,i:0,picks,shown:{},t0:h.at-(h.secs||0)*1000,t1:h.at,part,old:!h.ids,noTime:h.m==='prac'};qs.forEach(q=>s.shown[q.id]=1);resultScreen(s)}
+function resAttempt(s){const at=s.fixInfo?s.fixInfo.at:s.t1;return s.ex&&at?(S.exams[s.ex.id]||[]).find(x=>x.at===at&&x.ids):null}
+function resFixHTML(s){const H=resAttempt(s);if(!H)return '';const wr=hWrong(H),n=hN(H),sc=hScore(H),F=s.fixInfo;
+  const top=F?`<div class="fxsum"><span>${L('Cải thiện','Improved')}</span><b>+${F.got}</b><small>${L(`đúng thêm ${F.got}/${F.tried} câu`,`${F.got} of ${F.tried} fixed`)}</small><div class="fxsc"><s>${F.before}/${n}</s> → <b>${F.after}/${n}</b></div></div>`:'';
+  if(!wr.length)return `<div class="card fxperf">${top}<div class="fxp-b"><span class="fxp-i">★</span><div><b>${L('Điểm tuyệt đối','Perfect score')} ${sc}/${n}</b><div class="tiny">${H.fx&&H.fx.length?L(`Lần đầu ${H.c}/${H.n}, đã sửa hết câu sai sau ${H.fx.length} lần cải thiện`,`First try ${H.c}/${H.n}, all fixed in ${H.fx.length} rounds`):L('Đúng hết ngay lần đầu','All correct on the first try')}</div></div></div></div>`;
+  return `<div class="card fxcta">${top}<div class="fxc-b"><div class="grow"><b>${L(`Còn ${wr.length} câu sai`,`${wr.length} still wrong`)}</b><div class="tiny">${L(`Làm lại riêng các câu này để lên ${n}/${n}`,`Redo just these to reach ${n}/${n}`)}</div></div><button class="btn bee" id="exfix">${L('Cải thiện','Improve')} (${wr.length})</button></div><div class="fxbar"><i style="width:${sc/n*100}%"></i></div></div>`}
 function resultScreen(s){
   const c=s.qs.filter(q=>s.picks[q.id]===q.a).length, n=s.qs.length;
   const byM={};s.qs.forEach(q=>{const k=typeName(q);const o=byM[k]=byM[k]||{c:0,n:0};o.n++;if(s.picks[q.id]===q.a)o.c++});
   shell(`<div class="top"><button class="iconbtn" id="back" aria-label="Back">${I.back}</button><div class="tiny">${esc(s.title)}</div><span style="width:40px"></span></div>
    <div class="card center"><div class="big" style="font-size:46px">${c}<span class="muted" style="font-size:22px"> / ${n}</span></div><div class="muted small">${Math.round(c/n*100)}%${s.noTime?'':' · '+fmtTime(((s.t1||Date.now())-s.t0)/1000)}${s.t1?' · '+new Date(s.t1).toLocaleString(L('vi-VN','en-GB')):''}</div></div>
+   ${resFixHTML(s)}
    <div class="h">${L('Theo dạng câu','By question type')}</div><div class="card">${Object.entries(byM).map(([k,o])=>`<div class="list-item"><div class="grow" style="font-size:15px">${esc(k)}</div><div class="meter ${o.c/o.n<.6?'low':''}" style="max-width:110px"><i style="width:${o.c/o.n*100}%"></i></div><b style="min-width:44px;text-align:right">${o.c}/${o.n}</b></div>`).join('')}</div>
    <div class="h">${L('Xem lại từng câu','Review each question')}</div><div class="card">${s.qs.map((q,k)=>{const ok=s.picks[q.id]===q.a;return `<div class="list-item" data-rv="${k}" style="cursor:pointer"><span class="rvmark ${ok?'ok':'ng'}">${ok?'○':'×'}</span><div class="grow jp" style="font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(plain(q.q))}<div class="tiny" style="font-family:inherit">${esc(srcLabel(q,QI[q.id].ex))}</div></div><span class="tiny">${s.picks[q.id]!=null&&s.picks[q.id]>=0?s.picks[q.id]+1:'–'} → ${q.a+1}</span></div>`}).join('')}</div>`,{tabs:false});
   $('#back').onclick=()=>{if(s.t1&&s.ex){examDetail(s.ex);return}TAB='home';render()};
+  {const b=$('#exfix');if(b)b.onclick=()=>{const H=resAttempt(s);if(H)startFix(s.ex,H)}}
   if(s.sy)requestAnimationFrame(()=>window.scrollTo(0,s.sy));
   $$('[data-rv]').forEach(b=>b.onclick=()=>{s.sy=window.scrollY;SS=Object.assign({},s,{kind:'view',i:+b.dataset.rv,back:s});renderSession()});
 }
