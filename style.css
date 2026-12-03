@@ -2115,3 +2115,6 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--bee-deep);out
 :root[data-mode="night"] .tkgame .tksheet .tkname{color:var(--ink)!important;background:transparent!important}
 :root[data-mode="night"] .tkgame .tksheet .tkname::placeholder{color:var(--ink)!important;opacity:.92}
 :root[data-mode="night"] .tkgame .tksheet .tkshp .tktier,:root[data-mode="night"] .tkgame .tksheet .tksh>.tktier{background:rgba(20,14,18,.6)!important;color:#fff!important}
+
+/* v178: mồi trên màn cảm ứng bỏ bóng đổ, tránh vệt ảnh mồi bị nhân bản khi bơi */
+@media (pointer:coarse){.tank .tk-prey{filter:none}}
