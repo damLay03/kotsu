@@ -2324,3 +2324,12 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 /* v191: nút quay lại câu đang luyện */
 .ssret{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));z-index:70;max-width:calc(100vw - 32px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0;border-radius:999px;padding:10px 18px;font:800 14px var(--ui);background:var(--bee);color:#2b2350;box-shadow:0 8px 24px rgba(43,35,80,.25);cursor:pointer}
 .ssret:hover{filter:brightness(1.05)}
+/* v192: máy tính màn rộng: bài đọc bên trái, câu hỏi bên phải */
+@media (min-width:1000px) and (min-aspect-ratio:5/4){
+ .sess.exsess:has(#pp){max-width:min(1500px,96vw)}
+ .sess.exsess .split:has(#pp){flex-direction:row;padding-bottom:14px}
+ .sess.exsess .split:has(#pp) .pane-p{flex:0 0 var(--pw,50%);margin:4px 0 0 12px}
+ .sess.exsess .split:has(#pp) .grip{flex:0 0 22px;cursor:col-resize}
+ .sess.exsess .split:has(#pp) .grip i{width:5px;height:44px}
+ .sess.exsess .split:has(#pp) .pane-q{min-width:0;padding-top:4px}
+}

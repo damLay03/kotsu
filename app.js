@@ -1950,15 +1950,17 @@ function renderSession(){
   const bar=exam?`<div class="tbar" id="tbar"><i id="tfill"></i></div>`:'';
   full(`<div class="sbar"><button class="iconbtn" id="quit" aria-label="Quit">${SS.kind==='view'?I.back:I.x}</button><div class="ttl">${esc(SS.title)}</div>${sizeBtnHTML('exSize')}<span class="pill" id="qn">${SS.i+1}/${SS.qs.length}</span></div>
    ${bar}<div class="pbar"><i style="width:${(SS.i+1)/SS.qs.length*100}%"></i></div>
-   ${hasP?`<div class="split"><div class="pane-p" id="pp" style="--ph:${SS.ph||42}%">${passageHTML(ex,q)}</div><div class="grip" id="grip"><i></i></div><div class="pane-q" id="pq">${qpane}</div></div>`
+   ${hasP?`<div class="split"><div class="pane-p" id="pp" style="--ph:${SS.ph||42}%;--pw:${S.exPw||50}%">${passageHTML(ex,q)}</div><div class="grip" id="grip"><i></i></div><div class="pane-q" id="pq">${qpane}</div></div>`
          :`<div class="split"><div class="pane-q" id="pq">${qpane}</div></div>`}`);
   bindAudio(q);
   if(q.audio&&!shown&&exam&&SS.autoplayed!==q.id){SS.autoplayed=q.id;setTimeout(()=>playSeg(q,true),300)}
   // kéo thanh chia đôi
   const grip=$('#grip');if(grip){const pp=$('#pp'),sp=document.querySelector('.split');
     grip.onpointerdown=e=>{grip.setPointerCapture(e.pointerId);const r=sp.getBoundingClientRect();
-      grip.onpointermove=m=>{const v=Math.min(78,Math.max(15,(m.clientY-r.top)/r.height*100));SS.ph=Math.round(v);pp.style.setProperty('--ph',v+'%')};
-      grip.onpointerup=()=>{grip.onpointermove=null}}}
+      const row=getComputedStyle(sp).flexDirection==='row';
+      grip.onpointermove=m=>{if(row){const v=Math.min(75,Math.max(25,(m.clientX-r.left)/r.width*100));S.exPw=Math.round(v);pp.style.setProperty('--pw',v+'%');return}
+        const v=Math.min(78,Math.max(15,(m.clientY-r.top)/r.height*100));SS.ph=Math.round(v);pp.style.setProperty('--ph',v+'%')};
+      grip.onpointerup=()=>{grip.onpointermove=null;if(row)save()}}}
   {const se=$('.sess');if(se)se.classList.add('exsess')}bindSizeBtn(null,'exSize');
   if(SS.kind==='view')$('#quit').onclick=()=>{const b=SS.back;SS=null;resultScreen(b)};
   else $('#quit').onclick=()=>{if(SS.run){runSave();SS=null;stopAudio();render();toast(L('Đã lưu chỗ đang làm, lần sau vào làm tiếp','Saved, continue next time'));return}if(exam&&!confirm(L('Thoát bài thi? Các câu đã chọn sẽ không được chấm.','Quit the test? Your answers will not be scored.')))return;SS=null;clearInterval(TIMER);render()};
@@ -3421,12 +3423,12 @@ const PAD=(()=>{
     tabn:[L('Tab kế tiếp','Next tab')],tabp:[L('Tab trước','Previous tab')],
     sup:[L('Cuộn lên','Scroll up')],sdn:[L('Cuộn xuống','Scroll down')],
     exok:[L('Chốt đáp án / câu tiếp','Confirm / next')],exup:[L('Chọn đáp án trên','Previous option')],exdn:[L('Chọn đáp án dưới','Next option')],exau:[L('Phát / dừng audio','Play / pause audio')],
-    exnx:[L('Câu sau','Next question')],expick:[L('Bôi từ để thêm vào Từ chờ soạn','Pick a word to save')],expv:[L('Câu trước','Previous question')]};
+    exnx:[L('Câu sau','Next question')],expick:[L('Bôi từ để thêm vào Từ chờ soạn','Pick a word to save')],exspu:[L('Thu nhỏ khung bài đọc (không có bài đọc: chữ nhỏ hơn)','Shrink passage pane')],exspd:[L('Mở rộng khung bài đọc (không có bài đọc: chữ to hơn)','Grow passage pane')],expv:[L('Câu trước','Previous question')]};
   // mặc định theo bộ nút anh đang dùng trong Contanki (Xbox Series)
   const DEF={all:{11:'click',0:'select',1:'back',4:'tabp',5:'tabn',6:'sizedn',7:'sizeup',8:'back',9:'menu',12:'up',13:'down',14:'left',15:'right'},
     q:{0:'flip',1:'none',2:'none',3:'none',4:'undo',5:'none',12:'sup',13:'sdn'},a:{0:'good',1:'again',2:'again',3:'good',4:'undo',5:'none',12:'sup',13:'sdn'},
     flip:{0:'flip',1:'back',3:'star',12:'sup',13:'sdn',14:'prev',15:'next',4:'prev',5:'next'},
-    ex:{0:'exok',1:'back',2:'exau',3:'expick',4:'expv',5:'exnx',12:'exup',13:'exdn',14:'expv',15:'exnx'}};
+    ex:{0:'exok',1:'back',2:'exau',3:'expick',6:'exspu',7:'exspd',4:'expv',5:'exnx',12:'exup',13:'exdn',14:'expv',15:'exnx'}};
   const cfg=()=>S.pad||{};
   const on=()=>cfg().on!==0;
   const map=c=>Object.assign({},DEF[c]||{},(cfg().b||{})[c]||{});
@@ -3460,7 +3462,9 @@ const PAD=(()=>{
       case 'back':back();break;
       case 'up':move(0,-1);break;case 'down':move(0,1);break;case 'left':move(-1,0);break;case 'right':move(1,0);break;
       case 'flip':key(' ');break;
-      case 'exok':key('Enter');break;case 'exup':key('ArrowUp');break;case 'exdn':key('ArrowDown');break;case 'exau':key(' ');break;case 'exnx':key('ArrowRight');break;case 'expick':pick.start();break;case 'expv':key('ArrowLeft');break;case 'good':key('3');break;case 'again':key('1');break;
+      case 'exok':key('Enter');break;case 'exup':key('ArrowUp');break;case 'exdn':key('ArrowDown');break;case 'exau':key(' ');break;case 'exnx':key('ArrowRight');break;case 'expick':pick.start();break;case 'exspu':case 'exspd':{const pp=document.querySelector('.exsess #pp');if(!pp||!SS){const d=a==='exspu'?-1:1,c0=S.exSize==null?S.size:S.exSize;S.exSize=Math.max(0,Math.min(SIZES.length-1,c0+d));save();applyLook();toast(SIZES[S.exSize]+'px');break}
+        const sp=pp.parentElement;if(sp&&getComputedStyle(sp).flexDirection==='row'){S.exPw=Math.min(75,Math.max(25,(S.exPw||50)+(a==='exspu'?-4:4)));pp.style.setProperty('--pw',S.exPw+'%');save();break}
+        SS.ph=Math.min(78,Math.max(15,(SS.ph||42)+(a==='exspu'?-5:5)));pp.style.setProperty('--ph',SS.ph+'%');break}case 'expv':key('ArrowLeft');break;case 'good':key('3');break;case 'again':key('1');break;
       case 'undo':if(AK)key('Backspace');break;
       case 'next':key('ArrowRight');break;case 'prev':key('ArrowLeft');break;case 'star':key('s');break;
       case 'sizeup':size(1);break;case 'sizedn':size(-1);break;
@@ -3512,7 +3516,7 @@ const PAD=(()=>{
   function press(b){if(cap){const c=cap;cap=null;c(b);return}if(!on())return;
     if(b===0&&cursorOn()&&ctx()==='all'){mclick();return}
     if(pick.on){if(!document.querySelector('.exsess')){pick.stop();}else{pick.btn(b);return}}
-    if(ctx()==='ex'&&SS&&SS.anyGo&&SS.goNext&&b!==3&&b!==8&&b!==9&&b!==16){SS.goNext();shown=Date.now();return}
+    if(ctx()==='ex'&&SS&&SS.anyGo&&SS.goNext&&![3,6,7,8,9,16].includes(b)){SS.goNext();shown=Date.now();return}
     const c=ctx();let a=c!=='all'?map(c)[b]:undefined;if(a===undefined||a==='inherit')a=map('all')[b];
     if(a&&a!=='none'){run(a);shown=Date.now();legend()}}
   function scrollAt(dy){// cuộn vùng nằm dưới con trỏ (hoặc giữa màn hình)
@@ -3525,11 +3529,14 @@ const PAD=(()=>{
     if(g.id!==lastId){lastId=g.id;shown=Date.now();toast(L('Đã nhận tay cầm','Controller connected'));legend()}
     g.buttons.forEach((b,i)=>{const p=b.pressed||b.value>.5;
       if(p&&!prev[i]){held[i]=t;press(i)}
-      else if(p&&prev[i]&&i>=12&&i<=15&&t-held[i]>380){held[i]=t-300;press(i)}
+      else if(p&&prev[i]&&(i>=12&&i<=15||(i===6||i===7)&&ctx()==='ex')&&t-held[i]>380){held[i]=t-(i<8?340:300);press(i)}
       prev[i]=p});
     const dz=.12,cv=v=>{const a=Math.abs(v);if(a<dz)return 0;const k=(a-dz)/(1-dz);return Math.sign(v)*(k*k*.75+k*.25)};
-    const y1=cv(g.axes[1]||0);if(y1)scrollBy(y1*30*dt);
-    const cz=v=>Math.hypot(g.axes[2]||0,g.axes[3]||0)<.28?0:cv(v);const mx=cz(g.axes[2]||0),my=cz(g.axes[3]||0);if((mx||my)&&on())moveCursor(mx*20*dt,my*20*dt);
+    // luyện đề có bài đọc: cần trái cuộn bài đọc, cần phải cuộn câu hỏi và đáp án
+    const split=on()&&ctx()==='ex'&&!pick.on?document.querySelector('.exsess #pp'):null,pq=split&&document.querySelector('.exsess #pq');
+    const y1=cv(g.axes[1]||0);if(y1){if(split)split.scrollTop+=y1*30*dt;else scrollBy(y1*30*dt)}
+    const cz=v=>Math.hypot(g.axes[2]||0,g.axes[3]||0)<.28?0:cv(v);const mx=cz(g.axes[2]||0),my=cz(g.axes[3]||0);
+    if(pq){if(my)pq.scrollTop+=my*30*dt}else if((mx||my)&&on())moveCursor(mx*20*dt,my*20*dt);
     const x=g.axes[0]||0,y0=g.axes[1]||0;// cần trái gạt ngang = như phím trái/phải
     const st=Math.abs(x)>.6?(x>0?15:14):0;if(st&&!ax[0]){ax[0]=1;press(st)}else if(!st)ax[0]=0;
     raf=requestAnimationFrame(tick)}
