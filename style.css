@@ -2045,3 +2045,6 @@ body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
 /* v174: phiếu trả lời to hơn */
 .sheetd summary{font-size:16px;padding:6px 0}.sheet{grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:8px;margin-top:10px}.sheet button{height:46px;border-radius:12px;font-size:16px}
 .sheet button.cur{outline:3px solid var(--ink);outline-offset:2px}
+
+/* v175: ô bể ở trang chính chỉ hiện xu, đồng xu rõ */
+.tkmxu{display:inline-flex;align-items:center;gap:6px;font-size:15px;color:var(--ink)}.tkmxu b{font-weight:800}.tkmxu small{color:var(--ink2);font-size:13px}.tkcoin{flex:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.15))}

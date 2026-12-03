@@ -1714,11 +1714,13 @@ function tkPanel(){tkInv();const p=$('#tkpanel');if(!p)return;const T=tank(),now
 // bể nhỏ ở trang chính
 function tkHomeId(){const h=S.tankHomeId;return h&&tkValid(h)?h:TKCUR}
 function tkMiniHTML(){if(S.tankHome===0)return '';return tkWith(tkHomeId(),tkMiniHTML0)}
+// đồng xu vẽ rõ: viền vàng đậm, vòng trong, chữ 文 kiểu tiền xu
+const TKCOIN='<svg class="tkcoin" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#f5c542" stroke="#b07d12" stroke-width="1.6"/><circle cx="12" cy="12" r="7.2" fill="none" stroke="#c9951f" stroke-width="1.2"/><rect x="9.6" y="9.6" width="4.8" height="4.8" rx=".6" fill="#fff4cc" stroke="#b07d12" stroke-width="1.2"/></svg>';
 function tkMiniHTML0(){const T=tank();tkCheckDeaths();tkNoPellets();const now=Date.now();
   const fs=Object.values(T.fish).filter(f=>!f.del);const warn=fs.filter(f=>!f.dead&&(tkFat(f,now)<.35||tkLeft(f)*24<tkAlertHw())),dead=fs.filter(f=>f.dead);
   const nm=f=>f.name||tkFname(f.sp,f.m);
   const wd=tkWater(now);const msg=wd>=.6&&fs.some(f=>!f.dead)?L('Nước bể bẩn rồi, vào thay nước cho cá nhé','The water is dirty, change it'):!T.started&&!fs.length?L('Bấm vào để chọn con cá đầu tiên','Tap to pick your first fish'):dead.length?L(`${dead.map(nm).join(', ')} đã chết đói`,`${dead.map(nm).join(', ')} starved`):warn.length?L(`${warn.map(nm).join(', ')} đang đói lắm, cho ăn đi anh`,`${warn.map(nm).join(', ')} is very hungry`):fs.length?L('Cá đang khỏe','All fish are fine'):L('Bể trống','Empty tank');
-  return `<button class="card tkmini" id="tkmini"><div class="tkmv" id="tkmv"></div><div class="tkmt"><b>${L('Bể cá','Fish tank')} <small>${esc(tkName(TKCUR))}</small></b><span class="tiny ${dead.length||warn.length||wd>=.6?'warn':''}">${esc(msg)}</span><span class="tiny"><i class="tkdot live"></i>${tkLive(T)} · <i class="tkdot coin"></i>${XU(tkSum(T,'c'))}</span></div></button>`}
+  return `<button class="card tkmini" id="tkmini"><div class="tkmv" id="tkmv"></div><div class="tkmt"><b>${L('Bể cá','Fish tank')} <small>${esc(tkName(TKCUR))}</small></b><span class="tiny ${dead.length||warn.length||wd>=.6?'warn':''}">${esc(msg)}</span><span class="tkmxu">${TKCOIN}<b>${XU(tkSum(T,'c'))}</b> <small>${L('xu','coins')}</small></span></div></button>`}
 function tkMiniMount(){const v=$('#tkmv');if(!v)return;const hid=tkHomeId();tkWith(hid,()=>tkMount(v,{cid:hid}));const b=$('#tkmini');if(b)b.onclick=()=>{if(hid!==TKCUR&&tkValid(hid))tkSetCur(hid);TKIN=true;TAB='tank';render()}}
 
 /* ---------- lock ---------- */
