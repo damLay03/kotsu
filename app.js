@@ -683,7 +683,7 @@ function renderFlipCard(){
 function render(){document.body.classList.remove("tkviewing");
   stopAudio();applyLook();try{stkPlace()}catch(e){}
   if(!DATA)return lockScreen();
-  if(SS)return renderSession();
+  if(SS){if(SSRET&&SSRET!==SS)SSRET=null;return renderSession()}
   if(AK)return renderAnki();
   if(FV)return renderFlip();
   document.body.classList.remove('editing');({home,browse,exam:examList,stats,examstats:examStats,sys,tank:tankScreen}[TAB]||home)();
@@ -2070,6 +2070,14 @@ async function vqScan(){if(vqBusy)return null;vqBusy=true;try{
     vqPush(w,r,vqMeaning(q),q.type==='用法'?'':stripHtml(q.q),id);have.add(w);add.push(w)}
   if(add.length||S.vq.length!==before)save();return add.length?{n:add.length,words:add}:null}
   catch(e){console.warn('vq',e);return null}finally{vqBusy=false}}
+// bản 191: rời bài đang luyện để xem thẻ / Từ chờ soạn thì có nút nổi quay lại đúng câu đó
+let SSRET=null;
+function retPill(){let b=document.getElementById('ssret');const want=SSRET&&!SS&&!AK&&!FV&&!document.querySelector('.veil');
+  if(!want){if(b)b.remove();return}
+  if(!b){b=document.createElement('button');b.id='ssret';b.className='ssret';document.body.appendChild(b);
+    b.onclick=()=>{if(!SSRET)return;SS=SSRET;SSRET=null;b.remove();SS.qt=Date.now();render();window.scrollTo(0,0)}}
+  const t=`‹ ${L('Quay lại câu','Back to question')} ${SSRET.i+1}/${SSRET.qs.length} · ${SSRET.title}`;if(b.textContent!==t)b.textContent=t}
+setInterval(retPill,600);
 function vqToast(r){if(!r)return;const d=document.createElement('div');d.className='toast vqt';
   d.innerHTML=`<span>${esc(L(`Đã thêm ${r.n} từ sai vào Từ chờ soạn`,`Added ${r.n} missed words to the waiting list`))}</span><button class="btn sm">${L('Xem','View')}</button>`;
   d.querySelector('button').onclick=()=>{d.remove();SS=null;TAB='exam';EXD=null;VQV=1;render()};
@@ -2126,7 +2134,7 @@ async function vqManual(w,ctx){const ix=await vqIndex();const r=isKana(w)?w:'';
      <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn line" data-x="0">${L('Thôi','Cancel')}</button>${same?'':`<button class="btn" data-x="1">${L('Vẫn thêm vào Từ chờ soạn','Add anyway')}</button>`}</div></div>`;
     document.body.appendChild(v);
     v.onclick=e=>{const h=e.target.closest('[data-h]');
-      if(h){const x=lh[+h.dataset.h];if(!leave())return;v.remove();if(SS){SS=null;clearInterval(TIMER);stopAudio()}TAB='exam';EXD=null;VQV=1;VQHI=x.w;render();return}
+      if(h){const x=lh[+h.dataset.h];if(!leave())return;v.remove();if(SS){SSRET=SS;SS=null;clearInterval(TIMER);stopAudio()}TAB='exam';EXD=null;VQV=1;VQHI=x.w;render();return}
       const b=e.target.closest('[data-x]');if(e.target===v||b){v.remove();if(b&&b.dataset.x==='1')doAdd()}};
     return}}
   const hit=vqHas(ix,w,r);
@@ -2143,7 +2151,7 @@ async function vqManual(w,ctx){const ix=await vqIndex();const r=isKana(w)?w:'';
   v.onclick=e=>{const h=e.target.closest('[data-h]');
     if(h){const f=hit[+h.dataset.h];const c=ix.front.get(f);
       if(!leave())return;
-      v.remove();if(SS){SS=null;clearInterval(TIMER);stopAudio()}VQV=0;TAB='browse';BR.q=`deck:"${c&&ix.dn[c.deck]?ix.dn[c.deck].split('::')[0]:vqDeckName()}" ${f}`;BR.st='';BR.tag='';BR.sel=c?c.id:null;render();return}
+      v.remove();if(SS){SSRET=SS;SS=null;clearInterval(TIMER);stopAudio()}VQV=0;TAB='browse';BR.q=`deck:"${c&&ix.dn[c.deck]?ix.dn[c.deck].split('::')[0]:vqDeckName()}" ${f}`;BR.st='';BR.tag='';BR.sel=c?c.id:null;render();return}
     const b=e.target.closest('[data-x]');if(e.target===v||b){v.remove();if(b&&b.dataset.x==='1')doAdd()}}}
 
 function finish(){
