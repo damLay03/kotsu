@@ -1157,11 +1157,35 @@ function tkSrc(img,url,had){img._u=url;if(!TKSHARP||!url||url.slice(0,5)!=='data
 function tkSmooth(P){let d=`M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;for(let i=0;i<P.length-1;i++){const p0=P[i-1]||P[i],p1=P[i],p2=P[i+1],p3=P[i+2]||p2;
   d+=` C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)},${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)},${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`}return d}
 function tkShade(hex,k){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(k<0?v*(1+k):v+(255-v)*k)));return '#'+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
+// bản 203: dáng riêng từng loài. Mỗi điểm [t, lưng, bụng]: t=0 cuống đuôi, t=1 mõm; lưng/bụng tính theo nửa chiều cao thân
+const TK_SHAPE={
+  piranha:[[0,.3,.3],[.14,.58,.55],[.38,.96,.95],[.6,1,1],[.78,.88,.96],[.9,.6,.8],[.97,.32,.52],[1,.14,.34]],
+  snakehead:[[0,.5,.5],[.18,.85,.8],[.5,1,.95],[.8,.95,.92],[.9,.82,.8],[.97,.55,.58],[1,.3,.38]],
+  pike:[[0,.36,.36],[.18,.72,.72],[.42,1,1],[.62,.92,.95],[.76,.66,.76],[.86,.36,.5],[.95,.16,.26],[1,.08,.16]],
+  tiger:[[0,.3,.3],[.18,.66,.66],[.46,1,1],[.72,.9,.92],[.86,.62,.72],[.95,.3,.42],[1,.12,.24]],
+  barracuda:[[0,.3,.3],[.2,.75,.75],[.5,1,1],[.75,.85,.85],[.9,.45,.55],[1,.1,.22]],
+  arowana:[[0,.42,.36],[.18,.82,.66],[.45,.94,1],[.72,.96,.9],[.86,.92,.62],[.95,.86,.3],[1,.74,.08]],
+  goby:[[0,.36,.36],[.25,.62,.58],[.55,.86,.82],[.78,1,1],[.9,.95,.92],[.97,.7,.66],[1,.42,.42]],
+  peacock:[[0,.34,.34],[.22,.74,.72],[.48,1,.95],[.68,1,.96],[.82,.86,.86],[.93,.52,.62],[1,.2,.4]],
+  knife:[[0,.06,.14],[.22,.42,.66],[.5,.98,1],[.68,1,.9],[.82,.8,.7],[.93,.48,.46],[1,.2,.3]],
+  catfish:[[0,.3,.3],[.28,.62,.55],[.56,.88,.72],[.78,1,.8],[.9,.95,.72],[.97,.72,.52],[1,.46,.36]],
+  grouper:[[0,.4,.4],[.25,.8,.8],[.55,1,1],[.8,.9,.9],[.93,.6,.65],[1,.25,.35]],
+  datnoid:[[0,.34,.34],[.16,.68,.6],[.4,1,.9],[.56,1,1],[.72,.78,.9],[.86,.48,.66],[.95,.24,.42],[1,.1,.28]],
+  gar:[[0,.42,.42],[.18,.9,.86],[.45,1,1],[.64,.92,.9],[.72,.62,.6],[.78,.3,.3],[.9,.14,.16],[1,.08,.1]],
+  rodong:[[0,.36,.36],[.22,.78,.76],[.5,1,1],[.74,.92,.92],[.88,.66,.7],[.96,.36,.44],[1,.16,.28]],
+  oscar:[[0,.36,.36],[.22,.84,.84],[.48,1,1],[.7,.98,.98],[.85,.78,.82],[.95,.48,.58],[1,.26,.42]],
+  bichir:[[0,.62,.62],[.25,.88,.88],[.55,1,1],[.82,.96,.92],[.92,.82,.74],[.98,.52,.44],[1,.32,.28]],
+  wolf:[[0,.46,.46],[.25,.82,.82],[.55,1,1],[.8,1,.98],[.92,.86,.84],[.98,.58,.6],[1,.34,.46]],
+  jaguar:[[0,.36,.36],[.22,.8,.78],[.48,1,1],[.68,.92,.96],[.82,.68,.82],[.93,.38,.56],[1,.16,.38]],
+  payara:[[0,.3,.3],[.22,.56,.72],[.48,.82,1],[.7,.86,.98],[.84,.66,.82],[.95,.34,.58],[1,.18,.46]]};
+function tkShapeAt(P,t,k){if(t<=P[0][0])return P[0][k];for(let i=1;i<P.length;i++)if(t<=P[i][0]){const a=P[i-1],b=P[i],u=(t-a[0])/(b[0]-a[0]),pa=P[i-2]||a,pb=P[i+1]||b;
+    const p0=pa[k],p1=a[k],p2=b[k],p3=pb[k];return Math.max(.02,.5*((2*p1)+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u*u+(-p0+3*p1-3*p2+p3)*u*u*u))}return P[P.length-1][k]}
 function tkGeom(sp,fat){const x0=48,x1=200,Lb=x1-x0,hh=sp.h*Lb/2,ph=hh*.3;const ht=hh*(.84+.2*fat),hb=hh*(.5+.62*fat),m=sp.mx,ny=sp.nose||0;
-  const prof=(t,H)=>t<=m?ph+(H-ph)*Math.pow(Math.sin(t/m*Math.PI/2),1.1):Math.max(H*Math.pow(Math.cos((t-m)/(1-m)*Math.PI/2),sp.snout?.95:.7),1.2);
-  const ts=[];for(let i=0;i<=24;i++)ts.push(i/24);
-  const top=ts.map(t=>[x0+t*Lb,70-prof(t,ht)+ny*Math.pow(t,6)]),bot=ts.map(t=>[x0+t*Lb,70+prof(t,hb)+ny*Math.pow(t,6)]);
-  return {x0,x1,Lb,hh,ph,ht,hb,ny,top,bot,ty:x=>{const t=(x-x0)/Lb;return 70-prof(Math.max(0,Math.min(1,t)),ht)+ny*Math.pow(Math.max(0,t),6)},by:x=>{const t=(x-x0)/Lb;return 70+prof(Math.max(0,Math.min(1,t)),hb)+ny*Math.pow(Math.max(0,t),6)}}}
+  const SH=TK_SHAPE[Object.keys(TK_SP).find(k=>TK_SP[k]===sp)];
+  const prof=SH?(t,H,k)=>Math.max(1.2,H*tkShapeAt(SH,t,k)*(t>.95?Math.sqrt(Math.max(0,(1-t)/.05)):1)):(t,H)=>t<=m?ph+(H-ph)*Math.pow(Math.sin(t/m*Math.PI/2),1.1):Math.max(H*Math.pow(Math.cos((t-m)/(1-m)*Math.PI/2),sp.snout?.95:.7),1.2);
+  const ts=[];for(let i=0;i<=48;i++)ts.push(i/48);
+  const top=ts.map(t=>[x0+t*Lb,70-prof(t,ht,1)+ny*Math.pow(t,6)]),bot=ts.map(t=>[x0+t*Lb,70+prof(t,hb,2)+ny*Math.pow(t,6)]);
+  return {x0,x1,Lb,hh,ph,ht,hb,ny,top,bot,ty:x=>{const t=(x-x0)/Lb;return 70-prof(Math.max(0,Math.min(1,t)),ht,1)+ny*Math.pow(Math.max(0,t),6)},by:x=>{const t=(x-x0)/Lb;return 70+prof(Math.max(0,Math.min(1,t)),hb,2)+ny*Math.pow(Math.max(0,t),6)}}}
 function tkDefs(id,seed){return `<defs><filter id="w${id}" x="-10%" y="-20%" width="120%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="${seed}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/></filter>
   <filter id="g${id}"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="${seed+3}"/><feColorMatrix values="0 0 0 0 0.2  0 0 0 0 0.18  0 0 0 0 0.15  0 0 0 0.55 -0.12"/></filter></defs>`}
 function tkArt(spk,fat,dead,mk){const sp=TK_SP[spk]||TK_SP.piranha;mk=TK_MORPH[mk]?mk:'base';const q=Math.round(Math.max(0,Math.min(1,fat))*10)/10;const key=spk+'|'+mk+'|'+q+'|'+(dead?1:0);if(TKA[key])return TKA[key];
@@ -1178,7 +1202,10 @@ function tkArt(spk,fat,dead,mk){const sp=TK_SP[spk]||TK_SP.piranha;mk=TK_MORPH[m
     <path d="${d}" fill="url(#${fid}g)"/><g clip-path="url(#${fid})"><path d="${rays}" stroke="${tkShade(col,-.35)}" stroke-width=".75" opacity=".55" fill="none"/></g><path d="${d}" fill="none" stroke="${c.ink}" stroke-opacity=".42" stroke-width=".85"/>`};
   const D={piranha:[[.42,.62,1,hh*.55],[.5,.66,0,hh*.5]],snakehead:[[.2,.86,1,hh*.42],[.38,.86,0,hh*.38]],pike:[[.12,.26,1,hh*.62],[.1,.24,0,hh*.6]],tiger:[[.46,.6,1,hh*.6],[.18,.3,0,hh*.45]],barracuda:[[.5,.6,1,hh*.8],[.16,.28,1,hh*.6],[.2,.3,0,hh*.55]],arowana:[[.04,.3,1,hh*.5],[.02,.36,0,hh*.55]],
     goby:[[.3,.45,1,hh*.6],[.55,.68,1,hh*.45],[.22,.42,0,hh*.45]],peacock:[[.22,.4,1,hh*.6],[.42,.7,1,hh*.35],[.18,.34,0,hh*.45]],knife:[[.55,.62,1,hh*.3],[.04,.8,0,hh*.38]],
-    catfish:[[.6,.72,1,hh*.6],[.12,.24,1,hh*.35],[.14,.3,0,hh*.45]],grouper:[[.25,.7,1,hh*.4],[.18,.36,0,hh*.45]],datnoid:[[.25,.68,1,hh*.45],[.15,.35,0,hh*.45]],gar:[[.06,.18,1,hh*.9],[.05,.17,0,hh*.9]]}[spk]||[];
+    catfish:[[.6,.72,1,hh*.6],[.12,.24,1,hh*.35],[.14,.3,0,hh*.45]],grouper:[[.25,.7,1,hh*.4],[.18,.36,0,hh*.45]],datnoid:[[.25,.68,1,hh*.45],[.15,.35,0,hh*.45]],gar:[[.06,.18,1,hh*.9],[.05,.17,0,hh*.9]],
+    rodong:[[.3,.78,1,hh*.42],[.22,.5,0,hh*.45]],oscar:[[.18,.74,1,hh*.42],[.14,.5,0,hh*.48]],jaguar:[[.2,.74,1,hh*.48],[.14,.46,0,hh*.5]],
+    wolf:[[.34,.6,1,hh*.55],[.18,.36,0,hh*.5]],payara:[[.4,.52,1,hh*.6],[.12,.42,0,hh*.42]],
+    bichir:[...Array(9)].map((_,i)=>[.12+i*.075,.16+i*.075,1,hh*.62])}[spk]||[];
   const fins=D.map(([a,b,u,h])=>fin(x0+a*Lb,x0+b*Lb,u,h,u?c.fin:(spk==='piranha'?c.belly:c.fin),.78)).join('');
   // hoa văn
   let pat='';const R=(i)=>{const v=Math.sin(i*12.9898+seed*78.233)*43758.5453;return v-Math.floor(v)};
