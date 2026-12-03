@@ -2045,10 +2045,11 @@ function vqHas(ix,w,r){w=vqNorm(w);if(!w)return [];if(ix.front.has(w))return [w]
 // danh sách chờ nằm trong S.vq (đồng bộ cùng cài đặt), hiện ở tab Luyện đề
 const vqList=()=>(S.vq=Array.isArray(S.vq)?S.vq:[]);
 // từ đã nằm trong Từ chờ soạn chưa: cùng chữ, hoặc cùng cách đọc (chữ kana / cùng kanji)
-function vqInList(w,r){w=vqNorm(w);if(!w)return null;const hw=isKana(w)?hira(w):'',hr=r?hira(vqNorm(r)):'';const ks=[...w].filter(ch=>KANJI.test(ch));
-  return vqList().find(x=>{const xw=vqNorm(x.w);if(xw===w)return true;const xr=x.r?hira(vqNorm(x.r)):(isKana(xw)?hira(xw):'');
+function vqInList(w,r){return vqInListAll(w,r)[0]||null}
+function vqInListAll(w,r){w=vqNorm(w);if(!w)return [];const hw=isKana(w)?hira(w):'',hr=r?hira(vqNorm(r)):'';const ks=[...w].filter(ch=>KANJI.test(ch));
+  return vqList().filter(x=>{const xw=vqNorm(x.w);if(xw===w)return true;const xr=x.r?hira(vqNorm(x.r)):(isKana(xw)?hira(xw):'');
     if(hw&&(xr===hw||(isKana(xw)&&hira(xw)===hw)))return true;
-    if(hr&&xr===hr&&(!ks.length||ks.some(k=>xw.includes(k))))return true;return false})||null}
+    if(hr&&xr===hr&&(!ks.length||ks.some(k=>xw.includes(k))))return true;return false})}
 function vqPush(w,r,m,ctx,src){vqList().push({w,r:r||'',m:m||'',ctx:ctx||'',src:src||'',at:Date.now()});(S.vqSeen=S.vqSeen||{})[w]=1}
 // bản 162–165 để từ chờ trong deck "Từ chờ soạn": chuyển sang danh sách rồi bỏ deck đó
 async function vqMigrate(ix){const n=S.vqHold||'Từ chờ soạn';const d=ix.decks.find(x=>x.name===n);if(!d)return false;
@@ -2075,7 +2076,7 @@ function vqToast(r){if(!r)return;const d=document.createElement('div');d.classNa
   d.querySelector('button').onclick=()=>{d.remove();SS=null;TAB='exam';EXD=null;VQV=1;render()};
   document.body.appendChild(d);setTimeout(()=>d.remove(),8000)}
 // màn danh sách từ chờ soạn (tab Luyện đề)
-let VQV=0;
+let VQV=0,VQHI=null;
 function vqScreen(){const list=vqList().slice().reverse();
   shell(`${header()}
   <button class="btn line sm exback" id="vqback">‹ ${L('Luyện đề','Tests')}</button>
@@ -2083,10 +2084,11 @@ function vqScreen(){const list=vqList().slice().reverse();
     <div class="tiny" style="margin-top:4px">${L(`Từ anh làm sai hoặc bôi đen trong đề mà deck ${esc(vqDecksTxt())} chưa có. Gửi danh sách cho Claude soạn thẻ, dán vào deck xong thì từ tự rời khỏi đây.`,`Missed or highlighted words not yet in ${esc(vqDecksTxt())}.`)}</div></div>
     ${list.length?`<button class="btn bee" id="vqcopy">${L('Sao chép danh sách','Copy list')}</button>`:''}</div></div>
   <div class="card vqdk" id="vqdk"></div>
-  <div class="card">${list.length?list.map(x=>`<div class="list-item vqi"><div class="grow"><div class="jp" style="font-size:19px;font-weight:800">${esc(x.w)}${x.r&&x.r!==x.w?` <span class="tiny jp">${esc(x.r)}</span>`:''}</div>
+  <div class="card">${list.length?list.map(x=>`<div class="list-item vqi ${VQHI===x.w?'vqhi':''}" data-vqw="${esc(x.w)}"><div class="grow"><div class="jp" style="font-size:19px;font-weight:800">${esc(x.w)}${x.r&&x.r!==x.w?` <span class="tiny jp">${esc(x.r)}</span>`:''}</div>
      ${x.m?`<div class="tiny">${esc(x.m)}</div>`:''}${x.ctx?`<div class="tiny jp" style="opacity:.8">${esc(x.ctx)}</div>`:''}</div><button class="iconbtn sm" data-vqx="${esc(x.w)}" aria-label="${L('Bỏ','Remove')}">${I.x}</button></div>`).join('')
     :`<div class="empty">${dog('','','read')}${L('Chưa có từ nào. Làm đề xong, từ sai chưa có trong deck sẽ nằm ở đây.','Nothing yet.')}</div>`}</div>`);
   $('#vqback').onclick=()=>{VQV=0;examList()};
+  if(VQHI){const el=document.querySelector('.vqi.vqhi');if(el)setTimeout(()=>el.scrollIntoView({block:'center',behavior:'smooth'}),80);VQHI=null}
   vqDeckPick();
   $$('[data-vqx]').forEach(b=>b.onclick=()=>{const w=b.dataset.vqx;S.vq=vqList().filter(x=>x.w!==w);(S.vqSeen=S.vqSeen||{})[w]=1;save();vqScreen()});
   const cp=$('#vqcopy');if(cp)cp.onclick=async()=>{const txt=`#deck:${vqDeckName()}\n`+vqList().map(x=>[x.w,x.r,x.m,x.ctx].filter(Boolean).join(' | ')).join('\n');
@@ -2113,9 +2115,22 @@ function vqSelShow(){const sel=window.getSelection();const t=sel&&!sel.isCollaps
   const ctx=(node.closest('.stem,.opt,p,li,div')||node).textContent.trim().slice(0,140);
   vqBtn.onpointerdown=e=>e.preventDefault();vqBtn.onclick=()=>{vqBtn.remove();vqBtn=null;vqManual(t,ctx)}}
 async function vqManual(w,ctx){const ix=await vqIndex();const r=isKana(w)?w:'';
-  {const inl=vqInList(w,r);if(inl){toast(inl.w===w?L(`"${w}" đã nằm trong Từ chờ soạn`,`"${w}" is already waiting`):L(`Từ chờ soạn đã có "${inl.w}" (giống "${w}")`,`"${inl.w}" (like "${w}") is already waiting`));return}}
-  const hit=vqHas(ix,w,r);
   const doAdd=async()=>{vqPush(w,r,'',ctx,'');save();toast(L(`Đã thêm "${w}" vào Từ chờ soạn`,`Added "${w}"`))};
+  const leave=()=>{const mid=SS&&SS.kind!=='view';if(!mid)return true;if(SS.run){runSave();return true}
+    return confirm(L('Anh đang làm bài dở. Rời bài? Các câu đã chọn sẽ không được chấm.','You are in the middle of a test. Leave it? Your answers will not be scored.'))};
+  // đã có trong Từ chờ soạn: cùng kiểu bảng như khi trùng deck, bấm từ để mở Từ chờ soạn
+  {const lh=vqInListAll(w,r);if(lh.length){const same=lh.some(x=>vqNorm(x.w)===vqNorm(w));
+    const v=document.createElement('div');v.className='vqpop';
+    v.innerHTML=`<div class="card"><b>${esc(same?L(`"${w}" đã có trong Từ chờ soạn`,`"${w}" is already waiting`):L(`Từ chờ soạn đã có từ giống "${w}":`,`The waiting list has words like "${w}":`))}</b>
+     <div class="tiny" style="margin-top:4px">${L('Bấm vào từ để xem trong Từ chờ soạn.','Tap a word to see it in the waiting list.')}</div>
+     <div class="row" style="flex-wrap:wrap;gap:8px;margin:12px 0">${lh.map((x,i)=>`<button class="chip jp vqhit" data-h="${i}">${esc(x.w)}${x.r&&x.r!==x.w?` <span class="tiny">${esc(x.r)}</span>`:''} ›</button>`).join('')}</div>
+     <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn line" data-x="0">${L('Thôi','Cancel')}</button>${same?'':`<button class="btn" data-x="1">${L('Vẫn thêm vào Từ chờ soạn','Add anyway')}</button>`}</div></div>`;
+    document.body.appendChild(v);
+    v.onclick=e=>{const h=e.target.closest('[data-h]');
+      if(h){const x=lh[+h.dataset.h];if(!leave())return;v.remove();if(SS){SS=null;clearInterval(TIMER);stopAudio()}TAB='exam';EXD=null;VQV=1;VQHI=x.w;render();return}
+      const b=e.target.closest('[data-x]');if(e.target===v||b){v.remove();if(b&&b.dataset.x==='1')doAdd()}};
+    return}}
+  const hit=vqHas(ix,w,r);
   if(!hit.length)return doAdd();
   // đã có trong deck: chặn lại, cho xem thẻ đó trong Duyệt thẻ hoặc vẫn thêm
   const same=hit.length===1&&hit[0]===vqNorm(w);
@@ -2128,9 +2143,8 @@ async function vqManual(w,ctx){const ix=await vqIndex();const r=isKana(w)?w:'';
   document.body.appendChild(v);
   v.onclick=e=>{const h=e.target.closest('[data-h]');
     if(h){const f=hit[+h.dataset.h];const c=ix.front.get(f);
-      const mid=SS&&SS.kind!=='view';
-      if(mid&&!confirm(L('Anh đang làm bài dở. Rời bài để mở Duyệt thẻ? Các câu đã chọn sẽ không được chấm.','You are in the middle of a test. Leave it to open Browse? Your answers will not be scored.')))return;
-      v.remove();if(SS){SS=null;clearInterval(TIMER)}VQV=0;TAB='browse';BR.q=`deck:"${c&&ix.dn[c.deck]?ix.dn[c.deck].split('::')[0]:vqDeckName()}" ${f}`;BR.st='';BR.tag='';BR.sel=c?c.id:null;render();return}
+      if(!leave())return;
+      v.remove();if(SS){SS=null;clearInterval(TIMER);stopAudio()}VQV=0;TAB='browse';BR.q=`deck:"${c&&ix.dn[c.deck]?ix.dn[c.deck].split('::')[0]:vqDeckName()}" ${f}`;BR.st='';BR.tag='';BR.sel=c?c.id:null;render();return}
     const b=e.target.closest('[data-x]');if(e.target===v||b){v.remove();if(b&&b.dataset.x==='1')doAdd()}}}
 
 function finish(){
@@ -3485,7 +3499,7 @@ const PAD=(()=>{
       else if(b===12){const blk=x=>x.n.parentElement&&x.n.parentElement.closest('#pp,.stem,.opt,.script');const nx=segs[j+1];
         if(nx&&j-i<8&&blk(nx)===blk(segs[j])&&(nx.n!==segs[j].n||nx.s===segs[j].e)){j++;show()}}
       else if(b===13){if(j>i){j--;show()}}
-      else if(b===0){const t=vqNorm(window.getSelection().toString());const ctxEl=segs[i].n.parentElement;const c=ctxEl?(ctxEl.closest('.stem,.opt,p,li,div')||ctxEl).textContent.trim().slice(0,140):'';P.stop();if(t&&t.length<=20){vqManual(t,c);setTimeout(()=>{const x=document.querySelector('.vqpop [data-x="1"]');if(x)mark(x)},500)}}
+      else if(b===0){const t=vqNorm(window.getSelection().toString());const ctxEl=segs[i].n.parentElement;const c=ctxEl?(ctxEl.closest('.stem,.opt,p,li,div')||ctxEl).textContent.trim().slice(0,140):'';P.stop();if(t&&t.length<=20){vqManual(t,c);setTimeout(()=>{const x=document.querySelector('.vqpop [data-x="1"]')||document.querySelector('.vqpop [data-x="0"]');if(x)mark(x)},500)}}
       else if(b===1||b===3)P.stop()};
     return P})();
   function press(b){if(cap){const c=cap;cap=null;c(b);return}if(!on())return;
