@@ -717,7 +717,7 @@ const TK_SP={
   snakehead:{tier:0,n:['Cá lóc','Snakehead'],price:120,starve:12,cap:16,grow:200,min:.55,max:1.15,spd:.75,beh:'bottom',len:210,h:.27,mx:.35,nose:2,
     c:{back:'#45412f',mid:'#7a7153',belly:'#d9d0b2',fin:'#5a5340',tail:'#4d4836',eye:'#d9a441',ink:'#2c2a22'},pat:'blotch',tail:'round',teeth:1,jaw:1,
     d:['Nằm im dưới đáy, lâu lâu ngoi lên đớp không khí. Rất chịu đói.','Rests on the bottom and rises to gulp air. Very hardy.']},
-  pike:{gone:1,tier:2,n:['Cá chó','Pike'],price:2000,starve:8,cap:14,grow:220,min:.5,max:1.2,spd:1,beh:'ambush',len:220,h:.22,mx:.4,nose:1,
+  pike:{tier:2,n:['Cá chó','Pike'],price:2000,starve:8,cap:14,grow:220,min:.5,max:1.2,spd:1,beh:'ambush',len:220,h:.22,mx:.4,nose:1,
     c:{back:'#4a6236',mid:'#83a058',belly:'#e8e4c2',fin:'#9c7a3a',tail:'#7f6a34',eye:'#e6c34a',ink:'#2b3322'},pat:'spots',tail:'fork',teeth:2,jaw:1.2,snout:1,
     d:['Núp sau cây hay đá, đứng im rất lâu rồi lao ra đớp trong nháy mắt.','Hides by plants and rocks, then strikes in a flash.']},
   tiger:{tier:2,n:['Cá hổ','Tigerfish'],price:8000,starve:4,cap:12,grow:160,min:.5,max:1.1,spd:1.6,beh:'dash',len:190,h:.33,mx:.45,nose:3,
@@ -758,7 +758,7 @@ function tkOffers(day,k){k=Math.max(1,k||1);const r=tkRng('kotsu-shop|'+day);con
     return Object.assign({},o,{g,eat,cm:Math.round(sp.len*size/10),price:Math.round(o.price*Math.max(1,1.1*Math.pow(size/sp.min,2))/1000)*1000})})}
 const TK_DTIER={weed:0,grass:0,pebble:0,air:0,fern:1,rock:1,wood:2,dusk:1,jade:2,deep:2,dark:1,white:1};
 Object.assign(TK_SP,{
-  goby:{gone:1,tier:0,n:['Cá bống tượng','Marble goby'],price:60,starve:10,cap:12,grow:200,min:.55,max:1.15,spd:.5,beh:'sit',len:180,h:.3,mx:.35,nose:2,
+  goby:{tier:0,n:['Cá bống tượng','Marble goby'],price:60,starve:10,cap:12,grow:200,min:.55,max:1.15,spd:.5,beh:'sit',len:180,h:.3,mx:.35,nose:2,
     c:{back:'#4a3e2e',mid:'#8a7656',belly:'#d8cdb2',fin:'#6a5a44',tail:'#5a4c38',eye:'#c8a040',ink:'#2a241a'},pat:'marble',tail:'round',teeth:1,jaw:1.1,
     d:['Nằm im trên cát như cục đá, mồi bơi ngang qua thì bật lên đớp.','Sits on the sand like a stone and snaps at passing prey.']},
   peacock:{tier:1,n:['Cá hoàng đế','Peacock bass'],price:1000,starve:6,cap:14,grow:200,min:.5,max:1.2,spd:1.3,beh:'dash',len:190,h:.36,mx:.45,nose:2,
@@ -824,7 +824,7 @@ const TK_HAB={piranha:{act:'day',shy:.85,terr:0},snakehead:{act:'dusk',shy:.2,te
 const TK_AGG={piranha:.5,snakehead:.8,pike:.6,tiger:.7,barracuda:.3,arowana:.4,goby:.3,peacock:.7,knife:.1,catfish:.2,grouper:.5,datnoid:.4,gar:.2};
 // bản 135: thêm 6 loài săn mồi
 Object.assign(TK_SP,{
-  rodong:{gone:1,tier:0,n:['Cá rô đồng','Climbing perch'],price:32,starve:12,cap:10,grow:150,min:.5,max:1,spd:1,beh:'dash',len:150,h:.38,mx:.42,nose:3,
+  rodong:{tier:0,n:['Cá rô đồng','Climbing perch'],price:32,starve:12,cap:10,grow:150,min:.5,max:1,spd:1,beh:'dash',len:150,h:.38,mx:.42,nose:3,
     c:{back:'#4a5530',mid:'#9aa060',belly:'#e4dcae',fin:'#7a7a44',tail:'#6c6c3c',eye:'#e0b040',ink:'#2a2e1c'},pat:'vbars',tail:'round',teeth:1,jaw:1.1,
     d:['Cá đồng quê, gan lì, đớp gì cũng được, còn ngoi lên thở không khí.','A tough paddy fish that eats anything and gulps air.']},
   oscar:{tier:0,n:['Cá tai tượng da beo','Oscar'],price:600,starve:10,cap:16,grow:220,min:.5,max:1.15,spd:.8,beh:'hover',len:180,h:.5,mx:.45,nose:4,
@@ -844,13 +844,13 @@ Object.assign(TK_SP,{
     d:['Hai răng nanh dài như ma cà rồng, bơi nhanh không nghỉ, đói rất nhanh.','Two long vampire fangs; fast, restless and always hungry.']}});
 // bản 205: thêm 5 loài nước ngọt có bán ở VN
 Object.assign(TK_SP,{
-  tre:{gone:1,tier:0,n:['Cá trê vàng','Walking catfish'],price:40,starve:14,cap:12,grow:180,min:.5,max:1.1,spd:.7,beh:'bottom',len:190,h:.2,mx:.38,nose:2,
+  tre:{tier:0,n:['Cá trê vàng','Walking catfish'],price:40,starve:14,cap:12,grow:180,min:.5,max:1.1,spd:.7,beh:'bottom',len:190,h:.2,mx:.38,nose:2,
     c:{back:'#5a4a2a',mid:'#a88c4a',belly:'#e8d8a8',fin:'#6a5634',tail:'#5e4c30',eye:'#d8c070',ink:'#2a2418'},pat:'speck',tail:'round',teeth:0,jaw:1,barbel:2,
     d:['Cá đồng trâu bò, có râu, đêm mới đi kiếm ăn, ngoi lên đớp khí được.','A tough paddy catfish with whiskers that hunts at night and gulps air.']},
   chach:{tier:0,n:['Cá chạch lấu','Tire track eel'],price:36,starve:12,cap:12,grow:220,min:.5,max:1.3,spd:.5,beh:'bottom',len:240,h:.1,mx:.4,nose:0,
     c:{back:'#4a3a26',mid:'#8a6a42',belly:'#d8c49a',fin:'#5a4630',tail:'#4e3c28',eye:'#d0a040',ink:'#241c12'},pat:'zig',tail:'round',teeth:0,jaw:.8,snout:1,
     d:['Thân dài như lươn, vùi mình dưới cát chỉ ló đầu, đêm ra rúc mồi.','Long and eel-like; buries itself in sand and hunts at night.']},
-  kim:{gone:1,tier:0,n:['Cá kìm nước ngọt','Freshwater needlefish'],price:100,starve:7,cap:8,grow:150,min:.5,max:1.1,spd:1.3,beh:'lurktop',len:200,h:.09,mx:.5,nose:0,
+  kim:{tier:0,n:['Cá kìm nước ngọt','Freshwater needlefish'],price:100,starve:7,cap:8,grow:150,min:.5,max:1.1,spd:1.3,beh:'lurktop',len:200,h:.09,mx:.5,nose:0,
     c:{back:'#5a6a5a',mid:'#b8c4b0',belly:'#eef0e6',fin:'#7a8a72',tail:'#6a7a64',eye:'#d8d0a0',ink:'#2a302a'},pat:'line',tail:'round',teeth:3,jaw:1.5,snout:1,
     d:['Mỏ dài nhọn đầy răng, lơ lửng sát mặt nước rồi phóng ngang đớp cá nhỏ.','A long toothy beak; hangs under the surface and snaps sideways at small fish.']},
   shovel:{tier:1,n:['Cá hồng vỹ mỏ vịt','Redtail tiger shovelnose'],price:520,starve:12,cap:18,grow:280,min:.5,max:1.35,spd:.7,beh:'bottom',len:240,h:.2,mx:.36,nose:1,
