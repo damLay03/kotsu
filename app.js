@@ -728,15 +728,17 @@ const TK_SP={
 // màu biến thể: bậc càng cao càng đẹp, càng hiếm, càng mắc
 const TK_MORPH={
   base:{t:0,n:['',''],c:{}},
-  rust:{t:1,n:['nâu đồng','copper'],c:{back:'#6b4a33',mid:'#c08a5a',fin:'#b0603a',tail:'#8a5434'}},
-  dark:{t:1,n:['đen tuyền','jet black'],c:{back:'#1e2126',mid:'#454a52',belly:'#6e6461',fin:'#2c3036',tail:'#25282d',eye:'#e04a3a'}},
-  jade:{t:2,n:['ngọc bích','jade'],c:{back:'#2c6a5f',mid:'#7cc0a6',belly:'#e2f3e7',fin:'#4c9c86',tail:'#3d8574',eye:'#f2d36a'}},
-  gold:{t:2,n:['vàng kim','golden'],c:{back:'#a8842a',mid:'#ead07c',belly:'#fbeebe',fin:'#d8a636',tail:'#c99a34',eye:'#c0392b'}},
-  crimson:{t:3,n:['huyết long','blood red'],c:{back:'#8a1d1b',mid:'#d9473a',belly:'#f5a084',fin:'#c22e28',tail:'#b0261f',eye:'#f6d04d'}},
-  albino:{t:3,n:['bạch tạng','albino'],c:{back:'#efe7dc',mid:'#fbf6ee',belly:'#fde8e2',fin:'#f2c4bd',tail:'#ecc6bd',eye:'#e0485a',ink:'#9a8a80'}}};
+  rust:{x:1.5,t:1,n:['nâu đồng','copper'],c:{back:'#6b4a33',mid:'#c08a5a',fin:'#b0603a',tail:'#8a5434'}},
+  dark:{x:1.5,t:1,n:['đen tuyền','jet black'],c:{back:'#1e2126',mid:'#454a52',belly:'#6e6461',fin:'#2c3036',tail:'#25282d',eye:'#e04a3a'}},
+  jade:{x:2.5,t:2,n:['ngọc bích','jade'],c:{back:'#2c6a5f',mid:'#7cc0a6',belly:'#e2f3e7',fin:'#4c9c86',tail:'#3d8574',eye:'#f2d36a'}},
+  gold:{x:3,t:2,n:['vàng kim','golden'],c:{back:'#a8842a',mid:'#ead07c',belly:'#fbeebe',fin:'#d8a636',tail:'#c99a34',eye:'#c0392b'}},
+  crimson:{x:4,t:3,n:['huyết long','blood red'],c:{back:'#8a1d1b',mid:'#d9473a',belly:'#f5a084',fin:'#c22e28',tail:'#b0261f',eye:'#f6d04d'}},
+  albino:{x:3,t:3,n:['bạch tạng','albino'],c:{back:'#efe7dc',mid:'#fbf6ee',belly:'#fde8e2',fin:'#f2c4bd',tail:'#ecc6bd',eye:'#e0485a',ink:'#9a8a80'}}};
 const TK_TIER=[['Thường','Common',1],['Hiếm','Rare',2.5],['Quý','Epic',6],['Huyền thoại','Legendary',15]];
 const tkTier=(sp,m)=>Math.min(3,(TK_SP[sp]||{tier:0}).tier+((TK_MORPH[m]||TK_MORPH.base).t));
-const tkPrice=(sp,m)=>Math.round((TK_SP[sp].price*TK_TIER[(TK_MORPH[m]||TK_MORPH.base).t][2])/50)*50*TK_XU;
+// bản 201: giá biến thể theo chợ thật (màu lạ đắt hơn 1,5 tới 4 lần); riêng cá rồng: kim long, huyết long đắt gấp nhiều lần ngân long. Làm tròn tới 1.000đ
+const TK_MXSP={arowana:{gold:12,crimson:6,albino:5,jade:3}};
+const tkPrice=(sp,m)=>{const M=TK_MORPH[m]||TK_MORPH.base,x=((TK_MXSP[sp]||{})[m])||M.x||1;return Math.max(1000,Math.round(TK_SP[sp].price*TK_XU*x/1000)*1000)};
 const tkFname=(sp,m)=>{const a=TK_SP[sp]||TK_SP.piranha,b=TK_MORPH[m]||TK_MORPH.base;return L(a.n[0]+(b.n[0]?' '+b.n[0]:''),(b.n[1]?b.n[1]+' ':'')+a.n[1])};
 // hàng trong ngày: sinh theo hạt là ngày, nên máy nào cũng thấy cùng 4 con cá và 2 món trang trí
 function tkRng(seed){let h=2166136261;for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619)}return ()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296}}
