@@ -713,16 +713,16 @@ const TK_SP={
   snakehead:{tier:0,n:['Cá lóc','Snakehead'],price:120,starve:12,cap:16,grow:200,min:.55,max:1.15,spd:.75,beh:'bottom',len:210,h:.27,mx:.35,nose:2,
     c:{back:'#45412f',mid:'#7a7153',belly:'#d9d0b2',fin:'#5a5340',tail:'#4d4836',eye:'#d9a441',ink:'#2c2a22'},pat:'blotch',tail:'round',teeth:1,jaw:1,
     d:['Nằm im dưới đáy, lâu lâu ngoi lên đớp không khí. Rất chịu đói.','Rests on the bottom and rises to gulp air. Very hardy.']},
-  pike:{tier:1,n:['Cá chó','Pike'],price:2000,starve:8,cap:14,grow:220,min:.5,max:1.2,spd:1,beh:'ambush',len:220,h:.22,mx:.4,nose:1,
+  pike:{tier:2,n:['Cá chó','Pike'],price:2000,starve:8,cap:14,grow:220,min:.5,max:1.2,spd:1,beh:'ambush',len:220,h:.22,mx:.4,nose:1,
     c:{back:'#4a6236',mid:'#83a058',belly:'#e8e4c2',fin:'#9c7a3a',tail:'#7f6a34',eye:'#e6c34a',ink:'#2b3322'},pat:'spots',tail:'fork',teeth:2,jaw:1.2,snout:1,
     d:['Núp sau cây hay đá, đứng im rất lâu rồi lao ra đớp trong nháy mắt.','Hides by plants and rocks, then strikes in a flash.']},
-  tiger:{tier:1,n:['Cá hổ','Tigerfish'],price:8000,starve:4,cap:12,grow:160,min:.5,max:1.1,spd:1.6,beh:'dash',len:190,h:.33,mx:.45,nose:3,
+  tiger:{tier:2,n:['Cá hổ','Tigerfish'],price:8000,starve:4,cap:12,grow:160,min:.5,max:1.1,spd:1.6,beh:'dash',len:190,h:.33,mx:.45,nose:3,
     c:{back:'#566a78',mid:'#c6d0d4',belly:'#eef1ee',fin:'#e2602f',tail:'#d9542c',eye:'#f0b23c',ink:'#30363b'},pat:'stripes',tail:'fork',teeth:4,jaw:1.1,
     d:['Bơi nhanh, hung dữ, răng nhe ra ngoài. Đói nhanh nhất bể.','Fast and fierce, teeth always showing. Gets hungry fastest.']},
   barracuda:{gone:1,tier:2,n:['Cá nhồng','Barracuda'],price:1200,starve:6,cap:14,grow:240,min:.5,max:1.2,spd:1.3,beh:'cruise',len:230,h:.17,mx:.5,nose:1,
     c:{back:'#465867',mid:'#b5c2ca',belly:'#f2f4f2',fin:'#8a98a3',tail:'#5d6d7a',eye:'#d8d1a0',ink:'#2d343b'},pat:'bars',tail:'fork',teeth:3,jaw:1.25,snout:1,
     d:['Lượn vòng quanh bể không nghỉ, thấy mồi thì phóng tới.','Patrols in loops and darts at prey.']},
-  arowana:{tier:2,n:['Cá rồng','Arowana'],price:1200,starve:9,cap:18,grow:320,min:.45,max:1.3,spd:.7,beh:'surface',len:240,h:.26,mx:.38,nose:-6,
+  arowana:{tier:1,n:['Cá rồng','Arowana'],price:1200,starve:9,cap:18,grow:320,min:.45,max:1.3,spd:.7,beh:'surface',len:240,h:.26,mx:.38,nose:-6,
     c:{back:'#7e7b5c',mid:'#d8c27a',belly:'#f1e6b0',fin:'#b8a05a',tail:'#a08c4c',eye:'#c9a034',ink:'#3a3424'},pat:'scales',tail:'round',teeth:0,jaw:.9,barbel:1,
     d:['Lượn chậm sát mặt nước, đớp mồi ở trên, ít khi xuống đáy. Lớn rất chậm.','Glides near the surface and feeds from above. Grows slowly.']}};
 // màu biến thể: bậc càng cao càng đẹp, càng hiếm, càng mắc
@@ -760,7 +760,7 @@ Object.assign(TK_SP,{
   peacock:{tier:1,n:['Cá hoàng đế','Peacock bass'],price:1000,starve:6,cap:14,grow:200,min:.5,max:1.2,spd:1.3,beh:'dash',len:190,h:.36,mx:.45,nose:2,
     c:{back:'#4c6a2c',mid:'#d8c040',belly:'#f0a040',fin:'#d86a2a',tail:'#7a8a3a',eye:'#d03a2a',ink:'#2a3018'},pat:'peacock',tail:'round',teeth:1,jaw:1.15,
     d:['Tuần tra khắp bể, rượt mồi tới cùng, có đốm mắt ở đuôi.','Patrols the whole tank and chases prey down.']},
-  knife:{tier:1,n:['Cá thát lát còm','Clown knifefish'],price:160,starve:9,cap:14,grow:220,min:.5,max:1.2,spd:.6,beh:'hover',len:210,h:.3,mx:.3,nose:3,
+  knife:{tier:0,n:['Cá thát lát còm','Clown knifefish'],price:160,starve:9,cap:14,grow:220,min:.5,max:1.2,spd:.6,beh:'hover',len:210,h:.3,mx:.3,nose:3,
     c:{back:'#5c5f66',mid:'#b9bdc4',belly:'#e8eaec',fin:'#a0a4aa',tail:'#9aa0a6',eye:'#d0c890',ink:'#2c2e33'},pat:'ocel',tail:'round',teeth:0,jaw:1,
     d:['Lơ lửng giữa nước, lượn bằng vây bụng dài như dải lụa, ăn chậm rãi.','Hovers mid-water, rippling its long ribbon fin.']},
   catfish:{tier:1,n:['Cá lăng đuôi đỏ','Redtail catfish'],price:800,starve:11,cap:20,grow:280,min:.5,max:1.3,spd:.65,beh:'bottom',len:220,h:.25,mx:.35,nose:2,
@@ -769,10 +769,10 @@ Object.assign(TK_SP,{
   grouper:{gone:1,tier:1,n:['Cá mú','Grouper'],price:800,starve:10,cap:18,grow:260,min:.5,max:1.25,spd:.7,beh:'ambush',len:190,h:.42,mx:.45,nose:3,
     c:{back:'#6a5444',mid:'#a88a6c',belly:'#e2cfb4',fin:'#7d6150',tail:'#6e5646',eye:'#e0b04a',ink:'#33281f'},pat:'dspots',tail:'round',teeth:1,jaw:1.25,
     d:['Ở cạnh đá và lũa, miệng rộng hút mồi một phát là gọn.','Lurks by rocks and wood and inhales prey in one gulp.']},
-  datnoid:{tier:2,n:['Cá hường vện','Siamese tigerfish'],price:260,starve:8,cap:12,grow:180,min:.5,max:1.1,spd:.6,beh:'hover',len:170,h:.5,mx:.45,nose:4,
+  datnoid:{tier:1,n:['Cá hường vện','Siamese tigerfish'],price:260,starve:8,cap:12,grow:180,min:.5,max:1.1,spd:.6,beh:'hover',len:170,h:.5,mx:.45,nose:4,
     c:{back:'#5a4a2e',mid:'#d8c48c',belly:'#efe3bc',fin:'#c9b276',tail:'#c2aa6c',eye:'#e0a030',ink:'#2e271a'},pat:'vbars',tail:'round',teeth:0,jaw:1.2,
     d:['Đứng lặng giữa nước, đầu hơi chúi xuống, rình rồi đớp rất nhanh.','Holds still with its head tilted down, then strikes fast.']},
-  gar:{tier:2,n:['Cá sấu hỏa tiễn','Alligator gar'],price:480,starve:14,cap:16,grow:300,min:.5,max:1.4,spd:.8,beh:'lurktop',len:250,h:.14,mx:.5,nose:0,
+  gar:{tier:1,n:['Cá sấu hỏa tiễn','Alligator gar'],price:480,starve:14,cap:16,grow:300,min:.5,max:1.4,spd:.8,beh:'lurktop',len:250,h:.14,mx:.5,nose:0,
     c:{back:'#5e6a4a',mid:'#a7ad86',belly:'#e6e2c8',fin:'#7a7350',tail:'#6b6646',eye:'#d8b24a',ink:'#2e3124'},pat:'gar',tail:'round',teeth:3,jaw:1.4,snout:1,
     d:['Trôi sát mặt nước như khúc gỗ, mõm dài đầy răng. Chịu đói cực giỏi.','Drifts at the surface like a log. Can go very long without food.']}});
 const TK_IT={
@@ -829,18 +829,38 @@ Object.assign(TK_SP,{
   bichir:{tier:1,n:['Cá khủng long','Bichir'],price:400,starve:15,cap:14,grow:240,min:.5,max:1.2,spd:.55,beh:'bottom',len:220,h:.16,mx:.4,nose:1,
     c:{back:'#4e4a3a',mid:'#8c8466',belly:'#ddd6b8',fin:'#6c664c',tail:'#5e5842',eye:'#d8a840',ink:'#2a2820'},pat:'blotch',tail:'round',teeth:1,jaw:1.05,snout:1,
     d:['Hóa thạch sống, bò dưới đáy bằng vây ngực, lâu lâu ngoi lên hớp khí.','A living fossil that crawls on the bottom and gulps air.']},
-  wolf:{tier:1,n:['Cá sói','Wolf fish'],price:1600,starve:12,cap:14,grow:220,min:.5,max:1.2,spd:.9,beh:'ambush',len:200,h:.3,mx:.42,nose:3,
+  wolf:{tier:2,n:['Cá sói','Wolf fish'],price:1600,starve:12,cap:14,grow:220,min:.5,max:1.2,spd:.9,beh:'ambush',len:200,h:.3,mx:.42,nose:3,
     c:{back:'#3e3a34',mid:'#7a6e5e',belly:'#d6ccb8',fin:'#5a5046',tail:'#4c443c',eye:'#d84a2a',ink:'#221f1b'},pat:'spots',tail:'round',teeth:4,jaw:1.3,
     d:['Nằm rình bất động hàng giờ, răng nanh to, đớp xong là nuốt chửng.','Waits motionless for hours, then bites with huge fangs.']},
   jaguar:{tier:1,n:['Cá báo đốm','Jaguar cichlid'],price:600,starve:8,cap:14,grow:200,min:.5,max:1.15,spd:1.1,beh:'dash',len:180,h:.44,mx:.45,nose:3,
     c:{back:'#4a4636',mid:'#c8bc8a',belly:'#eee4c4',fin:'#8a7e56',tail:'#7a7050',eye:'#d8a030',ink:'#26241a'},pat:'dspots',tail:'round',teeth:1,jaw:1.2,
     d:['Giữ lãnh thổ rất gắt, đuổi cả cá to hơn, miệng thò ra đớp mồi xa.','Very territorial; shoots its jaw out to grab prey.']},
-  payara:{tier:2,n:['Cá ma cà rồng','Payara'],price:8000,starve:5,cap:12,grow:220,min:.5,max:1.2,spd:1.5,beh:'cruise',len:220,h:.26,mx:.48,nose:2,
+  payara:{tier:3,n:['Cá ma cà rồng','Payara'],price:8000,starve:5,cap:12,grow:220,min:.5,max:1.2,spd:1.5,beh:'cruise',len:220,h:.26,mx:.48,nose:2,
     c:{back:'#5a6672',mid:'#c8d2d8',belly:'#f2f4f2',fin:'#9aa6b0',tail:'#7a8894',eye:'#e0c040',ink:'#2c3238'},pat:'speck',tail:'fork',teeth:4,jaw:1.25,
     d:['Hai răng nanh dài như ma cà rồng, bơi nhanh không nghỉ, đói rất nhanh.','Two long vampire fangs; fast, restless and always hungry.']}});
+// bản 205: thêm 5 loài nước ngọt có bán ở VN
+Object.assign(TK_SP,{
+  tre:{tier:0,n:['Cá trê vàng','Walking catfish'],price:40,starve:14,cap:12,grow:180,min:.5,max:1.1,spd:.7,beh:'bottom',len:190,h:.2,mx:.38,nose:2,
+    c:{back:'#5a4a2a',mid:'#a88c4a',belly:'#e8d8a8',fin:'#6a5634',tail:'#5e4c30',eye:'#d8c070',ink:'#2a2418'},pat:'speck',tail:'round',teeth:0,jaw:1,barbel:2,
+    d:['Cá đồng trâu bò, có râu, đêm mới đi kiếm ăn, ngoi lên đớp khí được.','A tough paddy catfish with whiskers that hunts at night and gulps air.']},
+  chach:{tier:0,n:['Cá chạch lấu','Tire track eel'],price:160,starve:12,cap:12,grow:220,min:.5,max:1.3,spd:.5,beh:'bottom',len:240,h:.1,mx:.4,nose:0,
+    c:{back:'#4a3a26',mid:'#8a6a42',belly:'#d8c49a',fin:'#5a4630',tail:'#4e3c28',eye:'#d0a040',ink:'#241c12'},pat:'zig',tail:'round',teeth:0,jaw:.8,snout:1,
+    d:['Thân dài như lươn, vùi mình dưới cát chỉ ló đầu, đêm ra rúc mồi.','Long and eel-like; buries itself in sand and hunts at night.']},
+  kim:{tier:0,n:['Cá kìm nước ngọt','Freshwater needlefish'],price:100,starve:7,cap:8,grow:150,min:.5,max:1.1,spd:1.3,beh:'lurktop',len:200,h:.09,mx:.5,nose:0,
+    c:{back:'#5a6a5a',mid:'#b8c4b0',belly:'#eef0e6',fin:'#7a8a72',tail:'#6a7a64',eye:'#d8d0a0',ink:'#2a302a'},pat:'line',tail:'round',teeth:3,jaw:1.5,snout:1,
+    d:['Mỏ dài nhọn đầy răng, lơ lửng sát mặt nước rồi phóng ngang đớp cá nhỏ.','A long toothy beak; hangs under the surface and snaps sideways at small fish.']},
+  shovel:{tier:1,n:['Cá hồng vỹ mỏ vịt','Redtail tiger shovelnose'],price:600,starve:12,cap:18,grow:280,min:.5,max:1.35,spd:.7,beh:'bottom',len:240,h:.2,mx:.36,nose:1,
+    c:{back:'#3c3a36',mid:'#8a8478',belly:'#f2eee2',fin:'#c25a34',tail:'#c84a2a',eye:'#d0c890',ink:'#22201c'},pat:'dspots',tail:'fork',teeth:0,jaw:1.1,barbel:2,snout:1,
+    d:['Lai giữa lăng đuôi đỏ và cá mỏ vịt, đầu dẹt như mỏ vịt, râu dài, ăn khỏe.','A redtail and shovelnose hybrid with a flat duck-bill head and long whiskers.']},
+  arapaima:{tier:3,n:['Cá hải tượng','Arapaima'],price:6000,starve:10,cap:24,grow:400,min:.45,max:1.5,spd:.6,beh:'surface',len:260,h:.2,mx:.4,nose:-2,
+    c:{back:'#3e4a3a',mid:'#8a9470',belly:'#d8d0b0',fin:'#5a5a40',tail:'#a8382a',eye:'#d0a040',ink:'#22261c'},pat:'scales',tail:'round',teeth:0,jaw:1.05,
+    d:['Một trong những loài cá nước ngọt to nhất thế giới, vảy viền đỏ, phải ngoi lên thở.','One of the largest freshwater fish; red-edged scales, must breathe air.']}});
+Object.assign(TK_HAB,{tre:{act:'night',shy:.5,terr:0,air:1},chach:{act:'night',shy:.8,terr:0},kim:{act:'day',shy:.6,terr:0},shovel:{act:'night',shy:.4,terr:0},arapaima:{act:'day',shy:.3,terr:0,air:1}});
+Object.assign(TK_AGG,{tre:.3,chach:.2,kim:.5,shovel:.5,arapaima:.4});
+Object.assign(TK_BROOD,{arapaima:[4,8]});Object.assign(TK_GUARD,{arapaima:10});
 // sức chịu đựng của từng loài: d = nước bẩn, o = thiếu oxy (1 = rất trâu, 0 = rất yếu). Cá thở khí trời coi như chịu thiếu oxy tốt.
 const TK_TOL={rodong:[1,1],snakehead:[.9,1],bichir:[.8,1],knife:[.7,1],gar:[.8,1],catfish:[.6,.6],goby:[.7,.6],oscar:[.6,.5],wolf:[.6,.5],jaguar:[.5,.5],piranha:[.5,.5],
-  peacock:[.4,.4],grouper:[.4,.4],pike:[.4,.4],datnoid:[.3,.4],tiger:[.3,.3],arowana:[.2,.3],barracuda:[.2,.2],payara:[.2,.2]};
+  peacock:[.4,.4],grouper:[.4,.4],pike:[.4,.4],datnoid:[.3,.4],tiger:[.3,.3],arowana:[.2,.3],barracuda:[.2,.2],payara:[.2,.2],tre:[1,1],chach:[.8,.7],kim:[.4,.5],shovel:[.6,.6],arapaima:[.5,1]};
 const tkTol=sp=>{const t=TK_TOL[sp]||[.5,.5];return {d:t[0],o:t[1]}};
 const tkDirtK=sp=>1.6-1.2*tkTol(sp).d,tkO2K=sp=>1.6-1.2*tkTol(sp).o;
 const tkO2Mul=f=>!tkHab(f.sp).air&&tkLowO2(tkCurObj())?1+.3*tkO2K(f.sp):1;
@@ -1177,6 +1197,11 @@ const TK_SHAPE={
   bichir:[[0,.62,.62],[.25,.88,.88],[.55,1,1],[.82,.96,.92],[.92,.82,.74],[.98,.52,.44],[1,.32,.28]],
   wolf:[[0,.46,.46],[.25,.82,.82],[.55,1,1],[.8,1,.98],[.92,.86,.84],[.98,.58,.6],[1,.34,.46]],
   jaguar:[[0,.36,.36],[.22,.8,.78],[.48,1,1],[.68,.92,.96],[.82,.68,.82],[.93,.38,.56],[1,.16,.38]],
+  tre:[[0,.5,.5],[.3,.85,.85],[.6,1,1],[.85,.9,.82],[.95,.68,.58],[1,.4,.34]],
+  chach:[[0,.5,.5],[.2,.9,.9],[.5,1,1],[.8,.9,.88],[.92,.6,.56],[.98,.3,.28],[1,.15,.14]],
+  kim:[[0,.45,.45],[.2,.85,.85],[.45,1,1],[.65,.85,.85],[.72,.5,.5],[.78,.22,.22],[.9,.1,.12],[1,.06,.08]],
+  shovel:[[0,.32,.32],[.25,.7,.65],[.5,.95,.9],[.7,1,.85],[.85,.78,.6],[.95,.42,.36],[1,.2,.2]],
+  arapaima:[[0,.45,.45],[.2,.8,.8],[.5,1,1],[.75,.95,.92],[.88,.75,.7],[.96,.45,.42],[1,.25,.22]],
   payara:[[0,.3,.3],[.22,.56,.72],[.48,.82,1],[.7,.86,.98],[.84,.66,.82],[.95,.34,.58],[1,.18,.46]]};
 function tkShapeAt(P,t,k){if(t<=P[0][0])return P[0][k];for(let i=1;i<P.length;i++)if(t<=P[i][0]){const a=P[i-1],b=P[i],u=(t-a[0])/(b[0]-a[0]),pa=P[i-2]||a,pb=P[i+1]||b;
     const p0=pa[k],p1=a[k],p2=b[k],p3=pb[k];return Math.max(.02,.5*((2*p1)+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u*u+(-p0+3*p1-3*p2+p3)*u*u*u))}return P[P.length-1][k]}
@@ -1219,6 +1244,11 @@ function tkArt(spk,fat,dead,mk){const sp=TK_SP[spk]||TK_SP.piranha;mk=TK_MORPH[m
     jaguar:[[.44,.76,1,hh*.42,'s'],[.14,.44,1,hh*.55,'r'],[.12,.36,0,hh*.5,'r'],[.6,.68,0,hh*.42,'p']],
     wolf:[[.42,.6,1,hh*.58,'r'],[.14,.3,0,hh*.45,'r'],[.42,.5,0,hh*.42,'p']],
     payara:[[.36,.48,1,hh*.6,'r'],[.08,.11,1,hh*.16,'a'],[.1,.4,0,hh*.48,'r'],[.5,.58,0,hh*.55,'p']],
+    tre:[[.04,.78,1,hh*.3,'r'],[.04,.55,0,hh*.32,'r'],[.55,.6,0,hh*.25,'p']],
+    chach:[[.4,.8,1,hh*.3,'s'],[.02,.4,1,hh*.6,'r'],[.02,.36,0,hh*.6,'r']],
+    kim:[[.04,.18,1,hh*.9,'r'],[.04,.2,0,hh*.9,'r'],[.4,.44,0,hh*.5,'p']],
+    shovel:[[.56,.68,1,hh*.75,'r'],[.12,.24,1,hh*.3,'a'],[.12,.26,0,hh*.45,'r'],[.42,.5,0,hh*.42,'p']],
+    arapaima:[[.02,.24,1,hh*.6,'r'],[.02,.24,0,hh*.6,'r'],[.4,.46,0,hh*.35,'p']],
     bichir:[...Array(9)].map((_,i)=>[.1+i*.08,.14+i*.08,1,hh*.65,'b']).concat([[.08,.16,0,hh*.5,'r']])}[spk]||[];
   // vây gai: đỉnh gai nhọn, màng lõm giữa các gai
   const finS=(xa,xb,up,hgt,col,op)=>{const s=up?-1:1,n=Math.max(4,Math.min(11,Math.round((xb-xa)/4))),pts=[];for(let i=0;i<=n;i++){const x=xa+(xb-xa)*i/n,y=up?G.ty(x):G.by(x),hk=hgt*(i===0?.2:Math.min(1,.55+i/n*.9))*(i===n?.75:1);pts.push([x,y,x+1.2,y+s*hk])}
@@ -1245,12 +1275,15 @@ function tkArt(spk,fat,dead,mk){const sp=TK_SP[spk]||TK_SP.piranha;mk=TK_MORPH[m
   if(sp.pat==='vbars')for(let i=0;i<4;i++){const x=x0+Lb*(.18+i*.19);pat+=`<path d="M${x},${G.ty(x)-2} C${x-4},${70} ${x+3},${70+G.hb*.4} ${x-2},${G.by(x)+2}" stroke="${tkShade(c.back,-.35)}" stroke-width="${Lb*.07}" fill="none" opacity=".75" stroke-linecap="round"/>`}
   if(sp.pat==='peacock'){for(let i=0;i<3;i++){const x=x0+Lb*(.28+i*.18);pat+=`<path d="M${x},${G.ty(x)-2} L${x-3},${70+G.hb*.4}" stroke="#2a2f1e" stroke-width="${Lb*.045}" opacity=".6" stroke-linecap="round"/>`}pat+=`<circle cx="${x0+Lb*.06}" cy="70" r="${hh*.28}" fill="#1d1d14" opacity=".75"/><circle cx="${x0+Lb*.06}" cy="70" r="${hh*.34}" fill="none" stroke="#f2d04a" stroke-width="1.6" opacity=".8"/>`}
   if(sp.pat==='ocel')for(let i=0;i<6;i++){const x=x0+Lb*(.12+i*.09),y=70+G.hb*.45;pat+=`<circle cx="${x}" cy="${y}" r="${hh*.17}" fill="#1b1d20" opacity=".8"/><circle cx="${x}" cy="${y}" r="${hh*.22}" fill="none" stroke="#fff" stroke-width="1" opacity=".75"/>`}
+  if(sp.pat==='zig')[[70-G.ht*.45,1],[70+G.hb*.2,.8]].forEach(([yy,o])=>{let d=`M${x0+4},${yy}`;for(let i=1;i<=26;i++)d+=` L${(x0+4+i*(Lb*.86)/26).toFixed(1)},${(yy+(i%2?-1:1)*hh*.22).toFixed(1)}`;pat+=`<path d="${d}" stroke="${tkShade(c.back,-.45)}" stroke-width="1.6" fill="none" opacity="${o*.75}" stroke-linejoin="round"/>`});
+  if(sp.pat==='line')pat+=`<path d="M${x0+2},${70-G.ht*.02} L${x1-Lb*.28},${70-G.ht*.08}" stroke="${tkShade(c.back,-.4)}" stroke-width="${(hh*.22).toFixed(1)}" opacity=".6" stroke-linecap="round"/>`;
+  if(spk==='arapaima')pat+=`<defs><linearGradient id="ar${id}" x1="0" x2="1"><stop offset="0" stop-color="${c.tail}" stop-opacity=".55"/><stop offset="1" stop-color="${c.tail}" stop-opacity="0"/></linearGradient></defs><rect x="${x0}" y="0" width="${Lb*.5}" height="140" fill="url(#ar${id})"/>`;
   if(sp.pat==='gar'){for(let i=0;i<16;i++){const x=x0+Lb*i/14;pat+=`<path d="M${x},40 l${-14},60 M${x-14},40 l${14},60" stroke="${tkShade(c.back,-.25)}" stroke-width=".7" opacity=".55"/>`}for(let i=0;i<20;i++){const x=x0+R(i)*Lb*.7;pat+=`<circle cx="${x.toFixed(1)}" cy="${(70-G.ht*.3+R(i+7)*G.ht).toFixed(1)}" r="1.4" fill="#2d3122" opacity=".6"/>`}}
   // gầy: thấy sườn, mắt trũng
   let rib='';if(q<.35)for(let i=0;i<6;i++){const x=x0+Lb*(.36+i*.055);rib+=`<path d="M${x},${70-G.ht*.35} q${-4},${G.hb*.6} ${2},${G.hb*.95}" stroke="${tkShade(c.mid,-.45)}" stroke-width="1.1" fill="none" opacity="${(.55-q).toFixed(2)}"/>`}
   const gx=x1-Lb*(sp.snout?.3:.24);
-  const EY={arowana:[1.3,.36],piranha:[1.15,.3],datnoid:[1.15,.36],payara:[1.1,.38],tiger:[1.05,.38],catfish:[.72,.3],gar:[.8,.42],knife:[.85,.3],snakehead:[.9,.42],bichir:[.8,.46],goby:[1.05,.62],pike:[1,.5],oscar:[1.05,.3]}[spk]||[1,.36];
-  const ex=x1-Lb*(sp.snout?.17:.1),ey=70-G.ht*EY[1]+(G.ny||0)*.3,er=Math.max(4.2,hh*.17)*EY[0];
+  const EY={tre:[.7,.4],chach:[.8,.42],kim:[1,.4,.3],shovel:[.7,.34],arapaima:[.9,.3],gar:[.8,.42,.24],arowana:[1.3,.36],piranha:[1.15,.3],datnoid:[1.15,.36],payara:[1.1,.38],tiger:[1.05,.38],catfish:[.72,.3],knife:[.85,.3],snakehead:[.9,.42],bichir:[.8,.46],goby:[1.05,.62],pike:[1,.5],oscar:[1.05,.3]}[spk]||[1,.36];
+  const ex=x1-Lb*(EY[2]||(sp.snout?.17:.1)),ey=70-G.ht*EY[1]+(G.ny||0)*.3,er=Math.max(4.2,hh*.17)*EY[0];
   const mouthY=70+G.hb*.12+(G.ny||0)*.6,mx0=x1-Lb*(sp.snout?.16:.11);
   const teethU=sp.teeth?[...Array(sp.teeth*2+2)].map((_,i)=>{const x=mx0+3+i*(x1-mx0-4)/(sp.teeth*2+2);return `<path d="M${x},${mouthY-1} l1.4,${2.2+sp.teeth*.4} l1.4,${-2.2-sp.teeth*.4} Z" fill="#fbfaf2" stroke="${c.ink}" stroke-width=".4"/>`}).join(''):'';
   const pal=dead?`<feColorMatrix type="saturate" values=".25"/>`:'';
@@ -1276,7 +1309,7 @@ function tkArt(spk,fat,dead,mk){const sp=TK_SP[spk]||TK_SP.piranha;mk=TK_MORPH[m
    <path d="${body}" fill="none" stroke="${c.ink}" stroke-width="1.15" opacity=".72"/></g></g></svg>`;
   // đuôi
   // bản 204: đuôi theo loài thật
-  const TT={piranha:'emarg',tiger:'deep',payara:'deep',catfish:'fork',pike:'fork',datnoid:'trunc',oscar:'round',jaguar:'trunc',peacock:'trunc',rodong:'trunc',knife:'tiny',bichir:'paddle',gar:'gar',arowana:'paddle',snakehead:'round',goby:'round',wolf:'round'}[spk]||sp.tail;
+  const TT={piranha:'emarg',tiger:'deep',payara:'deep',catfish:'fork',pike:'fork',datnoid:'trunc',oscar:'round',jaguar:'trunc',peacock:'trunc',rodong:'trunc',knife:'tiny',bichir:'paddle',gar:'gar',arowana:'paddle',snakehead:'round',goby:'round',wolf:'round',tre:'round',chach:'paddle',kim:'trunc',shovel:'fork',arapaima:'paddle'}[spk]||sp.tail;
   const th=hh*({round:1.05,trunc:1,tiny:.32,paddle:.8,gar:.85,deep:1.4,emarg:1.15}[TT]||1.2),bx=x0+5,tx=x0-({tiny:13,paddle:30,gar:32,deep:42,trunc:30}[TT]||36);
   const tailPath=TT==='deep'?`M${bx},${70-G.ph*.95} C${x0-10},${70-G.ph-3} ${tx+10},${70-th*.75} ${tx},${70-th} Q${x0-12},70 ${tx},${70+th} C${tx+10},${70+th*.75} ${x0-10},${70+G.ph+3} ${bx},${70+G.ph*.95} Z`
    :TT==='emarg'?`M${bx},${70-G.ph*.95} C${x0-12},${70-th*.8} ${tx+4},${70-th} ${tx},${70-th*.92} Q${tx+9},70 ${tx},${70+th*.92} C${tx+4},${70+th} ${x0-12},${70+th*.8} ${bx},${70+G.ph*.95} Z`
@@ -1593,7 +1626,7 @@ const tkChip=(ic,t,cls,tip)=>`<span class="tkchip ${cls||''}" ${tip?`title="${es
 
 // bản 184: Sổ tay kiểu wiki. Mỗi loài một trang, số liệu lấy thẳng từ số liệu chạy bể nên luôn khớp game
 let TKWIKI=null;
-const TK_LATIN={piranha:'Pygocentrus nattereri',snakehead:'Channa micropeltes',pike:'Esox lucius',tiger:'Hydrocynus vittatus',barracuda:'Sphyraena barracuda',arowana:'Scleropages formosus',goby:'Oxyeleotris marmorata',peacock:'Cichla ocellaris',knife:'Chitala ornata',catfish:'Phractocephalus hemioliopterus',grouper:'Epinephelus lanceolatus',datnoid:'Datnioides microlepis',gar:'Atractosteus spatula',rodong:'Anabas testudineus',oscar:'Astronotus ocellatus',bichir:'Polypterus senegalus',wolf:'Hoplias malabaricus',jaguar:'Parachromis managuensis',payara:'Hydrolycus scomberoides'};
+const TK_LATIN={tre:'Clarias macrocephalus',chach:'Mastacembelus armatus',kim:'Xenentodon cancila',shovel:'Phractocephalus × Pseudoplatystoma',arapaima:'Arapaima gigas',piranha:'Pygocentrus nattereri',snakehead:'Channa micropeltes',pike:'Esox lucius',tiger:'Hydrocynus vittatus',barracuda:'Sphyraena barracuda',arowana:'Scleropages formosus',goby:'Oxyeleotris marmorata',peacock:'Cichla ocellaris',knife:'Chitala ornata',catfish:'Phractocephalus hemioliopterus',grouper:'Epinephelus lanceolatus',datnoid:'Datnioides microlepis',gar:'Atractosteus spatula',rodong:'Anabas testudineus',oscar:'Astronotus ocellatus',bichir:'Polypterus senegalus',wolf:'Hoplias malabaricus',jaguar:'Parachromis managuensis',payara:'Hydrolycus scomberoides'};
 function tkSpFacts(spk){const sp=TK_SP[spk],h=tkHab(spk),t=tkTol(spk),gd=TK_GUARD[spk]||0,[b0,b1]=tkBrood(spk),hard=(+tkCfg().hard||1)/tkGs();
   const cm=x=>(Math.round(sp.len*x)/10).toString().replace('.',L(',','.'))+' cm';
   const lv=x=>x>=.75?L('tốt','good'):x>=.45?L('vừa','fair'):L('kém','poor');
