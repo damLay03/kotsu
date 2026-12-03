@@ -3489,7 +3489,9 @@ const PAD=(()=>{
     el.dispatchEvent(new MouseEvent('click',o));setTimeout(hover,60)}
   setInterval(()=>{if(cur&&!cursorOn()){cur.classList.remove('on');if(hov){hov.classList.remove('padhover');hov=null}}},500);
   // bôi từ bằng tay cầm: ←→ đổi từ, ↑ nối thêm từ sau, ↓ bớt, A thêm vào Từ chờ soạn, B/Y thoát
-  const pick=(()=>{let segs=[],i=0,j=0,bar=null;const P={on:false};
+  const pick=(()=>{let segs=[],i=0,j=0,bar=null,last=null;const P={on:false};
+    const qkey=()=>{const q=SS&&SS.qs&&SS.qs[SS.i];return q?(q.p?'p:'+QI[q.id].ex.id+'|'+q.p:'q:'+q.id):''};
+    const txt=k=>segs[k]?segs[k].n.nodeValue.slice(segs[k].s,segs[k].e):'';
     const seg=typeof Intl!=='undefined'&&Intl.Segmenter?new Intl.Segmenter('ja',{granularity:'word'}):null;
     function collect(){const out=[];const roots=[...document.querySelectorAll('.exsess #pp,.exsess .stem,.exsess .opt .l>span:last-child,.exsess .opt .ex,.exsess .script')].filter(vis);
       roots.forEach(r=>{const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){const t=n.nodeValue;if(!JPRE.test(t))continue;
@@ -3499,11 +3501,13 @@ const PAD=(()=>{
       const el=a.n.parentElement;if(el)el.scrollIntoView({block:'nearest',behavior:'smooth'});
       if(bar){const t=vqNorm(r.toString());bar.querySelector('b').textContent=t}}
     P.start=()=>{segs=collect();if(!segs.length){toast(L('Không có chữ Nhật để bôi','No Japanese text here'));return}
-      const sl=window.getSelection();let k=0;if(sl&&sl.rangeCount&&!sl.isCollapsed){const n0=sl.getRangeAt(0).startContainer;const f=segs.findIndex(x=>x.n===n0);if(f>=0)k=f}
+      const sl=window.getSelection();let k=0;
+      if(last&&last.key===qkey()){k=Math.min(last.k,segs.length-1);if(txt(k)!==last.w){let best=-1,bd=1e9;segs.forEach((x,m)=>{if(txt(m)===last.w&&Math.abs(m-last.k)<bd){bd=Math.abs(m-last.k);best=m}});if(best>=0)k=best}}
+      if(sl&&sl.rangeCount&&!sl.isCollapsed){const n0=sl.getRangeAt(0).startContainer;const f=segs.findIndex(x=>x.n===n0);if(f>=0)k=f}
       i=j=k;P.on=true;document.body.classList.add('padpick');
       if(!bar){bar=document.createElement('div');bar.className='padpickbar';document.body.appendChild(bar)}
       bar.innerHTML=`<b class="jp"></b><span>${chip(14)}${chip(15)} ${L('đổi từ','move')}</span><span>${chip(12)} ${L('nối thêm','extend')}</span><span>${chip(13)} ${L('bớt','shrink')}</span><span>${chip(0)} ${L('thêm vào Từ chờ soạn','save word')}</span><span>${chip(1)} ${L('thôi','cancel')}</span>`;show()};
-    P.stop=()=>{P.on=false;document.body.classList.remove('padpick');if(bar){bar.remove();bar=null}const sl=window.getSelection();if(sl)sl.removeAllRanges()};
+    P.stop=()=>{if(P.on&&segs[i])last={key:qkey(),k:i,w:txt(i)};P.on=false;document.body.classList.remove('padpick');if(bar){bar.remove();bar=null}const sl=window.getSelection();if(sl)sl.removeAllRanges()};
     P.btn=b=>{const same=k=>segs[k]&&segs[i]&&segs[k].n===segs[i].n&&segs[k].s===segs[j].e;
       if(b===14||b===4){if(i>0){i--;j=i;show()}}
       else if(b===15||b===5){if(j<segs.length-1){i=j+1;j=i;show()}}
