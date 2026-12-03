@@ -2118,3 +2118,15 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--bee-deep);out
 
 /* v178: mồi trên màn cảm ứng bỏ bóng đổ, tránh vệt ảnh mồi bị nhân bản khi bơi */
 @media (pointer:coarse){.tank .tk-prey{filter:none}}
+
+/* v180: thanh chỉ số có khoảng trống quanh phần đầy, vạch đủ lớn để đẻ */
+.tkgame .tkmeter .meter{height:14px;padding:3px;border-radius:999px;overflow:visible;position:relative;box-sizing:border-box;background:rgba(43,35,80,.08);box-shadow:inset 0 1px 2px rgba(0,0,0,.12)}
+.tkgame .tkmeter .meter i{border-radius:999px;min-width:0;transition:width .4s}
+.tkgame .tkmeter .meter .tkbrm{position:absolute;left:calc(3px + (100% - 6px) * .8);top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:2px;background:var(--ink3);opacity:.75;pointer-events:auto}
+.tkgame .tkmeter .meter .tkbrm::after{content:"";position:absolute;left:50%;top:-5px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:inherit}
+.tkgame .tkmeter .meter .tkbrm.on{background:#3e9a58;opacity:1}
+.tkgame .tkbrk{font-size:11px;color:var(--ink3);margin:-2px 0 0 84px}
+:root[data-mode="night"] .tkgame .tksheet .tkmeter .meter{background:rgba(255,255,255,.08)!important}
+:root[data-mode="night"] .tkgame .tksheet .tkmeter .meter .tkbrm.on{background:#7fd69a}
+.tkgame .tkfc ~ .tkfc .tkbrk{display:none}
+.tkgame .tkmeter{grid-template-columns:1fr auto;row-gap:5px;column-gap:10px}.tkgame .tkmeter>span{grid-row:1;grid-column:1}.tkgame .tkmeter>b{grid-row:1;grid-column:2;text-align:right}.tkgame .tkmeter>.meter{grid-row:2;grid-column:1/-1}.tkgame .tkbrk{margin:0}
