@@ -1377,7 +1377,9 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
   const skin=o=>{const fat=tkFat(o.f),dead=!!o.f.dead||fat<=0;const k=Math.round(Math.max(0,Math.min(1,fat))*10)+'|'+dead+'|'+(o.f.sick?1:0);if(o.art===k)return;o.art=k;const A=tkArt(o.f.sp,Math.max(0,fat),dead,o.f.m);o.A=A;tkSrc(o.b,A.body);tkSrc(o.t,A.tail);tkSrc(o.j,A.jaw);
     o.t.style.transformOrigin=`${A.tox*100}% 50%`;o.j.style.transformOrigin=`${A.joX*100}% ${A.joY*100}%`;o.dead=dead;o.el.classList.toggle('dead',dead);o.el.classList.toggle('tk-leg',tkTier(o.f.sp,o.f.m)>=3&&!dead);o.el.classList.toggle('sick',!!o.f.sick&&!dead)};
   const EG=document.createElement('div');EG.className='tk-eggs';IT.after(EG);
-  const drawEggs=()=>{EG.innerHTML=tkEggs(T).map(([id,e])=>`<i class="tk-egg" title="${esc(tkFname(e.sp,'base'))}" style="--n:${Math.min(1,.4+e.n/25)};transform:translate(${(e.x||.5)*W*s-22*s}px,${(SAND+2)*s}px) scale(${s})"></i>`).join('')};
+  // bản 210: ổ trứng đặt theo khung bể thật (nằm trên mặt cát), tránh hai góc bo tròn để không bị mép bể cắt
+  const drawEggs=()=>{const r=el.getBoundingClientRect(),rw=r.width||W*s,rh=r.height||H*s,es=Math.max(.75,Math.min(s,1.4));
+    EG.innerHTML=tkEggs(T).map(([id,e])=>{const x=Math.max(.12,Math.min(.88,e.x||.5))*rw-22*es,y=rh*.885-16*es;return `<i class="tk-egg" title="${esc(tkFname(e.sp,'base'))}" style="--n:${Math.min(1,.4+e.n/25)};transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${es})"></i>`}).join('')};
   const sync=()=>{drawEggs();const live=Object.entries(T.fish||{}).filter(([,f])=>!f.del);live.forEach(([id,f])=>{let o=fish.find(x=>x.id===id);if(!o)o=mkFish(id,f);else{o.f=f;skin(o)}});
     for(let i=fish.length-1;i>=0;i--)if(!live.some(([id])=>id===fish[i].id)){fish[i].el.remove();fish.splice(i,1)}};
   sync();
@@ -1453,7 +1455,7 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
   let last=performance.now(),raf=0,alive=true,tick=0;
   const step=now=>{if(!alive)return;if(!el.isConnected){alive=false;return}raf=requestAnimationFrame(step);if(document.hidden){last=now;return}
     let dt=Math.min(.05,(now-last)/1000);last=now;tick+=dt;anchor.t-=dt;
-    if(tick>3){tick=0;tkWith(opt.cid,()=>{fit();place();fish.forEach(skin);murk();upd()})}
+    if(tick>3){tick=0;tkWith(opt.cid,()=>{fit();place();drawEggs();fish.forEach(skin);murk();upd()})}
     // mồi
     for(let i=food.length-1;i>=0;i--){const fd=food[i];fd.age+=dt;fd.ph+=dt*3;
       if(fd.kind==='f'){if(fd.y<SAND){fd.vy=Math.min(26,fd.vy+dt*6);fd.y+=fd.vy*dt;fd.x+=Math.sin(fd.ph)*8*dt}else fd.y=SAND;if(fd.age>45){fd.el.remove();food.splice(i,1);try{tkDirt(.01)}catch(e){}continue}}
