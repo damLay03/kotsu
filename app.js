@@ -3428,7 +3428,7 @@ const PAD=(()=>{
   const DEF={all:{11:'click',0:'select',1:'back',4:'tabp',5:'tabn',6:'sizedn',7:'sizeup',8:'back',9:'menu',12:'up',13:'down',14:'left',15:'right'},
     q:{0:'flip',1:'none',2:'none',3:'none',4:'undo',5:'none',12:'sup',13:'sdn'},a:{0:'good',1:'again',2:'again',3:'good',4:'undo',5:'none',12:'sup',13:'sdn'},
     flip:{0:'flip',1:'back',3:'star',12:'sup',13:'sdn',14:'prev',15:'next',4:'prev',5:'next'},
-    ex:{0:'exok',1:'back',2:'exau',3:'expick',6:'exspu',7:'exspd',4:'expv',5:'exnx',12:'exup',13:'exdn',14:'expv',15:'exnx'}};
+    ex:{0:'exok',1:'back',2:'exau',3:'expick',6:'exspd',7:'exspu',4:'expv',5:'exnx',12:'exup',13:'exdn',14:'expv',15:'exnx'}};
   const cfg=()=>S.pad||{};
   const on=()=>cfg().on!==0;
   const map=c=>Object.assign({},DEF[c]||{},(cfg().b||{})[c]||{});
