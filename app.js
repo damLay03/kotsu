@@ -1919,7 +1919,7 @@ function renderSession(){
     const label=q.hideOpts&&!shown?`<span class="tiny">${L('(nghe lựa chọn trong audio)','(options are in the audio)')}</span>`:(q.sec+q.m==='moji5'?ulWord(o,q.q):esc(o));
     let ex2='';
     if(shown){const why=k===q.a?q.why:(q.w&&q.w[k]);if(why)ex2=`<div class="ex">${k===q.a?`<b>${L('Đúng.','Correct.')}</b> `:''}${esc(why)}</div>`}
-    return `<div role="button" tabindex="0" class="${cls}" data-k="${k}" ${shown?'disabled aria-disabled="true"':''}><div class="l"><span class="n">${k+1}</span><span>${label}</span></div><div class="hint">${exam?L('Chạm lần nữa để chọn','Tap again to choose'):L('Chạm lần nữa để chốt','Tap again to confirm')}</div>${ex2}${shown&&!exam&&SS.kind!=='view'&&k===q.a?`<div class="hint2">${pick===q.a?L('Chạm vào đáp án để sang câu tiếp','Tap an option for the next question'):L('Chạm bất kỳ đâu hoặc bấm phím bất kỳ để sang câu tiếp','Tap anywhere or press any key for the next question')}</div>`:''}</div>`}).join('');
+    return `<div role="button" tabindex="0" class="${cls}" data-k="${k}" ${shown?'disabled aria-disabled="true"':''}><div class="l"><span class="n">${k+1}</span><span>${label}</span></div><div class="hint">${exam?L('Chạm lần nữa để chọn','Tap again to choose'):L('Chạm lần nữa để chốt','Tap again to confirm')}</div>${ex2}${shown&&!exam&&SS.kind!=='view'&&k===q.a?`<div class="hint2">${L('Chạm bất kỳ đâu hoặc bấm phím bất kỳ để sang câu tiếp','Tap anywhere or press any key for the next question')}</div>`:''}</div>`}).join('');
   let after='';
   if(shown){
     const ok=pick===q.a;
@@ -1944,8 +1944,8 @@ function renderSession(){
     const dn=SS.qs.filter(x=>SS.shown[x.id]).length;
     nav=`<div class="navq">${b.join('')}</div>
     <details class="sheetd" ${S.sheetOpen?'open':''}><summary>${L('Phiếu trả lời','Answer sheet')} · ${dn}/${SS.qs.length} ${L('câu đã làm','done')}</summary><div class="sheet">${SS.qs.map((x,k)=>{const sh=SS.shown[x.id];const c=sh?(SS.picks[x.id]===x.a?'ok':'ng'):SS.picks[x.id]!=null?'done':'';return `<button data-go="${k}" class="${c} ${k===SS.i?'cur':''}">${k+1}</button>`}).join('')}</div></details>`}
-  const autoGo=shown&&SS.justChecked&&!exam&&SS.kind!=='view'&&pick===q.a&&S.exAuto!==0;
-  const verdict=shown?`<div class="verdict ${pick===q.a?'ok':'ng'} ${autoGo?'auto':''}">${pick===q.a?I.ok+' '+L('Chính xác','Correct')+(autoGo?`<span class="vfx" aria-hidden="true">${'<i></i>'.repeat(10)}</span> <button class="vstay" id="exstay">${L('Ở lại đọc','Stay')}</button><i class="vbar"></i>`:''):(pick==null?L('Chưa chọn','No answer'):L('Chưa đúng','Wrong'))+' · '+L('đáp án ','answer ')+(q.a+1)}</div>`:'';
+  const autoGo=shown&&SS.justChecked&&!exam&&SS.kind!=='view'&&pick===q.a;
+  const verdict=shown?`<div class="verdict ${pick===q.a?'ok':'ng'} ${autoGo?'auto':''}">${pick===q.a?I.ok+' '+L('Chính xác','Correct')+(autoGo?`<span class="vfx" aria-hidden="true">${'<i></i>'.repeat(10)}</span>`:''):(pick==null?L('Chưa chọn','No answer'):L('Chưa đúng','Wrong'))+' · '+L('đáp án ','answer ')+(q.a+1)}</div>`:'';
   const qpane=`${q.audio?audioHTML(q):''}<div class="qmeta"><span class="pill src">${esc(srcLabel(q,ex))}</span><span class="pill">${esc(typeName(q))}</span></div>${stem}${verdict}<div class="opts">${opts}</div>${after}${nav}`;
   const bar=exam?`<div class="tbar" id="tbar"><i id="tfill"></i></div>`:'';
   full(`<div class="sbar"><button class="iconbtn" id="quit" aria-label="Quit">${SS.kind==='view'?I.back:I.x}</button><div class="ttl">${esc(SS.title)}</div>${sizeBtnHTML('exSize')}<span class="pill" id="qn">${SS.i+1}/${SS.qs.length}</span></div>
@@ -1992,10 +1992,9 @@ function renderSession(){
     tick();TIMER=setInterval(tick,1000)}
   clearTimeout(SS.auto);
   if(shown&&SS.justChecked&&!exam&&SS.kind!=='view'&&pick===q.a&&S.exAuto!==0){const i0=SS.i,s0=SS;
-    SS.auto=setTimeout(()=>{if(SS===s0&&SS.i===i0)goNext()},1600);
     const st=document.querySelector('#exstay');if(st)st.onclick=e=>{e.stopPropagation();clearTimeout(SS.auto);const v=st.parentNode;v.classList.remove('auto');v.classList.add('stay');v.querySelectorAll('.vgo,.vstay').forEach(x=>x.style.display='none')}}
   if(SS.anyOff){SS.anyOff();SS.anyOff=null}
-  const anyGo=shown&&!exam&&SS.kind!=='view'&&pick!==q.a;SS.anyGo=anyGo;
+  const anyGo=shown&&!exam&&SS.kind!=='view';SS.anyGo=anyGo;
   if(anyGo){const s0=SS,i0=SS.i;const h=e=>{if(SS!==s0||SS.i!==i0)return;if(e.target.closest('button,a,summary,details,audio,input,select,textarea,.grip,.sbar,.aud,.sheet,.opt'))return;const sl=window.getSelection();if(sl&&!sl.isCollapsed)return;goNext()};
     const t0=setTimeout(()=>document.addEventListener('click',h),250);SS.anyOff=()=>{clearTimeout(t0);document.removeEventListener('click',h)}}
   SS.key=e=>{const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;const os=[...$$('.opt')];
