@@ -2411,3 +2411,6 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 .vqbar{display:flex;gap:6px;padding:0;background:none;box-shadow:none!important}
 .vqbar .btn{box-shadow:0 4px 14px rgba(0,0,0,.18);display:inline-flex;align-items:center;gap:5px}
 .vqbar .btn svg{width:15px;height:15px}
+/* bản 234: nút Duyệt nền đặc, không lẫn vào chữ bài đọc; nổi trên sticker */
+.vqbar{z-index:90}
+.vqbar .btn.line{background:var(--card-solid)!important;color:var(--ink)!important;border-color:var(--line)}
