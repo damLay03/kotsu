@@ -2250,10 +2250,20 @@ function vqHas(ix,w,r){w=vqNorm(w);if(!w)return [];if(ix.front.has(w))return [w]
 const vqList=()=>(S.vq=Array.isArray(S.vq)?S.vq:[]);
 // từ đã nằm trong Từ chờ soạn chưa: cùng chữ, hoặc cùng cách đọc (chữ kana / cùng kanji)
 function vqInList(w,r){return vqInListAll(w,r)[0]||null}
+// tìm cách đọc của từ kanji: thẻ nào (mọi deck) có mặt trước đúng từ này, rồi tới câu trong đề có từ này
+function vqFindR(w,ix){w=vqNorm(w);if(!w||isKana(w))return w||'';
+  if(ix&&ix.cards)for(const c of ix.cards){const [f,b]=fieldsOf(c);if(vqNorm(stripHtml(f))!==w)continue;const r=vqNorm(stripHtml(String(b||'').split(/<br\s*\/?>/i)[0]).split(/\s*[\/／、]\s*/)[0]);if(r&&isKana(r))return r}
+  try{for(const id in QI||{}){const q=QI[id].q;if(q&&vqNorm(q.tag)===w){const r=vqReading(q);if(r&&isKana(r))return vqNorm(r)}}}catch(e){}
+  return ''}
+// không có cách đọc: so phần kana đầu/đuôi của từ kanji (怖がる ~ こわがる). Có thể nhầm, nên bảng vẫn cho "Vẫn thêm"
+function vqLoose(k,w){k=hira(vqNorm(k));const m=vqNorm(w).match(/^([぀-ヿー]*)(.*?)([぀-ヿー]*)$/);if(!m||!m[2]||!k)return false;
+  const pre=hira(m[1]),suf=hira(m[3]),n=[...m[2]].filter(ch=>KANJI.test(ch)).length;if(!n||!(pre.length+suf.length))return false;
+  const L=k.length-pre.length-suf.length;return k.startsWith(pre)&&k.endsWith(suf)&&L>=n&&L<=n*3}
 function vqInListAll(w,r){w=vqNorm(w);if(!w)return [];const hw=isKana(w)?hira(w):'',hr=r?hira(vqNorm(r)):'';const ks=[...w].filter(ch=>KANJI.test(ch));
   return vqList().filter(x=>{const xw=vqNorm(x.w);if(xw===w)return true;const xr=x.r?hira(vqNorm(x.r)):(isKana(xw)?hira(xw):'');
     if(hw&&(xr===hw||(isKana(xw)&&hira(xw)===hw)))return true;
-    if(hr&&xr===hr&&(!ks.length||ks.some(k=>xw.includes(k))))return true;return false})}
+    if(hr&&xr===hr&&(!ks.length||ks.some(k=>xw.includes(k))))return true;
+    if(hw&&!xr&&!isKana(xw)&&vqLoose(hw,xw))return true;if(!hw&&!hr&&isKana(xw)&&vqLoose(xw,w))return true;return false})}
 function vqPush(w,r,m,ctx,src){vqList().push({w,r:r||'',m:m||'',ctx:ctx||'',src:src||'',at:Date.now()});(S.vqSeen=S.vqSeen||{})[w]=1}
 // bản 162–165 để từ chờ trong deck "Từ chờ soạn": chuyển sang danh sách rồi bỏ deck đó
 async function vqMigrate(ix){const n=S.vqHold||'Từ chờ soạn';const d=ix.decks.find(x=>x.name===n);if(!d)return false;
@@ -2326,7 +2336,7 @@ function vqSelShow(){const sel=window.getSelection();const t=sel&&!sel.isCollaps
   vqBtn.textContent='＋ '+L('Thêm từ','Add word');vqBtn.style.top=Math.min(innerHeight-50,rc.bottom+8)+'px';vqBtn.style.left=Math.max(8,Math.min(innerWidth-140,rc.left))+'px';
   const ctx=(node.closest('.stem,.opt,p,li,div')||node).textContent.trim().slice(0,140);
   vqBtn.onpointerdown=e=>e.preventDefault();vqBtn.onclick=()=>{vqBtn.remove();vqBtn=null;vqManual(t,ctx)}}
-async function vqManual(w,ctx){const ix=await vqIndex();const r=isKana(w)?w:'';
+async function vqManual(w,ctx){const ix=await vqIndex();const r=isKana(w)?w:vqFindR(w,ix);
   const doAdd=async()=>{vqPush(w,r,'',ctx,'');save();toast(L(`Đã thêm "${w}" vào Từ chờ soạn`,`Added "${w}"`))};
   const leave=()=>{const mid=SS&&SS.kind!=='view';if(!mid)return true;if(SS.run){runSave();return true}
     return confirm(L('Anh đang làm bài dở. Rời bài? Các câu đã chọn sẽ không được chấm.','You are in the middle of a test. Leave it? Your answers will not be scored.'))};
