@@ -8,10 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Patrick+Hand&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=215">
+<link rel="stylesheet" href="style.css?v=216">
 <link rel="icon" href="img/ruoi-192.png">
 <link rel="apple-touch-icon" href="img/ruoi-512.png">
-<link rel="manifest" href="manifest.webmanifest?v=215">
+<link rel="manifest" href="manifest.webmanifest?v=216">
 </head>
 <body>
 <div id="intro"><div class="intro-sky"><i></i><i></i><i></i></div>
@@ -20,14 +20,16 @@
 <div class="intro-msg">&nbsp;</div><div class="intro-dots"><i></i><i></i><i></i></div></div>
 <script>/* bản 215: máy đang dùng key khách thì mọi chỗ lưu (localStorage kotsu-*, IndexedDB, cache) đều tách riêng tiền tố g~, nên khách dùng đủ chức năng mà không đụng dữ liệu của chủ máy */
 (function(){var P=Storage.prototype,g0=P.getItem,s0=P.setItem,r0=P.removeItem;window.LSRAW={get:function(k){return g0.call(localStorage,k)},set:function(k,v){s0.call(localStorage,k,v)},del:function(k){r0.call(localStorage,k)}};
-var on=false;try{on=!!g0.call(localStorage,'kotsu-guest')}catch(e){}window.KOTSU_GUEST=on;if(!on)return;
-var fx=function(k){k=String(k);return /^(kotsu-|shiratama-)/.test(k)&&k!=='kotsu-guest'?'g~'+k:k};
+var on=false,G=null;try{G=JSON.parse(g0.call(localStorage,'kotsu-guest')||'null');on=!!(G&&G.k)}catch(e){}window.KOTSU_GUEST=on;if(!on)return;
+/* mỗi key một kho riêng trên máy: tiền tố g~<id>~ */
+var px='g~'+String(G.id||G.k.slice(-12)).replace(/[^\w-]/g,'')+'~';
+var fx=function(k){k=String(k);return /^(kotsu-|shiratama-)/.test(k)&&k!=='kotsu-guest'?px+k:k};
 P.getItem=function(k){return g0.call(this,fx(k))};P.setItem=function(k,v){return s0.call(this,fx(k),v)};P.removeItem=function(k){return r0.call(this,fx(k))};
-try{var io=indexedDB.open.bind(indexedDB);indexedDB.open=function(n,v){n='g~'+n;return v===undefined?io(n):io(n,v)}}catch(e){}
-try{if(window.caches){var co=caches.open.bind(caches);caches.open=function(n){return co('g~'+n)}}}catch(e){}})();</script>
+try{var io=indexedDB.open.bind(indexedDB);indexedDB.open=function(n,v){n=px+n;return v===undefined?io(n):io(n,v)}}catch(e){}
+try{if(window.caches){var co=caches.open.bind(caches);caches.open=function(n){return co(px+n)}}}catch(e){}})();</script>
 <script>/* bản 85: đổi tên khóa lưu trong máy shiratama-* sang kotsu-*. Chép một lần; khóa cũ giữ làm dự phòng, chỉ dời hẳn khi máy hết chỗ. */
 try{if(!localStorage.getItem('kotsu-lsmig')){var ks=[],i;for(i=0;i<localStorage.length;i++)ks.push(localStorage.key(i));ks.forEach(function(k){if(k.indexOf('shiratama-')!==0)return;var n='kotsu-'+k.slice(10),v=localStorage.getItem(k);if(localStorage.getItem(n)!==null)return;try{localStorage.setItem(n,v)}catch(e){localStorage.removeItem(k);try{localStorage.setItem(n,v)}catch(e2){localStorage.setItem(k,v)}}});localStorage.setItem('kotsu-lsmig','1')}}catch(e){}</script>
-<script>window.APPV='215';fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==window.APPV&&sessionStorage.getItem('kotsu-up')!==v){sessionStorage.setItem('kotsu-up',v);location.replace(location.pathname+'?u='+v)}}).catch(()=>{});</script>
+<script>window.APPV='216';fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==window.APPV&&sessionStorage.getItem('kotsu-up')!==v){sessionStorage.setItem('kotsu-up',v);location.replace(location.pathname+'?u='+v)}}).catch(()=>{});</script>
 <script>/* app mở lâu (cửa sổ máy tính) cũng tự biết có bản mới: 5 phút kiểm tra một lần; quay lại app sau hơn 1 phút thì tải lại luôn, đang dùng thì hiện nút */
 (()=>{let pend='',hidAt=0;const go=v=>{sessionStorage.setItem('kotsu-up',v);location.replace(location.pathname+'?u='+v)};
 const btn=v=>{if(document.getElementById('kotsu-upb')||!document.body)return;const b=document.createElement('button');b.id='kotsu-upb';b.textContent='Có bản mới '+v+' · bấm để tải lại';b.style.cssText='position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 112px);transform:translateX(-50%);z-index:90;border:0;border-radius:999px;padding:11px 18px;font:800 14px system-ui,sans-serif;background:#2b2350;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;white-space:nowrap';b.onclick=()=>go(v);document.body.appendChild(b)};
@@ -36,7 +38,7 @@ setInterval(chk,3e5);document.addEventListener('visibilitychange',()=>{if(docume
 <script>window.T0=Date.now();try{var s=JSON.parse(localStorage.getItem('kotsu-v1')||'{}'),h=new Date().getHours(),n=s.mode==='night'||(s.mode!=='day'&&(h>=18||h<6));if(n)document.documentElement.setAttribute('data-mode','night')}catch(e){}</script>
 <div id="app"></div>
 <script src="lib/ts-fsrs.umd.js"></script>
-<script src="anki.js?v=215"></script>
-<script src="app.js?v=215"></script>
+<script src="anki.js?v=216"></script>
+<script src="app.js?v=216"></script>
 </body>
 </html>

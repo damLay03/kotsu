@@ -1946,7 +1946,7 @@ function lockScreen(err){
   <button class="btn bee" id="open" style="width:100%;margin-top:14px">${L('Mở','Open')}</button></div>`,{tabs:false});
   const go=async()=>{const c=$('#code').value.trim();if(!c)return;$('#open').disabled=true;$('#open').textContent=L('Đang mở…','Opening…');
     if(/^K-/.test(c)){const g=await gkRead(c);if(!g)return lockScreen(L('Key không đúng.','This key is not valid.'));if(g.exp<=Date.now())return lockScreen(L('Key này đã hết hạn.','This key has expired.'));
-      try{await loadContent(g.c)}catch(e){return lockScreen(L('Chưa tải được đề, thử lại sau.','Could not load the tests.'))}ls.set('kotsu-guest',{k:c,exp:g.exp});history.replaceState(null,'',location.pathname+location.search);location.reload();return}
+      try{await loadContent(g.c)}catch(e){return lockScreen(L('Chưa tải được đề, thử lại sau.','Could not load the tests.'))}ls.set('kotsu-guest',{k:c,exp:g.exp,id:g.id||''});history.replaceState(null,'',location.pathname+location.search);location.reload();return}
     if(GUEST){localStorage.removeItem('kotsu-guest');window.LSRAW.set('kotsu-code',JSON.stringify(c));location.reload();return}
     try{DATA=await loadContent(c);ls.set('kotsu-code',c);indexData();await openBundle(c);render();SYNC.start(c)}catch(e){lockScreen(L('Mã không đúng, hoặc chưa tải được đề.','Wrong code, or the tests could not be loaded.'))}};
   $('#open').onclick=go;$('#code').onkeydown=e=>{if(e.key==='Enter')go()};
@@ -3751,12 +3751,13 @@ const PAD=(()=>{
   // mở link key khách trên máy đã có tài khoản chủ: hỏi rồi chuyển sang tài khoản khách (dữ liệu chủ giữ nguyên, bấm Thoát là về)
   {const hk=location.hash.match(/[#&]k=(K-[\w-]+)/);if(hk&&!GUEST&&ls.get('kotsu-code',null)){history.replaceState(null,'',location.pathname+location.search);
     if(confirm(L('Mở app bằng key khách trên máy này? Dữ liệu của anh vẫn giữ nguyên, bấm Thoát ở dải trên cùng là quay về.','Open with this guest key here? Your data stays; tap Leave to come back.'))){const g=await gkRead(hk[1]);
-      if(g&&g.exp>Date.now()){window.LSRAW.set('kotsu-guest',JSON.stringify({k:hk[1],exp:g.exp}));location.reload();return}alert(L('Key không đúng hoặc đã hết hạn.','Invalid or expired key.'))}}}
+      if(g&&g.exp>Date.now()){window.LSRAW.set('kotsu-guest',JSON.stringify({k:hk[1],exp:g.exp,id:g.id||''}));location.reload();return}alert(L('Key không đúng hoặc đã hết hạn.','Invalid or expired key.'))}}}
   let c=ls.get('kotsu-code',null),gerr='';
   if(GUEST){c=null;const g=GUEST.exp>Date.now()?await gkRead(GUEST.k):null;if(g&&g.exp>Date.now()){c=g.c;CODE_MEM=c;GSPACE='khach|'+(g.id||GUEST.k)}else{localStorage.removeItem('kotsu-guest');gerr=L('Key đã hết hạn. Nhờ người gửi key tạo key mới nhé.','This key has expired.')}
     setInterval(()=>{if(GUEST.exp<=Date.now()){localStorage.removeItem('kotsu-guest');location.reload()}},60000)}
   if(c){try{DATA=await loadContent(c);indexData()}catch(e){DATA=null}}
-  if(DATA)await openBundle(c);
+  // khách là tài khoản mới: không chép bộ thẻ Anki 19 MB của Nhân (tải và lưu rất lâu), chỉ có deck Ngữ pháp JLPT và bộ đề
+  if(DATA){if(GUEST){try{await seedGram()}catch(e){}}else await openBundle(c)}
   if(gerr)lockScreen(gerr);else render();if(DATA)SYNC.start(GUEST?GSPACE:c);FLYBY.start();vqSelInit();if(DATA)setTimeout(()=>vqScan().then(vqToast),25000);
   const it=document.getElementById('intro');if(it){const wait=Math.max(0,1800-(Date.now()-(window.T0||0)));setTimeout(()=>{it.classList.add('out');setTimeout(()=>it.remove(),700)},wait)}
 })();
