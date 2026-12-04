@@ -3750,7 +3750,7 @@ const PAD=(()=>{
   function press(b){if(cap){const c=cap;cap=null;c(b);return}if(!on())return;
     if(b===0&&cursorOn()&&ctx()==='all'){mclick();return}
     if(pick.on){if(!document.querySelector('.exsess')){pick.stop();}else{pick.btn(b);return}}
-    if(ctx()==='ex'&&SS&&SS.anyGo&&SS.goNext&&![3,6,7,8,9,16].includes(b)){SS.goNext();shown=Date.now();return}
+    if(ctx()==='ex'&&SS&&SS.anyGo&&SS.goNext&&![3,4,6,7,8,9,14,16].includes(b)){SS.goNext();shown=Date.now();return}
     const c=ctx();let a=c!=='all'?map(c)[b]:undefined;if(a===undefined||a==='inherit')a=map('all')[b];
     if(a&&a!=='none'){run(a);shown=Date.now();legend()}}
   function scrollAt(dy){// cuộn vùng nằm dưới con trỏ (hoặc giữa màn hình)
