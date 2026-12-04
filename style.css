@@ -2402,3 +2402,7 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 .gkdays button{font-size:12px}
 /* thống kê luyện đề: tên dạng câu một dòng riêng, thanh và số ở dưới */
 @media (max-width:600px){.accrow{flex-wrap:wrap;row-gap:6px}.accrow .grow{flex:1 1 100%}.accrow .meter{flex:1;max-width:none!important}}
+
+/* bản 229: nút vớt mồi thừa cuối bảng chọn mồi */
+.tkppop button.tkpp-x{display:block;width:100%;margin-top:6px;padding:9px 12px;border-top:1px solid rgba(43,35,80,.1);border-radius:0 0 14px 14px}
+.tkppop button.tkpp-x small{display:block}
