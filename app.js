@@ -1143,9 +1143,10 @@ function tkFryEat(){const T=tank(),now=Date.now(),day=tkGDay();const live=Object
 const TK_SICK={ich:{n:['Bệnh đốm trắng','White spot'],d:['Nổi chấm trắng li ti, cá cọ mình vào đá.','Tiny white dots; the fish rubs on rocks.'],med:'mich'},
   fung:{n:['Bệnh nấm','Fungus'],d:['Mọc mảng bông trắng trên thân, vây.','Cotton-like patches on body and fins.'],med:'mfung'},
   rot:{n:['Thối vây','Fin rot'],d:['Vây rách tưa, đuôi mòn dần.','Ragged, shrinking fins.'],med:'mrot'}};
-const TK_MED={mich:{n:['Thuốc trị đốm trắng','White spot cure'],price:30,cure:'ich'},mfung:{n:['Thuốc trị nấm','Antifungal'],price:35,cure:'fung'},mrot:{n:['Kháng sinh thối vây','Fin rot antibiotic'],price:40,cure:'rot'},
-  vit:{n:['Vitamin','Vitamins'],price:25,d:['7 ngày khó bệnh hơn nhiều, thể trạng lên thêm một chút.','Much less sickness for 7 days, slight body boost.']},
-  gro:{n:['Thuốc kích lớn','Growth booster'],price:90,d:['7 ngày ăn vào lớn nhanh gấp rưỡi. Dùng xong cá dễ bệnh hơn chút.','Grows 1.5x faster for 7 days; slightly more prone to sickness.']}};
+// bản 238 (Nhân chê mắc): giá thuốc một liều hạ còn khoảng 1/3, rẻ hơn con cá rẻ nhất
+const TK_MED={mich:{n:['Thuốc trị đốm trắng','White spot cure'],price:8,cure:'ich'},mfung:{n:['Thuốc trị nấm','Antifungal'],price:9,cure:'fung'},mrot:{n:['Kháng sinh thối vây','Fin rot antibiotic'],price:12,cure:'rot'},
+  vit:{n:['Vitamin','Vitamins'],price:6,d:['7 ngày khó bệnh hơn nhiều, thể trạng lên thêm một chút.','Much less sickness for 7 days, slight body boost.']},
+  gro:{n:['Thuốc kích lớn','Growth booster'],price:30,d:['7 ngày ăn vào lớn nhanh gấp rưỡi. Dùng xong cá dễ bệnh hơn chút.','Grows 1.5x faster for 7 days; slightly more prone to sickness.']}};
 for(const k in TK_MED)TK_MED[k].price*=TK_XU;
 const TK_SICKDAYS=6;
 // chốt thể trạng trước khi tốc độ gầy thay đổi
