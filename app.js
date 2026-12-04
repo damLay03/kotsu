@@ -3752,13 +3752,14 @@ const PAD=(()=>{
   {const hk=location.hash.match(/[#&]k=(K-[\w-]+)/);if(hk&&!GUEST&&ls.get('kotsu-code',null)){history.replaceState(null,'',location.pathname+location.search);
     if(confirm(L('Mở app bằng key khách trên máy này? Dữ liệu của anh vẫn giữ nguyên, bấm Thoát ở dải trên cùng là quay về.','Open with this guest key here? Your data stays; tap Leave to come back.'))){const g=await gkRead(hk[1]);
       if(g&&g.exp>Date.now()){window.LSRAW.set('kotsu-guest',JSON.stringify({k:hk[1],exp:g.exp,id:g.id||''}));location.reload();return}alert(L('Key không đúng hoặc đã hết hạn.','Invalid or expired key.'))}}}
-  let c=ls.get('kotsu-code',null),gerr='';
+  let c=ls.get('kotsu-code',null),gerr='';window.BOOTSTEP=GUEST?'đọc key khách':'đọc mã';
   if(GUEST){c=null;const g=GUEST.exp>Date.now()?await gkRead(GUEST.k):null;if(g&&g.exp>Date.now()){c=g.c;CODE_MEM=c;GSPACE='khach|'+(g.id||GUEST.k)}else{localStorage.removeItem('kotsu-guest');gerr=L('Key đã hết hạn. Nhờ người gửi key tạo key mới nhé.','This key has expired.')}
     setInterval(()=>{if(GUEST.exp<=Date.now()){localStorage.removeItem('kotsu-guest');location.reload()}},60000)}
-  if(c){try{DATA=await loadContent(c);indexData()}catch(e){DATA=null}}
+  window.BOOTSTEP='tải bộ đề';if(c){try{DATA=await loadContent(c);indexData()}catch(e){DATA=null}}
+  window.BOOTSTEP='mở bộ thẻ';
   // khách là tài khoản mới: không chép bộ thẻ Anki 19 MB của Nhân (tải và lưu rất lâu), chỉ có deck Ngữ pháp JLPT và bộ đề
   if(DATA){if(GUEST){try{await seedGram()}catch(e){}}else await openBundle(c)}
-  if(gerr)lockScreen(gerr);else render();if(DATA)SYNC.start(GUEST?GSPACE:c);FLYBY.start();vqSelInit();if(DATA)setTimeout(()=>vqScan().then(vqToast),25000);
+  window.BOOTSTEP='vẽ màn hình';if(gerr)lockScreen(gerr);else render();window.BOOTSTEP='xong';if(DATA)SYNC.start(GUEST?GSPACE:c);FLYBY.start();vqSelInit();if(DATA)setTimeout(()=>vqScan().then(vqToast),25000);
   const it=document.getElementById('intro');if(it){const wait=Math.max(0,1800-(Date.now()-(window.T0||0)));setTimeout(()=>{it.classList.add('out');setTimeout(()=>it.remove(),700)},wait)}
 })();
 })();
