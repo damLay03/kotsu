@@ -32,9 +32,9 @@ const examsSorted=()=>DATA.exams.slice().sort((a,b)=>(b.date||'0').localeCompare
 const SIZES=[14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,30,32,34,36,40,44,48],SIZES_OLD=[18,20,22,25,28,32,36];
 
 /* ---------- state ---------- */
-// bản 214: key khách (bạn Nhân vào làm đề N3, có hạn dùng). Khách dùng kho riêng, không đồng bộ, không nạp bộ thẻ, không thêm từ vào deck
-const GUEST=(()=>{const g=ls.get('kotsu-guest',null);return g&&g.k&&g.exp?g:null})();
-let CODE_MEM=null;const codeNow=()=>CODE_MEM||ls.get('kotsu-code','');
+// bản 214–215: key khách có hạn dùng = một tài khoản riêng. Khách dùng đủ chức năng; index.html tách riêng mọi chỗ lưu trên máy (tiền tố g~), đồng bộ vào kho riêng của key (khach|id), không đụng kho của Nhân
+const GUEST=(()=>{if(!window.KOTSU_GUEST)return null;const g=ls.get('kotsu-guest',null);return g&&g.k&&g.exp?g:null})();
+let CODE_MEM=null,GSPACE=null;const codeNow=()=>CODE_MEM||ls.get('kotsu-code','');
 const KEY=GUEST?'kotsu-guest-v1':'kotsu-v1';
 const DEF={v:1,ans:{},cards:{},exams:{},theme:'auto',mode:'auto',size:2,lang:'vi'};
 let S=Object.assign(structuredClone(DEF),ls.get(KEY,{}));
@@ -163,7 +163,7 @@ const stkDef=r=>{const d=STKROLES.find(x=>x[0]===r);return d?L(d[1][0],d[1][1]):
 const stkName=r=>(S.stkName||{})[r]||stkDef(r);
 const STKPLACES=[['home',['Trang chính','Home']],['study',['Khi học thẻ','Studying']],['flip',['Khi tự lướt','Flip decks']],['exam',['Luyện đề','Practice tests']],['tank',['Bể cá','Fish tank']],['sys',['Hệ thống','Settings']]];
 function stkScreen(){return SS?'exam':AK?'study':FV?'flip':({exam:'exam',examstats:'exam',sys:'sys',tank:'tank'}[TAB]||'home')}
-function stkPlace(){if(!S.stkTank0){S.stkTank0=1;S.stkHide=[...new Set([...(S.stkHide||[]),'tank'])];try{save()}catch(e){}}const off=new Set(S.stkHide||[]);document.documentElement.classList.toggle('nostk',!!GUEST||off.has(stkScreen()))}
+function stkPlace(){if(GUEST&&!S.stkG0){S.stkG0=1;S.stkHide=STKPLACES.map(x=>x[0]);try{save()}catch(e){}}if(!S.stkTank0){S.stkTank0=1;S.stkHide=[...new Set([...(S.stkHide||[]),'tank'])];try{save()}catch(e){}}const off=new Set(S.stkHide||[]);document.documentElement.classList.toggle('nostk',off.has(stkScreen()))}
 function stkRebuild(){const off=new Set(S.stkOff||[]);STK={};
   STK_ROLES.forEach(r=>{STK[r]=STK0[r].filter(n=>!off.has(n))});
   Object.entries(STKU).forEach(([id,u])=>{if(off.has(id))return;(u.roles||['home']).forEach(r=>{if(STK[r])STK[r].push(id)})});
@@ -303,7 +303,7 @@ function shell(inner,{tabs=true}={}){
   try{stkPlace()}catch(e){}
   ensureSky();document.body.classList.remove('studying');
   const same=LASTPAGE===TAB+'|'+(AK?1:0);LASTPAGE=TAB+'|'+(AK?1:0);
-  $('#app').innerHTML=`<div class="wrap ${same?'':'enter'}${tabs?'':' notabs'}">${GUEST&&tabs?`<div class="gkbar"><span>${L('Bản dùng thử','Guest access')} · ${gkLeftTxt()}</span><button class="btn sm line" id="gkout">${L('Thoát','Leave')}</button></div>`:''}${inner}</div>`+(tabs&&!GUEST?`<nav class="tabs">
+  $('#app').innerHTML=`<div class="wrap ${same?'':'enter'}${tabs?'':' notabs'}">${GUEST&&tabs?`<div class="gkbar"><span>${L('Bản dùng thử','Guest access')} · ${gkLeftTxt()}</span><button class="btn sm line" id="gkout">${L('Thoát','Leave')}</button></div>`:''}${inner}</div>`+(tabs?`<nav class="tabs">
    ${[['home',I.cards,L('Học thẻ','Study')],['exam',I.test,L('Luyện đề','Practice')],['tank',I.fish,L('Bể cá','Fish tank')],['sys',I.gear,L('Hệ thống','System')]].map(([k,j,v])=>`<button data-tab="${k}" class="${mainTab()===k?'on':''}"><b>${j}</b>${v}</button>`).join('')}</nav>`:'');
   if($('#gkout'))$('#gkout').onclick=()=>{if(confirm(L('Thoát bản dùng thử trên máy này?','Leave guest access on this device?')))gkOut()};
   $$('[data-tab]').forEach(b=>b.onclick=()=>{const k=b.dataset.tab;if(k==='exam')EXD=null;TAB=k==='home'?(S.lastStudy||'home'):k==='exam'?(S.lastExam||'exam'):k;if(TIP)TIP.style.display='none';render()});
@@ -371,10 +371,10 @@ function sys(){
     <div class="tiny" style="margin-top:4px">${L('Đồng bộ xong trên cả hai máy, dấu kiểm tra và số thẻ đến hạn giống nhau là hai máy đã khớp.','After syncing both devices, matching codes mean they agree.')}</div>
     <div class="row wrapbtn" style="margin:10px 0 12px"><button class="btn line" id="ssync">${L('Đồng bộ ngay','Sync now')}</button><button class="btn line" id="sfull">${L('Gửi lại toàn bộ','Resend everything')}</button></div>`:'<div style="height:12px"></div>'}
     <button class="btn line" id="slock">${L('Khóa app trên máy này','Lock app on this device')}</button></div>
-  <div class="h">${L('Key cho bạn làm đề','Guest key')}</div>
-  <div class="card"><div class="tiny" style="margin-bottom:10px">${L('Bạn mở bằng key này chỉ thấy Luyện đề, tiến độ lưu riêng trên máy bạn, không đồng bộ, không đụng thẻ hay bể cá của anh, bôi đen từ cũng không thêm vào deck nào. Hết hạn thì key tự khóa.','Opens Practice only, stored on their device, no sync, cannot add words. Locks itself when it expires.')}</div>
+  ${GUEST?'':`<div class="h">${L('Key cho bạn làm đề','Guest key')}</div>
+  <div class="card"><div class="tiny" style="margin-bottom:10px">${L('Mỗi key là một tài khoản riêng: bạn dùng đủ mọi chức năng, tiến độ đồng bộ giữa các máy của bạn bằng cùng key đó, tách hẳn khỏi dữ liệu của anh. Hết hạn thì key tự khóa.','Each key is a separate account with every feature, synced across their devices, kept apart from yours. Locks itself when it expires.')}</div>
     <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span>${L('Hiệu lực','Valid for')}</span><input class="field" id="gkd" type="number" min="1" max="60" value="3" style="width:80px"><span>${L('ngày','days')}</span><button class="btn bee" id="gkmk">${L('Tạo key','Make key')}</button></div>
-    <div id="gkres"></div></div>
+    <div id="gkres"></div></div>`}
   </div>`);
     $$('[data-l]').forEach(b=>b.onclick=()=>{S.lang=b.dataset.l;save();applyLook();draw()});
     $$('[data-mu]').forEach(b=>b.onclick=()=>{MUSIC.set(b.dataset.mu==='1');draw()});
@@ -403,11 +403,11 @@ function sys(){
     $('#sexd').onclick=()=>examDayDialog(draw);PAD.bindSettings(draw);
     const dh=d=>{S.dayHour=(dayHour()+d+24)%24;save();$('#dhv').textContent=S.dayHour+':00'};$('#dhm').onclick=()=>dh(-1);$('#dhp').onclick=()=>dh(1);
     $('#srng').oninput=e=>{S.size=+e.target.value;save();applyLook();const c=e.target.closest('.card');c.querySelector('.jp').style.fontSize=SIZES[S.size]+'px';c.querySelector('b.tiny').textContent=SIZES[S.size]+'px'};
-    $('#gkmk').onclick=async()=>{const d=Math.max(1,Math.min(60,+$('#gkd').value||3)),k=await gkMake(ls.get('kotsu-code',''),d),url=location.origin+location.pathname+'#k='+k,exp=new Date(Date.now()+d*864e5);
+    if($('#gkmk'))$('#gkmk').onclick=async()=>{const d=Math.max(1,Math.min(60,+$('#gkd').value||3)),k=await gkMake(ls.get('kotsu-code',''),d),url=location.origin+location.pathname+'#k='+k,exp=new Date(Date.now()+d*864e5);
       $('#gkres').innerHTML=`<div class="tiny" style="margin:12px 0 6px">${L('Hết hạn lúc','Expires')} ${exp.toLocaleString(L('vi-VN','en-GB'),{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})}. ${L('Gửi bạn đường link (mở là vào luôn) hoặc key để dán vào ô mã.','Send the link, or the key to paste.')}</div>
         <textarea class="field" readonly rows="3" style="width:100%;font-size:12px;word-break:break-all">${esc(url)}</textarea><div class="row" style="gap:8px;margin-top:8px"><button class="btn sm bee" data-gkc="${esc(url)}">${L('Chép link','Copy link')}</button><button class="btn sm line" data-gkc="${esc(k)}">${L('Chép key','Copy key')}</button></div>`;
       $$('[data-gkc]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.gkc);toast(L('Đã chép','Copied'))}catch(e){toast(L('Không chép được, giữ tay vào ô để chép','Copy failed'))}})};
-    $('#slock').onclick=()=>{if(!confirm(L('Khóa app? Lần sau phải nhập lại mã. Tiến độ học vẫn giữ nguyên.','Lock the app? You will need the code again. Progress is kept.')))return;localStorage.removeItem('kotsu-code');DATA=null;render()};
+    $('#slock').onclick=()=>{if(GUEST){if(confirm(L('Thoát bản dùng thử trên máy này?','Leave guest access?')))gkOut();return}if(!confirm(L('Khóa app? Lần sau phải nhập lại mã. Tiến độ học vẫn giữ nguyên.','Lock the app? You will need the code again. Progress is kept.')))return;localStorage.removeItem('kotsu-code');DATA=null;render()};
   };
   draw();
 }
@@ -699,7 +699,6 @@ function renderFlipCard(){
 function render(){document.body.classList.remove("tkviewing");
   stopAudio();applyLook();try{stkPlace()}catch(e){}
   if(!DATA)return lockScreen();
-  if(GUEST&&!SS&&!EXAM_SUB.includes(TAB)){TAB='exam';AK=null;FV=null}
   if(SS){if(SSRET&&SSRET!==SS)SSRET=null;return renderSession()}
   if(AK)return renderAnki();
   if(FV)return renderFlip();
@@ -1931,7 +1930,7 @@ function tkMiniMount(){const v=$('#tkmv');if(!v)return;const hid=tkHomeId();tkWi
 const GK_PASS='kotsu-khach-v1';
 async function gkKey(){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(GK_PASS));return crypto.subtle.importKey('raw',h,'AES-GCM',false,['encrypt','decrypt'])}
 async function gkMake(code,days){const iv=crypto.getRandomValues(new Uint8Array(12));
-  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await gkKey(),new TextEncoder().encode(JSON.stringify({c:code,exp:Date.now()+days*864e5}))));
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await gkKey(),new TextEncoder().encode(JSON.stringify({c:code,exp:Date.now()+days*864e5,id:[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('')}))));
   const a=new Uint8Array(12+ct.length);a.set(iv);a.set(ct,12);let bin='';a.forEach(x=>bin+=String.fromCharCode(x));return 'K-'+btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 async function gkRead(k){k=String(k||'').trim();if(!/^K-/.test(k))return null;try{const b=atob(k.slice(2).replace(/-/g,'+').replace(/_/g,'/'));const a=Uint8Array.from(b,c=>c.charCodeAt(0));
   const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:a.slice(0,12)},await gkKey(),a.slice(12));const o=JSON.parse(new TextDecoder().decode(pt));return o&&o.c&&o.exp?o:null}catch(e){return null}}
@@ -1948,7 +1947,7 @@ function lockScreen(err){
   const go=async()=>{const c=$('#code').value.trim();if(!c)return;$('#open').disabled=true;$('#open').textContent=L('Đang mở…','Opening…');
     if(/^K-/.test(c)){const g=await gkRead(c);if(!g)return lockScreen(L('Key không đúng.','This key is not valid.'));if(g.exp<=Date.now())return lockScreen(L('Key này đã hết hạn.','This key has expired.'));
       try{await loadContent(g.c)}catch(e){return lockScreen(L('Chưa tải được đề, thử lại sau.','Could not load the tests.'))}ls.set('kotsu-guest',{k:c,exp:g.exp});history.replaceState(null,'',location.pathname+location.search);location.reload();return}
-    if(GUEST){localStorage.removeItem('kotsu-guest');ls.set('kotsu-code',c);location.reload();return}
+    if(GUEST){localStorage.removeItem('kotsu-guest');window.LSRAW.set('kotsu-code',JSON.stringify(c));location.reload();return}
     try{DATA=await loadContent(c);ls.set('kotsu-code',c);indexData();await openBundle(c);render();SYNC.start(c)}catch(e){lockScreen(L('Mã không đúng, hoặc chưa tải được đề.','Wrong code, or the tests could not be loaded.'))}};
   $('#open').onclick=go;$('#code').onkeydown=e=>{if(e.key==='Enter')go()};
   {const m=location.hash.match(/[#&]k=(K-[\w-]+)/);if(m&&!err){$('#code').value=m[1];go()}}
@@ -1962,7 +1961,7 @@ const PSHORT={'moji':['Từ vựng','Vocabulary'],'bunpou+dokkai':['Ngữ pháp 
 function ring(pct,size=54){const r=(size-8)/2,c=2*Math.PI*r;return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" class="rb"/><circle cx="${size/2}" cy="${size/2}" r="${r}" class="rf" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-pct)}"/><text x="50%" y="50%" dy=".35em" text-anchor="middle">${Math.round(pct*100)}%</text></svg>`}
 let EXD=null; // đề đang mở (null = danh sách đề)
 function examList(){
-  if(VQV&&!GUEST)return vqScreen();
+  if(VQV)return vqScreen();
   const exs=examsSorted();
   if(EXD&&exs.find(e=>e.id===EXD))return examDetail(exs.find(e=>e.id===EXD));
   const info=new Map(exs.map(e=>[e,examInfo(e)]));
@@ -1990,7 +1989,7 @@ function examList(){
       <div class="exh-st"><b>${startedN}</b><span>${L('đề đã bắt đầu','tests started')}</span></div>
     </div>
   </div>
-  ${GUEST?'':`<button class="card vqentry" id="vqopen"><div class="grow"><div style="font-weight:800;font-size:17px">${L('Từ chờ soạn','Words to make cards')}</div><div class="tiny">${L('Từ sai hoặc bôi đen trong đề, chưa có trong deck','Missed words not yet in your deck')} ${esc(vqDeckName())}</div></div><b class="vqn">${vqList().length}</b><span class="tiny">›</span></button>`}
+  <button class="card vqentry" id="vqopen"><div class="grow"><div style="font-weight:800;font-size:17px">${L('Từ chờ soạn','Words to make cards')}</div><div class="tiny">${L('Từ sai hoặc bôi đen trong đề, chưa có trong deck','Missed words not yet in your deck')} ${esc(vqDeckName())}</div></div><b class="vqn">${vqList().length}</b><span class="tiny">›</span></button>
   <div class="exyears">${Object.keys(years).sort((a,b)=>b.localeCompare(a)).map(y=>`<section class="exyear"><h3>${esc(y)}</h3><div class="exgrid">${years[y].map(card).join('')}</div></section>`).join('')}</div>
   <section class="exyear"><h3>${L('Luyện theo phần','Practice by section')} <small>${L('trộn câu từ mọi đề','mixed from all tests')}</small></h3>
   <div class="secgrid">${Object.keys(SEC).map(k=>{const qs=allBy(k);const t=qs.filter(q=>S.ans[q.id]).length;return `<button class="sec" data-prac="${k}"><div style="font-weight:800">${secName(k)}</div><div class="tiny" style="margin-top:6px">${t}/${qs.length} ${L('câu đã làm','done')}</div></button>`}).join('')}</div></section>
@@ -2225,7 +2224,7 @@ async function vqMigrate(ix){const n=S.vqHold||'Từ chờ soạn';const d=ix.de
   await ANKI.delDeck(d.id);delete S.vqHold;ST=null;save();return true}
 // quét mọi câu 文字・語彙 đang sai (lần làm gần nhất sai) → thêm từ chưa có trong Vocabulary vào danh sách chờ
 let vqBusy=false;
-async function vqScan(){if(GUEST||vqBusy)return null;vqBusy=true;try{
+async function vqScan(){if(vqBusy)return null;vqBusy=true;try{
   const ix=await vqIndex();await vqMigrate(ix);if(!ix.front.size)return null;const seen=S.vqSeen=S.vqSeen||{};
   // dọn: từ chờ đã có thẻ trong Vocabulary thì bỏ khỏi danh sách
   const before=vqList().length;S.vq=vqList().filter(x=>!vqHas(ix,x.w,x.r).length);
@@ -2279,7 +2278,7 @@ async function vqDeckPick(){const box=$('#vqdk');if(!box)return;const decks=awai
 // bôi đen chữ trong đề → thêm vào danh sách chờ
 let vqBtn=null;
 function vqSelInit(){document.addEventListener('selectionchange',()=>{clearTimeout(vqSelInit.t);vqSelInit.t=setTimeout(vqSelShow,250)})}
-function vqSelShow(){if(GUEST)return;const sel=window.getSelection();const t=sel&&!sel.isCollapsed?vqNorm(sel.toString()):'';
+function vqSelShow(){const sel=window.getSelection();const t=sel&&!sel.isCollapsed?vqNorm(sel.toString()):'';
   const node=sel&&sel.anchorNode&&(sel.anchorNode.nodeType===1?sel.anchorNode:sel.anchorNode.parentElement);
   const okPlace=node&&!node.closest('input,textarea,[contenteditable],.vqpop')&&(SS||document.querySelector('.rvmark'));
   if(!t||t.length>20||!JPRE.test(t)||!okPlace){if(vqBtn){vqBtn.remove();vqBtn=null}return}
@@ -2287,7 +2286,7 @@ function vqSelShow(){if(GUEST)return;const sel=window.getSelection();const t=sel
   vqBtn.textContent='＋ '+L('Thêm từ','Add word');vqBtn.style.top=Math.min(innerHeight-50,rc.bottom+8)+'px';vqBtn.style.left=Math.max(8,Math.min(innerWidth-140,rc.left))+'px';
   const ctx=(node.closest('.stem,.opt,p,li,div')||node).textContent.trim().slice(0,140);
   vqBtn.onpointerdown=e=>e.preventDefault();vqBtn.onclick=()=>{vqBtn.remove();vqBtn=null;vqManual(t,ctx)}}
-async function vqManual(w,ctx){if(GUEST){toast(L('Bản dùng thử không thêm từ vào deck được','Guest access cannot add words'));return}const ix=await vqIndex();const r=isKana(w)?w:'';
+async function vqManual(w,ctx){const ix=await vqIndex();const r=isKana(w)?w:'';
   const doAdd=async()=>{vqPush(w,r,'',ctx,'');save();toast(L(`Đã thêm "${w}" vào Từ chờ soạn`,`Added "${w}"`))};
   const leave=()=>{const mid=SS&&SS.kind!=='view';if(!mid)return true;if(SS.run){runSave();return true}
     return confirm(L('Anh đang làm bài dở. Rời bài? Các câu đã chọn sẽ không được chấm.','You are in the middle of a test. Leave it? Your answers will not be scored.'))};
@@ -3570,7 +3569,7 @@ const SYNC=(()=>{
     window.addEventListener('online',run);
     document.addEventListener('click',e=>{if(e.target.closest('[data-sync]'))run()});
   }
-  return {start,run,full,check,putMedia,getMedia,chip:()=>!FB||GUEST?'':`<button class="syncchip ${st.state}" data-sync>${chipInner()}</button>`,detail:()=>`<div id="sysync">${detail()}</div>`,get state(){return st},get on(){return !!FB},get ok1(){return ok1||!SPACE}};
+  return {start,run,full,check,putMedia,getMedia,chip:()=>!FB?'':`<button class="syncchip ${st.state}" data-sync>${chipInner()}</button>`,detail:()=>`<div id="sysync">${detail()}</div>`,get state(){return st},get on(){return !!FB},get ok1(){return ok1||!SPACE}};
 })();
 
 /* ---------- tay cầm (controller), giống addon Contanki của Anki ---------- */
@@ -3749,12 +3748,16 @@ const PAD=(()=>{
 
 /* ---------- boot ---------- */
 (async()=>{
+  // mở link key khách trên máy đã có tài khoản chủ: hỏi rồi chuyển sang tài khoản khách (dữ liệu chủ giữ nguyên, bấm Thoát là về)
+  {const hk=location.hash.match(/[#&]k=(K-[\w-]+)/);if(hk&&!GUEST&&ls.get('kotsu-code',null)){history.replaceState(null,'',location.pathname+location.search);
+    if(confirm(L('Mở app bằng key khách trên máy này? Dữ liệu của anh vẫn giữ nguyên, bấm Thoát ở dải trên cùng là quay về.','Open with this guest key here? Your data stays; tap Leave to come back.'))){const g=await gkRead(hk[1]);
+      if(g&&g.exp>Date.now()){window.LSRAW.set('kotsu-guest',JSON.stringify({k:hk[1],exp:g.exp}));location.reload();return}alert(L('Key không đúng hoặc đã hết hạn.','Invalid or expired key.'))}}}
   let c=ls.get('kotsu-code',null),gerr='';
-  if(GUEST){c=null;const g=GUEST.exp>Date.now()?await gkRead(GUEST.k):null;if(g&&g.exp>Date.now()){c=g.c;CODE_MEM=c}else{localStorage.removeItem('kotsu-guest');gerr=L('Key đã hết hạn. Nhờ người gửi key tạo key mới nhé.','This key has expired.')}
+  if(GUEST){c=null;const g=GUEST.exp>Date.now()?await gkRead(GUEST.k):null;if(g&&g.exp>Date.now()){c=g.c;CODE_MEM=c;GSPACE='khach|'+(g.id||GUEST.k)}else{localStorage.removeItem('kotsu-guest');gerr=L('Key đã hết hạn. Nhờ người gửi key tạo key mới nhé.','This key has expired.')}
     setInterval(()=>{if(GUEST.exp<=Date.now()){localStorage.removeItem('kotsu-guest');location.reload()}},60000)}
   if(c){try{DATA=await loadContent(c);indexData()}catch(e){DATA=null}}
-  if(DATA&&!GUEST)await openBundle(c);
-  if(gerr)lockScreen(gerr);else render();if(DATA&&!GUEST)SYNC.start(c);FLYBY.start();if(!GUEST)vqSelInit();if(DATA&&!GUEST)setTimeout(()=>vqScan().then(vqToast),25000);
+  if(DATA)await openBundle(c);
+  if(gerr)lockScreen(gerr);else render();if(DATA)SYNC.start(GUEST?GSPACE:c);FLYBY.start();vqSelInit();if(DATA)setTimeout(()=>vqScan().then(vqToast),25000);
   const it=document.getElementById('intro');if(it){const wait=Math.max(0,1800-(Date.now()-(window.T0||0)));setTimeout(()=>{it.classList.add('out');setTimeout(()=>it.remove(),700)},wait)}
 })();
 })();
