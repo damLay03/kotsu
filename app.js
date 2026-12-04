@@ -3759,7 +3759,9 @@ const PAD=(()=>{
   window.BOOTSTEP='mở bộ thẻ';
   // khách là tài khoản mới: không chép bộ thẻ Anki 19 MB của Nhân (tải và lưu rất lâu), chỉ có deck Ngữ pháp JLPT và bộ đề
   if(DATA){if(GUEST){try{await seedGram()}catch(e){}}else await openBundle(c)}
-  window.BOOTSTEP='vẽ màn hình';if(gerr)lockScreen(gerr);else render();window.BOOTSTEP='xong';if(DATA)SYNC.start(GUEST?GSPACE:c);FLYBY.start();vqSelInit();if(DATA)setTimeout(()=>vqScan().then(vqToast),25000);
+  window.BOOTSTEP='vẽ màn hình';
+  // bản 219: vẽ lỗi thì ghi lỗi (hộp trợ giúp ở màn chào hiện ra), rồi thử vẽ lại từ màn Học thẻ để app vẫn mở được
+  if(gerr)lockScreen(gerr);else try{render()}catch(e){console.error(e);try{window.BOOTERR&&window.BOOTERR(e)}catch(_){}SS=null;AK=null;FV=null;TAB='home';try{render()}catch(e2){try{window.BOOTERR&&window.BOOTERR(e2)}catch(_){}TAB='sys';render()}}window.BOOTSTEP='xong';if(DATA)SYNC.start(GUEST?GSPACE:c);FLYBY.start();vqSelInit();if(DATA)setTimeout(()=>vqScan().then(vqToast),25000);
   const it=document.getElementById('intro');if(it){const wait=Math.max(0,1800-(Date.now()-(window.T0||0)));setTimeout(()=>{it.classList.add('out');setTimeout(()=>it.remove(),700)},wait)}
 })();
 })();
