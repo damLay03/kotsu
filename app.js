@@ -755,7 +755,7 @@ function tkOffers(day,k){k=Math.max(1,k||1);const r=tkRng('kotsu-shop|'+day);con
   const rs=tkRng('kotsu-size|'+day);
   return out.map(o=>{const x=rs(),y=rs();if(o.kind!=='fish')return o;const g=x<.5?y*.15:x<.85?.3+y*.3:.65+y*.25;const sp=TK_SP[o.sp]||TK_SP.piranha;
     const eat=Math.round(-sp.grow*TK_GROWK*Math.log(1-g)*100)/100,size=sp.min+(sp.max-sp.min)*g;
-    return Object.assign({},o,{g,eat,cm:Math.round(tkCm(o.sp,size)),price:Math.round(o.price*Math.max(1,1.1*Math.pow(size/sp.min,2))/1000)*1000})})}
+    return Object.assign({},o,{g,eat,cm:Math.round(tkCm(o.sp,size)),price:Math.round(o.price*tkLenMul(o.sp,size)/1000)*1000})})}
 const TK_DTIER={weed:0,grass:0,pebble:0,air:0,fern:1,rock:1,wood:2,dusk:1,jade:2,deep:2,dark:1,white:1};
 Object.assign(TK_SP,{
   goby:{tier:0,n:['Cá bống tượng','Marble goby'],price:60,starve:10,cap:12,grow:200,min:.55,max:1.15,spd:.5,beh:'sit',len:180,h:.3,mx:.35,nose:2,
@@ -1168,9 +1168,12 @@ const tkMedD=m=>L(m.d[0].replace(/(\d+) ngày/g,(_,n)=>tkGDur(+n)),m.d[1]);
 function tkLeft(f){return Math.max(0,(tkDeathAt(f)-Date.now())/864e5)}
 // giá bán: theo giá mua, độ lớn và thể trạng. Lớn hết cỡ, mập mạp thì được khoảng gấp 3; gầy thì mất giá; chết thì không bán được.
 // bản 184: giá theo cỡ như chợ cá cảnh thật: bán lại cá vừa mua được ~50%, cá càng dài giá càng lên theo bình phương chiều dài
-const tkSizeMul=(spk,g)=>{const sp=TK_SP[spk]||TK_SP.piranha,s=sp.min+g*(sp.max-sp.min);return .5*(1-g)+.9*Math.pow(s/sp.min,2)*g};
+// bản 213: giá theo chiều dài thật, như bảng giá theo cỡ của tiệm (hải tượng 10cm 2,2tr → 65cm ~10tr): giá ≈ giá cỡ nhỏ nhất × (dài/dài lúc mua)^0,9
+const tkLenMul=(spk,size)=>{const sp=TK_SP[spk]||TK_SP.piranha,c0=(TK_CM[spk]||[sp.len*sp.min/10])[0];return Math.pow(Math.max(.05,tkCm(spk,size)/c0),.9)};
+// bán lại: cá mới mua bán được nửa giá, nuôi tới đâu giá lên theo cỡ tới đó, lớn hết cỡ thì bằng giá tiệm bán con cỡ đó
+const tkSizeMul=(spk,g)=>{const sp=TK_SP[spk]||TK_SP.piranha,s=sp.min+g*(sp.max-sp.min);return tkLenMul(spk,s)*(.5+.5*g)};
 function tkValue(f){if(f.dead)return 0;const sp=TK_SP[f.sp]||TK_SP.piranha;const g=tkGrowP(f),v=Math.max(0,tkFat(f));const base=tkPrice(f.sp,f.m||'base');
-  return Math.max(1000,Math.round(base*tkSizeMul(f.sp,g)*(v>=.6?1:.45+.55*v/.6)*tkMarket(f.sp).m*(f.sick?.5:1)*(f.hurt&&Date.now()-f.hurt<3*tkD()?.7:1)/1000)*1000)}
+  return Math.max(1000,Math.round(base*tkLenMul(f.sp,tkSize(f))*(.5+.5*g)*(v>=.6?1:.45+.55*v/.6)*tkMarket(f.sp).m*(f.sick?.5:1)*(f.hurt&&Date.now()-f.hurt<3*tkD()?.7:1)/1000)*1000)}
 // gộp hai bản bể cá từ hai máy: phần kiếm/tiêu của máy nào thì máy đó quyết, cá và đồ lấy bản sửa sau
 function mergeTank(a,b){if(!a||!a.fish)return b;if(!b||!b.fish)return a;
   const o=Object.assign({},b,a);const led=(x,y)=>{const r={};const ks=new Set([...Object.keys(x||{}),...Object.keys(y||{})]);ks.forEach(d=>{{const p=(x||{})[d]||{},q=(y||{})[d]||{};r[d]={};new Set([...Object.keys(p),...Object.keys(q)]).forEach(k=>r[d][k]=Math.max(+p[k]||0,+q[k]||0))}});return r};
@@ -1663,7 +1666,7 @@ function tkWikiCard(spk,dx,ms){const sp=TK_SP[spk],got=ms.filter(m=>dx[spk+'|'+m
 function tkWikiPage(spk,dx,ms){const F=tkSpFacts(spk),sp=F.sp,h=F.h,A=tkArt(spk,.8,false,'base'),T=tank();const own=Object.values(T.fish||{}).filter(f=>!f.del&&!f.dead&&f.sp===spk).length;
   const tr=(k,v)=>`<tr><th>${k}</th><td>${v}</td></tr>`;
   const prey=TK_PK.map(k=>{const need=TK_MOUTH[k]||0,sreq=tkCmSize(spk,need),g=(sreq-sp.min)/(sp.max-sp.min);
-    return tr(L(TK_PREY[k].n[0],TK_PREY[k].n[1]),need<=0?L('Ăn được từ lúc còn là cá bột','From fry'):sreq<=sp.min?L(`Ăn được từ lúc mua về (cần dài ${need} cm)`,`From purchase (${need} cm)`):g<=1?L(`Khi lớn tới ${Math.ceil(g*100)}% (dài ${need} cm)`,`At ${Math.ceil(g*100)}% grown`):L('Không ăn được, miệng quá nhỏ','Mouth too small'))+(TK_PMAX[k]&&tkCm(spk,sp.max)>TK_PMAX[k]?L(`. Dài quá ${TK_PMAX[k]} cm thì chê, chỉ ăn khi đói lả`,`. Ignored past ${TK_PMAX[k]} cm unless starving`):'')}).join('');
+    return tr(L(TK_PREY[k].n[0],TK_PREY[k].n[1]),(need<=0?L('Ăn được từ lúc còn là cá bột','From fry'):sreq<=sp.min?L(`Ăn được từ lúc mua về (cần dài ${need} cm)`,`From purchase (${need} cm)`):g<=1?L(`Khi lớn tới ${Math.ceil(g*100)}% (dài ${need} cm)`,`At ${Math.ceil(g*100)}% grown`):L('Không ăn được, miệng quá nhỏ','Mouth too small'))+(TK_PMAX[k]&&tkCm(spk,sp.max)>TK_PMAX[k]?L(`. Dài quá ${TK_PMAX[k]} cm thì chê, chỉ ăn khi đói lả`,`. Ignored past ${TK_PMAX[k]} cm unless starving`):''))}).join('');
   const gal=ms.map(m=>{const e=dx[spk+'|'+m],tr2=tkTier(spk,m),A2=tkArt(spk,.8,false,m);let nm=m==='base'?L('Màu gốc','Original'):L(TK_MORPH[m].n[0],TK_MORPH[m].n[1]);nm=nm.charAt(0).toUpperCase()+nm.slice(1);
     return `<figure class="tkwg ${e?'on':''}" title="${esc(e?L('Nuôi lần đầu ngày ','First raised ')+new Date(e.t).toLocaleDateString(L('vi-VN','en-GB')):L('Chưa nuôi','Not raised yet'))}"><img src="${A2.body}" alt=""><figcaption><b>${e?esc(nm):'?'}</b><span class="tktier t${tr2}">${L(TK_TIER[tr2][0],TK_TIER[tr2][1])}</span>${e&&e.b?`<em>${L('Đẻ trong bể','Born here')}</em>`:''}</figcaption></figure>`}).join('');
   const sec=(id,t,b)=>`<section class="tkw-s" id="tkw-${id}"><h3>${t}</h3>${b}</section>`;
