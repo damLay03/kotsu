@@ -3786,11 +3786,13 @@ const PAD=(()=>{
   if(!GUEST&&window.LSRAW.get('kotsu-gkoff')){window.LSRAW.del('kotsu-gkoff');const m=L('Key này đã bị tắt. Nhờ người gửi key bật lại hoặc tạo key mới nhé.','This key was turned off.');if(!c)gerr=m;else setTimeout(()=>toast(m),1500)}
   window.BOOTSTEP='tải bộ đề';if(c){try{DATA=await loadContent(c);indexData()}catch(e){DATA=null}}
   window.BOOTSTEP='mở bộ thẻ';
-  // khách là tài khoản mới: không chép bộ thẻ Anki 19 MB của Nhân (tải và lưu rất lâu), chỉ có deck Ngữ pháp JLPT và bộ đề
-  if(DATA){if(GUEST){try{await seedGram()}catch(e){}}else await openBundle(c)}
+  // bản 223: khách không nhận deck nào của Nhân (kể cả Ngữ pháp JLPT, Nhân dặn), chỉ có bộ đề; khách tự tạo deck nếu muốn
+  if(DATA&&!GUEST)await openBundle(c);
   window.BOOTSTEP='vẽ màn hình';
   // bản 219: vẽ lỗi thì ghi lỗi (hộp trợ giúp ở màn chào hiện ra), rồi thử vẽ lại từ màn Học thẻ để app vẫn mở được
-  if(gerr)lockScreen(gerr);else try{render()}catch(e){console.error(e);try{window.BOOTERR&&window.BOOTERR(e)}catch(_){}SS=null;AK=null;FV=null;TAB='home';try{render()}catch(e2){try{window.BOOTERR&&window.BOOTERR(e2)}catch(_){}TAB='sys';render()}}window.BOOTSTEP='xong';if(DATA)SYNC.start(GUEST?GSPACE:c);FLYBY.start();vqSelInit();if(DATA)setTimeout(()=>vqScan().then(vqToast),25000);
+  if(gerr)lockScreen(gerr);else try{render()}catch(e){console.error(e);try{window.BOOTERR&&window.BOOTERR(e)}catch(_){}SS=null;AK=null;FV=null;TAB='home';try{render()}catch(e2){try{window.BOOTERR&&window.BOOTERR(e2)}catch(_){}TAB='sys';render()}}window.BOOTSTEP='xong';if(DATA)SYNC.start(GUEST?GSPACE:c);
+  // bản 223: khách nào đã lỡ nhận deck Ngữ pháp JLPT (bản 216–222) thì gỡ khỏi kho của khách (chỉ kho khách, sau khi đồng bộ bật để xóa cả bản trên mây)
+  if(GUEST&&DATA)setTimeout(async()=>{try{const ds=(await ANKI.all('decks')).filter(d=>/^dgram/.test(d.id)).sort((a,b)=>b.id.length-a.id.length);if(!ds.length)return;for(const d of ds)await ANKI.delDeck(d.id);ST=null;if(!SS&&!AK&&!FV)render()}catch(e){console.warn('gỡ deck ngữ pháp khách',e)}},8000);FLYBY.start();vqSelInit();if(DATA)setTimeout(()=>vqScan().then(vqToast),25000);
   const it=document.getElementById('intro');if(it){const wait=Math.max(0,1800-(Date.now()-(window.T0||0)));setTimeout(()=>{it.classList.add('out');setTimeout(()=>it.remove(),700)},wait)}
 })();
 })();
