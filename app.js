@@ -2340,7 +2340,7 @@ function vqSelShow(){const sel=window.getSelection();const t=sel&&!sel.isCollaps
 // mở Duyệt thẻ tìm chữ đang bôi, giữ chỗ làm bài để quay lại đúng câu
 function vqBrowse(w){w=vqNorm(w);if(!w)return;if(SS&&SS.kind!=='view'){if(SS.run)runSave();else if(!confirm(L('Anh đang làm bài dở. Rời bài? Các câu đã chọn sẽ không được chấm.','You are in the middle of a test. Leave it? Your answers will not be scored.')))return}
   try{const sl=window.getSelection();if(sl)sl.removeAllRanges()}catch(e){}
-  if(SS){SSRET=SS;SS=null;clearInterval(TIMER);stopAudio()}VQV=0;TAB='browse';BR.q=w;BR.st='';BR.tag='';BR.sel=null;BR.pick=null;render();window.scrollTo(0,0)}
+  if(SS){SSRET=SS;SS=null;clearInterval(TIMER);stopAudio()}VQV=0;TAB='browse';BR.q=w;BR.st='';BR.tag='';BR.sel=null;BR.pick=null;BR.one=1;render();window.scrollTo(0,0)}
 async function vqManual(w,ctx){const ix=await vqIndex();const r=isKana(w)?w:vqFindR(w,ix);
   const doAdd=async()=>{vqPush(w,r,'',ctx,'');save();toast(L(`Đã thêm "${w}" vào Từ chờ soạn`,`Added "${w}"`))};
   const leave=()=>{const mid=SS&&SS.kind!=='view';if(!mid)return true;if(SS.run){runSave();return true}
@@ -2953,6 +2953,8 @@ async function browse(){
       else if(act==='del'){if(!confirm(L(`Xóa ${sel.length} thẻ? Không hoàn tác được.`,`Delete ${sel.length} cards? This cannot be undone.`)))return;for(const c of sel)await ANKI.del('cards',c.id);ms.clear();BR.sel=null;toast(L('Đã xóa','Deleted'));dropState();return browse()}
       sel.forEach(c=>{ch(c);c.edited=c.edited||0});await ANKI.putMany('cards',sel);toast(L(`Đã cập nhật ${sel.length} thẻ`,`Updated ${sel.length} cards`));dropState();browse()};
   draw(true);box.scrollTop=BR.top||0;paint();
+  // bản 233: Duyệt từ đề thì mở luôn thẻ đầu danh sách (một thẻ hay nhiều thẻ)
+  if(BR.one){BR.one=0;if(list.length&&!pick)BR.sel=list[0].id}
   if(BR.sel&&!pick){const c=byId.get(BR.sel);if(c)open(c,true)}
 }
 async function editCard(c,st,done,quiet){
