@@ -2338,9 +2338,11 @@ function vqSelShow(){const sel=window.getSelection();const t=sel&&!sel.isCollaps
   const ctx=(node.closest('.stem,.opt,p,li,div')||node).textContent.trim().slice(0,140);
   vqBtn.onpointerdown=e=>e.preventDefault();vqBtn.onclick=e=>{const b=e.target.closest('[data-vqa]');if(!b)return;vqBtn.remove();vqBtn=null;if(b.dataset.vqa==='br')vqBrowse(t);else vqManual(t,ctx)}}
 // mở Duyệt thẻ tìm chữ đang bôi, giữ chỗ làm bài để quay lại đúng câu
+// chữ chính ở mặt trước: thẻ ngữ pháp lấy phần mẫu (.gc-p), thẻ thường lấy dòng đầu
+function brKey(c){const f=String(fieldsOf(c)[0]||'');const m=f.match(/class="gc-p"[^>]*>([\s\S]*?)<\/div>/);return stripHtml(m?m[1]:f.split(/<br\s*\/?>/i)[0]).trim()}
 function vqBrowse(w){w=vqNorm(w);if(!w)return;if(SS&&SS.kind!=='view'){if(SS.run)runSave();else if(!confirm(L('Anh đang làm bài dở. Rời bài? Các câu đã chọn sẽ không được chấm.','You are in the middle of a test. Leave it? Your answers will not be scored.')))return}
   try{const sl=window.getSelection();if(sl)sl.removeAllRanges()}catch(e){}
-  if(SS){SSRET=SS;SS=null;clearInterval(TIMER);stopAudio()}VQV=0;TAB='browse';BR.q=w;BR.st='';BR.tag='';BR.sel=null;BR.pick=null;BR.one=1;render();window.scrollTo(0,0)}
+  if(SS){SSRET=SS;SS=null;clearInterval(TIMER);stopAudio()}VQV=0;TAB='browse';BR.q=w;BR.rel=w;BR.deck='';BR.st='';BR.tag='';BR.sel=null;BR.pick=null;BR.one=1;render();window.scrollTo(0,0)}
 async function vqManual(w,ctx){const ix=await vqIndex();const r=isKana(w)?w:vqFindR(w,ix);
   const doAdd=async()=>{vqPush(w,r,'',ctx,'');save();toast(L(`Đã thêm "${w}" vào Từ chờ soạn`,`Added "${w}"`))};
   const leave=()=>{const mid=SS&&SS.kind!=='view';if(!mid)return true;if(SS.run){runSave();return true}
@@ -2910,6 +2912,9 @@ async function browse(){
     list=st.cards.filter(c=>inDeck(c)&&(!q||matchCard(c,q,deckName)));
     const f=BR.sort==='back'?(c=>brInfo(c).b):BR.sort==='deck'?(c=>deckName[c.deck]||''):BR.sort==='front'?(c=>brInfo(c).f):(SORTS[BR.sort]||SORTS.created);
     const key=new Map(list.map(c=>[c,f(c)]));list.sort((a,b)=>{const x=key.get(a),y=key.get(b);const r=typeof x==='string'?x.localeCompare(y,'ja'):x-y;return BR.desc?-r:r});
+    // bản 235: mở từ đề (Duyệt) thì thẻ liên quan nhất lên đầu: mặt trước đúng chữ đó, rồi bắt đầu bằng chữ đó, rồi có chứa, cuối cùng chỉ khớp ở mặt sau
+    if(BR.rel&&BR.q.trim()===BR.rel){const w=hira(vqNorm(BR.rel)),rk=new Map(list.map(c=>{const k=hira(vqNorm(brKey(c)));return [c,[k===w?0:k.startsWith(w)?1:k.includes(w)?2:3,k.length]]}));
+      list.sort((a,b)=>{const x=rk.get(a),y=rk.get(b);return x[0]-y[0]||x[1]-y[1]})}
     space.style.height=(list.length*RH)+'px';if(!keep)box.scrollTop=0;
     if(!list.length)space.innerHTML=`<div class="empty">${dog('','','search')}${L('Không tìm thấy thẻ nào.','No cards found.')}</div>`;else paint();counts()};
   box.onscroll=()=>{BR.top=box.scrollTop;requestAnimationFrame(paint)};
