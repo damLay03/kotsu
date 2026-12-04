@@ -2369,3 +2369,6 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 .gkact{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .gkdel{border:0;background:none;color:#b3475d;font-weight:800;font-size:13px;padding:6px 4px;cursor:pointer}
 @media (max-width:520px){.gkrow{flex-wrap:wrap}.gkact{width:100%;justify-content:flex-start;padding-left:50px}}
+
+/* bản 226: nút xóa cả file save */
+.tksv-sh .tksv-x{flex:none;align-self:center}
