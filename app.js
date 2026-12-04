@@ -373,8 +373,10 @@ function sys(){
     <button class="btn line" id="slock">${L('Khóa app trên máy này','Lock app on this device')}</button></div>
   ${GUEST?'':`<div class="h">${L('Key cho bạn làm đề','Guest key')}</div>
   <div class="card"><div class="tiny" style="margin-bottom:10px">${L('Mỗi key là một tài khoản riêng: bạn dùng đủ mọi chức năng, tiến độ đồng bộ giữa các máy của bạn bằng cùng key đó, tách hẳn khỏi dữ liệu của anh. Hết hạn thì key tự khóa.','Each key is a separate account with every feature, synced across their devices, kept apart from yours. Locks itself when it expires.')}</div>
-    <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span>${L('Hiệu lực','Valid for')}</span><input class="field" id="gkd" type="number" min="1" max="60" value="3" style="width:80px"><span>${L('ngày','days')}</span><input class="field" id="gkn" placeholder="${L('Tên bạn (để nhớ)','Name (optional)')}" style="flex:1;min-width:120px"><button class="btn bee" id="gkmk">${L('Tạo key','Make key')}</button></div>
-    <div id="gkres"></div>${gkListHTML()}</div>`}
+    <div class="gkmake"><label class="gklab">${L('Tên bạn','Friend')}</label><input class="field" id="gkn" maxlength="40" placeholder="${L('vd: Hùng','e.g. Alex')}">
+      <label class="gklab">${L('Dùng được trong','Valid for')}</label><div class="seg gkdays">${[1,3,7,14,30].map(d=>`<button data-gd="${d}" class="${d===3?'on':''}">${d} ${L('ngày','d')}</button>`).join('')}</div>
+      <button class="btn bee gkgo" id="gkmk">${L('Tạo key và chép link','Make key & copy link')}</button></div>
+    ${gkListHTML()}</div>`}
   </div>`);
     $$('[data-l]').forEach(b=>b.onclick=()=>{S.lang=b.dataset.l;save();applyLook();draw()});
     $$('[data-mu]').forEach(b=>b.onclick=()=>{MUSIC.set(b.dataset.mu==='1');draw()});
@@ -404,11 +406,10 @@ function sys(){
     const dh=d=>{S.dayHour=(dayHour()+d+24)%24;save();$('#dhv').textContent=S.dayHour+':00'};$('#dhm').onclick=()=>dh(-1);$('#dhp').onclick=()=>dh(1);
     $('#srng').oninput=e=>{S.size=+e.target.value;save();applyLook();const c=e.target.closest('.card');c.querySelector('.jp').style.fontSize=SIZES[S.size]+'px';c.querySelector('b.tiny').textContent=SIZES[S.size]+'px'};
     gkListBind();
-    if($('#gkmk'))$('#gkmk').onclick=async()=>{const d=Math.max(1,Math.min(60,+$('#gkd').value||3)),k=await gkMake(ls.get('kotsu-code',''),d),url=location.origin+location.pathname+'#k='+k,exp=new Date(Date.now()+d*864e5);
-      {const g=await gkRead(k);if(g&&g.id){S.gkeys=(S.gkeys||[]).concat([{id:g.id,k,exp:g.exp,at:Date.now(),name:($('#gkn').value||'').trim().slice(0,40)}]);save();const box=$('#gklist');if(box){box.outerHTML=gkListHTML();gkListBind()}}}
-      $('#gkres').innerHTML=`<div class="tiny" style="margin:12px 0 6px">${L('Hết hạn lúc','Expires')} ${exp.toLocaleString(L('vi-VN','en-GB'),{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})}. ${L('Gửi bạn đường link (mở là vào luôn) hoặc key để dán vào ô mã.','Send the link, or the key to paste.')}</div>
-        <textarea class="field" readonly rows="3" style="width:100%;font-size:12px;word-break:break-all">${esc(url)}</textarea><div class="row" style="gap:8px;margin-top:8px"><button class="btn sm bee" data-gkc="${esc(url)}">${L('Chép link','Copy link')}</button><button class="btn sm line" data-gkc="${esc(k)}">${L('Chép key','Copy key')}</button></div>`;
-      $$('[data-gkc]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.gkc);toast(L('Đã chép','Copied'))}catch(e){toast(L('Không chép được, giữ tay vào ô để chép','Copy failed'))}})};
+    $$('[data-gd]').forEach(b=>b.onclick=()=>{$$('[data-gd]').forEach(x=>x.classList.toggle('on',x===b))});
+    if($('#gkmk'))$('#gkmk').onclick=async()=>{const on=$('[data-gd].on'),d=on?+on.dataset.gd:3,k=await gkMake(ls.get('kotsu-code',''),d),url=location.origin+location.pathname+'#k='+k;
+      const g=await gkRead(k);if(g&&g.id){S.gkeys=(S.gkeys||[]).concat([{id:g.id,k,exp:g.exp,at:Date.now(),name:($('#gkn').value||'').trim().slice(0,40)}]);save();$('#gkn').value='';GKNEW=g.id;const box=$('#gklist');if(box){box.outerHTML=gkListHTML();gkListBind()}}
+      try{await navigator.clipboard.writeText(url);toast(L('Đã tạo key và chép link. Dán gửi cho bạn là xong.','Key made, link copied.'))}catch(e){toast(L('Đã tạo key. Bấm Chép link ở dưới để gửi bạn.','Key made. Use Copy link below.'))}};
     $('#slock').onclick=()=>{if(GUEST){if(confirm(L('Thoát bản dùng thử trên máy này?','Leave guest access?')))gkOut();return}if(!confirm(L('Khóa app? Lần sau phải nhập lại mã. Tiến độ học vẫn giữ nguyên.','Lock the app? You will need the code again. Progress is kept.')))return;localStorage.removeItem('kotsu-code');DATA=null;render()};
   };
   draw();
@@ -1939,18 +1940,23 @@ async function gkRead(k){k=String(k||'').trim();if(!/^K-/.test(k))return null;tr
 const gkLeft=()=>GUEST?Math.max(0,GUEST.exp-Date.now()):0;
 const gkLeftTxt=()=>{const h=gkLeft()/36e5;return h>=24?L(`còn ${Math.floor(h/24)} ngày ${Math.floor(h%24)} giờ`,`${Math.floor(h/24)}d ${Math.floor(h%24)}h left`):L(`còn ${Math.max(1,Math.round(h))} giờ`,`${Math.max(1,Math.round(h))}h left`)};
 // bản 220: chủ quản lý key đã tạo (S.gkeys đồng bộ giữa các máy của chủ): tắt / bật lại / xóa. Xóa = tắt luôn rồi bỏ khỏi danh sách
+let GKNEW=null;
 function gkListHTML(){const a=(S.gkeys||[]).slice().sort((x,y)=>y.at-x.at),now=Date.now(),dt=t=>new Date(t).toLocaleString(L('vi-VN','en-GB'),{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
-  return `<div id="gklist" class="gklist">${a.length?`<div class="tiny" style="margin:14px 0 6px;font-weight:800">${L('Key đã tạo','Keys you made')} (${a.length})</div>`+a.map(x=>{const st=x.off?['off',L('Đã tắt','Off')]:x.exp<=now?['exp',L('Hết hạn','Expired')]:['on',L('Đang dùng được · hết hạn ','Active · until ')+dt(x.exp)];
-    return `<div class="gkrow"><div class="grow"><b>${esc(x.name||L('Key không tên','Unnamed key'))}</b><div class="tiny"><span class="gkst ${st[0]}">${st[1]}</span> · ${L('tạo','made')} ${dt(x.at)}</div></div>
-      <div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">${x.exp>now?`<button class="btn sm line" data-gko="${x.id}">${x.off?L('Bật lại','Turn on'):L('Tắt','Turn off')}</button>${x.off?'':`<button class="btn sm line" data-gkcp="${x.id}">${L('Chép link','Copy link')}</button>`}`:''}<button class="btn sm line" data-gkx="${x.id}">${L('Xóa','Delete')}</button></div></div>`}).join(''):''}</div>`}
+  if(!a.length)return '<div id="gklist"></div>';
+  return `<div id="gklist" class="gklist"><div class="gklh">${L('Key đã tạo','Your keys')} <span>${a.length}</span></div>`+a.map(x=>{const st=x.off?['off',L('Đã tắt','Off')]:x.exp<=now?['exp',L('Hết hạn','Expired')]:['on',L('Đang mở','Active')];
+    const nm=x.name||L('Không tên','No name'),live=x.exp>now;
+    return `<div class="gkrow ${st[0]}${x.id===GKNEW?' new':''}"><div class="gkav">${esc((x.name||'?').trim().charAt(0).toUpperCase()||'?')}</div>
+      <div class="gkinfo"><div class="gknm"><b>${esc(nm)}</b><span class="gkst ${st[0]}">${st[1]}</span></div>
+        <div class="tiny">${live?L('Hết hạn ','Until ')+dt(x.exp):L('Hết hạn từ ','Ended ')+dt(x.exp)}</div></div>
+      <div class="gkact">${live&&!x.off?`<button class="btn sm bee" data-gkcp="${x.id}">${L('Chép link','Copy link')}</button>`:''}${live?`<button class="btn sm line" data-gko="${x.id}">${x.off?L('Bật lại','Turn on'):L('Tắt','Turn off')}</button>`:''}<button class="gkdel" data-gkx="${x.id}" title="${L('Xóa','Delete')}">${L('Xóa','Delete')}</button></div></div>`}).join('')+`</div>`}
 function gkListBind(){const box=$('#gklist');if(!box)return;const find=id=>(S.gkeys||[]).find(x=>x.id===id),re=()=>{box.outerHTML=gkListHTML();gkListBind()};
   box.querySelectorAll('[data-gko]').forEach(b=>b.onclick=async()=>{const x=find(b.dataset.gko);if(!x)return;const off=!x.off;b.disabled=true;
     try{await SYNC.keyOff(x.id,off);x.off=off?1:0;x.mt=Date.now();S.gkeys=S.gkeys.slice();save();toast(off?L('Đã tắt key. Máy bạn sẽ bị khóa trong vòng 5 phút (khi có mạng).','Key turned off.'):L('Đã bật lại key','Key turned on'))}
-    catch(e){toast(L('Chưa tắt/bật được, cần có mạng. Thử lại sau.','Needs internet, try again.'))}re()});
+    catch(e){toast(L('Chưa tắt/bật được','Could not change')+' ('+e.message+')')}re()});
   box.querySelectorAll('[data-gkcp]').forEach(b=>b.onclick=async()=>{const x=find(b.dataset.gkcp);if(!x)return;try{await navigator.clipboard.writeText(location.origin+location.pathname+'#k='+x.k);toast(L('Đã chép link','Copied'))}catch(e){toast(L('Không chép được','Copy failed'))}});
   box.querySelectorAll('[data-gkx]').forEach(b=>b.onclick=async()=>{const x=find(b.dataset.gkx);if(!x)return;
     if(!confirm(L(`Xóa key "${x.name||'không tên'}"? Key sẽ bị tắt luôn, bạn không vào được nữa.`,'Delete this key? It stops working.')))return;b.disabled=true;
-    if(x.exp>Date.now()&&!x.off){try{await SYNC.keyOff(x.id,true)}catch(e){b.disabled=false;return toast(L('Chưa xóa được, cần có mạng để tắt key trước.','Needs internet to turn the key off first.'))}}
+    if(x.exp>Date.now()&&!x.off){try{await SYNC.keyOff(x.id,true)}catch(e){b.disabled=false;return toast(L('Chưa xóa được vì chưa tắt được key','Could not turn the key off')+' ('+e.message+')')}}
     S.gkeys=(S.gkeys||[]).filter(y=>y.id!==x.id);save();toast(L('Đã xóa key','Key deleted'));re()})}
 function gkOut(){localStorage.removeItem('kotsu-guest');location.hash='';location.reload()}
 /* ---------- lock ---------- */
@@ -3586,11 +3592,10 @@ const SYNC=(()=>{
     document.addEventListener('click',e=>{if(e.target.closest('[data-sync]'))run()});
   }
    // bản 220: chủ tắt/bật key khách. Cờ là doc 'khoa' trong kho của key; máy khách hỏi doc này lúc mở và mỗi 5 phút
-   async function khoaUrl(id){if(!FB)throw new Error('no sync');return API+ROOT+'/kotsu/'+(await spaceOf('khach|'+id))+'/s/khoa'}
-   async function keyOff(id,off){const u=await khoaUrl(id),h={Authorization:'Bearer '+await idToken()};
-     const r=off?await fetch(u,{method:'PATCH',headers:Object.assign({'Content-Type':'application/json'},h),body:JSON.stringify({fields:{off:{booleanValue:true},at:{integerValue:String(Date.now())}}})}):await fetch(u,{method:'DELETE',headers:h});
-     if(!r.ok&&!(r.status===404&&!off))throw new Error('khoa '+r.status);return true}
-   async function keyIsOff(id){const r=await fetch(await khoaUrl(id),{headers:{Authorization:'Bearer '+await idToken()}});if(r.status===404)return false;if(!r.ok)throw new Error('khoa '+r.status);const j=await r.json();return !!(j.fields&&j.fields.off&&j.fields.off.booleanValue)}
+   async function khoaUrl(id){if(!FB)throw new Error('no sync');return API+ROOT+'/kotsu/'+(await spaceOf('khach|'+id))+'/s/m_khoa'}
+   async function keyOff(id,off){const r=await fetch(await khoaUrl(id),{method:'PATCH',headers:{Authorization:'Bearer '+await idToken(),'Content-Type':'application/json'},body:JSON.stringify({fields:{data:{stringValue:JSON.stringify({off:!!off,at:Date.now()})},updated:{integerValue:String(Date.now())}}})});
+     if(!r.ok)throw new Error('khoa '+r.status);return true}
+   async function keyIsOff(id){const r=await fetch(await khoaUrl(id),{headers:{Authorization:'Bearer '+await idToken()}});if(r.status===404)return false;if(!r.ok)throw new Error('khoa '+r.status);const j=await r.json();try{return !!JSON.parse(j.fields.data.stringValue).off}catch(e){return false}}
   return {keyOff,keyIsOff,start,run,full,check,putMedia,getMedia,chip:()=>!FB?'':`<button class="syncchip ${st.state}" data-sync>${chipInner()}</button>`,detail:()=>`<div id="sysync">${detail()}</div>`,get state(){return st},get on(){return !!FB},get ok1(){return ok1||!SPACE}};
 })();
 

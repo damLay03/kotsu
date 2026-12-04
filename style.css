@@ -2350,3 +2350,22 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 /* bản 220: danh sách key khách */
 .gkrow{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px dashed rgba(120,130,150,.25)}
 .gkst{font-weight:800}.gkst.on{color:#3c9a5f}.gkst.off{color:#c0566b}.gkst.exp{color:#8a93a3}
+
+/* bản 222: khung key khách làm lại */
+.gkmake{display:grid;gap:8px;margin-top:4px}
+.gklab{font-size:13px;font-weight:800;color:var(--ink2);margin-top:4px}
+.gkdays button{font-size:13px;padding:8px 2px}
+.gkgo{margin-top:8px;width:100%}
+.gklist{margin-top:18px}
+.gklh{font-size:13px;font-weight:800;color:var(--ink2);margin-bottom:8px}.gklh span{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:99px;background:var(--line);text-align:center}
+.gkrow{display:flex;gap:12px;align-items:center;padding:12px;border-radius:16px;background:var(--line);margin-bottom:8px;border-top:0}
+.gkrow.new{box-shadow:0 0 0 2px var(--bee)}
+.gkrow.exp,.gkrow.off{opacity:.75}
+.gkav{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:var(--bee);color:var(--bee-ink)}
+.gkrow.off .gkav,.gkrow.exp .gkav{background:#c9ced8;color:#fff}
+.gkinfo{flex:1;min-width:0}.gknm{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.gknm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.gkst{font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px}
+.gkst.on{background:#dff3e6;color:#2f7d4c}.gkst.off{background:#fbe1e6;color:#b3475d}.gkst.exp{background:#e9ecf1;color:#7a8394}
+.gkact{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.gkdel{border:0;background:none;color:#b3475d;font-weight:800;font-size:13px;padding:6px 4px;cursor:pointer}
+@media (max-width:520px){.gkrow{flex-wrap:wrap}.gkact{width:100%;justify-content:flex-start;padding-left:50px}}
