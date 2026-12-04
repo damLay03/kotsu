@@ -806,7 +806,8 @@ const TK_PREY={l:{n:['Tép','Shrimp'],art:'shrimp',val:4,pr:4,d:['Bơi giữa t�
   lw:{n:['Trùn chỉ','Bloodworm'],art:'worm',val:2,pr:2,d:['Chìm xuống đáy, hợp cá ăn đáy','Sinks, for bottom feeders']},lc:{n:['Dế','Cricket'],art:'cricket',val:5,pr:5,d:['Nổi mặt nước, hợp cá rồng','Floats, for surface feeders']}};
 const TK_PK=Object.keys(TK_PREY);
 // cỡ miệng: cá phải dài ít nhất chừng này (cm) mới nuốt được mồi đó; cá bột chỉ ăn được trùn chỉ và cám
-const TK_MOUTH={l:6,lg:7,lc:7,lw:0,f:0};
+// bản 225: cỡ miệng theo cm thật (từ bản 211 cá mua về dài thật 5–15 cm, mức cũ 6–7 cm làm piranha 5 cm không ăn được tép)
+const TK_MOUTH={l:3,lg:4,lc:4,lw:0,f:0};
 // bản 211: chiều dài thật (cm). [lúc mua cỡ nhỏ nhất, trưởng thành tối đa] theo FishBase/tài liệu nuôi; cỡ vẽ trong bể giữ nguyên
 const TK_CM={piranha:[5,33],snakehead:[10,130],pike:[12,150],tiger:[10,105],barracuda:[15,165],arowana:[12,90],goby:[8,65],peacock:[6,75],knife:[10,100],
   catfish:[8,134],grouper:[10,100],datnoid:[6,40],gar:[15,300],rodong:[5,25],oscar:[5,35],bichir:[8,75],wolf:[10,100],jaguar:[6,63],payara:[15,117],
