@@ -2337,3 +2337,5 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 .fsh .car{width:34px;height:34px;margin:-10px -4px -10px -10px;display:grid;place-items:center;border-radius:10px}
 .fsh .car:hover{background:var(--line)}
 .fsh .fopen{margin-left:auto;font-size:13px;font-weight:800;color:var(--ink3);padding:4px 10px;border-radius:999px;border:1px solid var(--line)}
+/* bản 214: dải báo bản dùng thử của khách */
+.gkbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 4px;padding:8px 12px 8px 16px;border-radius:999px;background:var(--bee-soft);color:var(--bee-ink);font-weight:800;font-size:14px}
