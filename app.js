@@ -1946,16 +1946,24 @@ async function gkRead(k){k=String(k||'').trim();if(!/^K-/.test(k))return null;tr
 const gkLeft=()=>GUEST?Math.max(0,GUEST.exp-Date.now()):0;
 const gkLeftTxt=()=>{const h=gkLeft()/36e5;return h>=24?L(`còn ${Math.floor(h/24)} ngày ${Math.floor(h%24)} giờ`,`${Math.floor(h/24)}d ${Math.floor(h%24)}h left`):L(`còn ${Math.max(1,Math.round(h))} giờ`,`${Math.max(1,Math.round(h))}h left`)};
 // bản 220: chủ quản lý key đã tạo (S.gkeys đồng bộ giữa các máy của chủ): tắt / bật lại / xóa. Xóa = tắt luôn rồi bỏ khỏi danh sách
-let GKNEW=null;
+let GKNEW=null;const GKON={};let GKONT=0;
+// Online: có tín hiệu trong 2,5 phút và chưa báo tắt. Offline: kèm lần cuối mở app
+function gkOnTxt(id){const p=GKON[id];if(p===undefined)return '<i class="gkdot"></i>'+L('Đang kiểm tra…','Checking…');if(!p)return '<i class="gkdot off"></i>'+L('Chưa mở lần nào','Never opened');
+  const on=p.on&&Date.now()-p.at<150000,ago=Date.now()-p.at,m=Math.round(ago/6e4),h=Math.floor(ago/36e5);
+  return on?'<i class="gkdot on"></i><b class="gkonl">'+L('Đang online','Online')+'</b>':'<i class="gkdot off"></i>'+L('Offline · ','Offline · ')+(m<1?L('vừa xong','just now'):m<60?L(m+' phút trước',m+'m ago'):h<24?L(h+' giờ trước',h+'h ago'):new Date(p.at).toLocaleString(L('vi-VN','en-GB'),{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}))}
+async function gkOnPoll(){const box=document.getElementById('gklist');if(!box){clearInterval(GKONT);GKONT=0;return}const now=Date.now();
+  const ids=(S.gkeys||[]).filter(x=>x.exp>now&&!x.off).map(x=>x.id);
+  await Promise.all(ids.map(async id=>{try{GKON[id]=await SYNC.keyPingGet(id)}catch(e){}}));
+  $$('[data-gkon]').forEach(e=>{e.innerHTML=gkOnTxt(e.dataset.gkon)})}
 function gkListHTML(){const a=(S.gkeys||[]).slice().sort((x,y)=>y.at-x.at),now=Date.now(),dt=t=>new Date(t).toLocaleString(L('vi-VN','en-GB'),{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
   if(!a.length)return '<div id="gklist"></div>';
   return `<div id="gklist" class="gklist"><div class="gklh">${L('Key đã tạo','Your keys')} <span>${a.length}</span></div>`+a.map(x=>{const st=x.off?['off',L('Đã tắt','Off')]:x.exp<=now?['exp',L('Hết hạn','Expired')]:['on',L('Đang mở','Active')];
     const nm=x.name||L('Không tên','No name'),live=x.exp>now;
     return `<div class="gkrow ${st[0]}${x.id===GKNEW?' new':''}"><div class="gkav">${esc((x.name||'?').trim().charAt(0).toUpperCase()||'?')}</div>
       <div class="gkinfo"><div class="gknm"><b>${esc(nm)}</b><span class="gkst ${st[0]}">${st[1]}</span></div>
-        <div class="tiny">${live?L('Hết hạn ','Until ')+dt(x.exp):L('Hết hạn từ ','Ended ')+dt(x.exp)}</div></div>
+        <div class="tiny">${live&&!x.off?`<span class="gkon" data-gkon="${x.id}">${gkOnTxt(x.id)}</span> · `:''}${live?L('Hết hạn ','Until ')+dt(x.exp):L('Hết hạn từ ','Ended ')+dt(x.exp)}</div></div>
       <div class="gkact">${live&&!x.off?`<button class="btn sm bee" data-gkcp="${x.id}">${L('Chép link','Copy link')}</button>`:''}${live?`<button class="btn sm line" data-gko="${x.id}">${x.off?L('Bật lại','Turn on'):L('Tắt','Turn off')}</button>`:''}<button class="gkdel" data-gkx="${x.id}" title="${L('Xóa','Delete')}">${L('Xóa','Delete')}</button></div></div>`}).join('')+`</div>`}
-function gkListBind(){const box=$('#gklist');if(!box)return;const find=id=>(S.gkeys||[]).find(x=>x.id===id),re=()=>{box.outerHTML=gkListHTML();gkListBind()};
+function gkListBind(){const box=$('#gklist');if(!box)return;if(!GKONT&&(S.gkeys||[]).length){gkOnPoll();GKONT=setInterval(gkOnPoll,30000)}const find=id=>(S.gkeys||[]).find(x=>x.id===id),re=()=>{box.outerHTML=gkListHTML();gkListBind()};
   box.querySelectorAll('[data-gko]').forEach(b=>b.onclick=async()=>{const x=find(b.dataset.gko);if(!x)return;const off=!x.off;b.disabled=true;
     try{await SYNC.keyOff(x.id,off);x.off=off?1:0;x.mt=Date.now();S.gkeys=S.gkeys.slice();save();toast(off?L('Đã tắt key. Máy bạn sẽ bị khóa trong vòng 5 phút (khi có mạng).','Key turned off.'):L('Đã bật lại key','Key turned on'))}
     catch(e){toast(L('Chưa tắt/bật được','Could not change')+' ('+e.message+')')}re()});
@@ -3598,11 +3606,18 @@ const SYNC=(()=>{
     document.addEventListener('click',e=>{if(e.target.closest('[data-sync]'))run()});
   }
    // bản 220: chủ tắt/bật key khách. Cờ là doc 'khoa' trong kho của key; máy khách hỏi doc này lúc mở và mỗi 5 phút
-   async function khoaUrl(id){if(!FB)throw new Error('no sync');return API+ROOT+'/kotsu/'+(await spaceOf('khach|'+id))+'/s/m_khoa'}
+   async function khoaUrl(id,doc){if(!FB)throw new Error('no sync');return API+ROOT+'/kotsu/'+(await spaceOf('khach|'+id))+'/s/'+(doc||'m_khoa')}
+   // bản 227: máy khách báo đang mở app (mỗi phút khi app hiện trên màn hình) và báo tắt khi đóng/ẩn app; máy chủ đọc để hiện Online/Offline
+   // địa chỉ và token nhớ sẵn để lúc đóng app gửi được ngay (không chờ tính toán bất đồng bộ, trình duyệt đóng trang là mất)
+   const PU={};let TOK=null;
+   function keyPing(id,on){const t=Date.now(),send=(u,tok)=>fetch(u,{method:'PATCH',keepalive:true,headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({fields:{data:{stringValue:JSON.stringify({on:!!on,at:t})},updated:{integerValue:String(t)}}})});
+     if(PU[id]&&TOK&&TOK.exp>t+60000)return send(PU[id],TOK.v);
+     return (async()=>{PU[id]=await khoaUrl(id,'m_ping');const v=await idToken();TOK={v,exp:AUTH&&AUTH.exp||t+30e5};return send(PU[id],v)})()}
+   async function keyPingGet(id){const r=await fetch(await khoaUrl(id,'m_ping'),{headers:{Authorization:'Bearer '+await idToken()}});if(r.status===404)return null;if(!r.ok)throw new Error('ping '+r.status);const j=await r.json();try{return JSON.parse(j.fields.data.stringValue)}catch(e){return null}}
    async function keyOff(id,off){const r=await fetch(await khoaUrl(id),{method:'PATCH',headers:{Authorization:'Bearer '+await idToken(),'Content-Type':'application/json'},body:JSON.stringify({fields:{data:{stringValue:JSON.stringify({off:!!off,at:Date.now()})},updated:{integerValue:String(Date.now())}}})});
      if(!r.ok)throw new Error('khoa '+r.status);return true}
    async function keyIsOff(id){const r=await fetch(await khoaUrl(id),{headers:{Authorization:'Bearer '+await idToken()}});if(r.status===404)return false;if(!r.ok)throw new Error('khoa '+r.status);const j=await r.json();try{return !!JSON.parse(j.fields.data.stringValue).off}catch(e){return false}}
-  return {keyOff,keyIsOff,start,run,full,check,putMedia,getMedia,chip:()=>!FB?'':`<button class="syncchip ${st.state}" data-sync>${chipInner()}</button>`,detail:()=>`<div id="sysync">${detail()}</div>`,get state(){return st},get on(){return !!FB},get ok1(){return ok1||!SPACE}};
+  return {keyOff,keyIsOff,keyPing,keyPingGet,start,run,full,check,putMedia,getMedia,chip:()=>!FB?'':`<button class="syncchip ${st.state}" data-sync>${chipInner()}</button>`,detail:()=>`<div id="sysync">${detail()}</div>`,get state(){return st},get on(){return !!FB},get ok1(){return ok1||!SPACE}};
 })();
 
 /* ---------- tay cầm (controller), giống addon Contanki của Anki ---------- */
@@ -3788,7 +3803,9 @@ const PAD=(()=>{
   let c=ls.get('kotsu-code',null),gerr='';window.BOOTSTEP=GUEST?'đọc key khách':'đọc mã';
   if(GUEST){c=null;const g=GUEST.exp>Date.now()?await gkRead(GUEST.k):null;if(g&&g.exp>Date.now()){c=g.c;CODE_MEM=c;GSPACE='khach|'+(g.id||GUEST.k)}else{localStorage.removeItem('kotsu-guest');gerr=L('Key đã hết hạn. Nhờ người gửi key tạo key mới nhé.','This key has expired.')}
     setInterval(()=>{if(GUEST.exp<=Date.now()){localStorage.removeItem('kotsu-guest');location.reload()}},60000);
-    if(c){const gid=g.id||GUEST.k,chk=()=>SYNC.keyIsOff(gid).then(off=>{if(off){localStorage.removeItem('kotsu-guest');window.LSRAW.set('kotsu-gkoff','1');location.reload()}}).catch(()=>{});setTimeout(chk,3000);setInterval(chk,300000)}}
+    if(c){const gid=g.id||GUEST.k,chk=()=>SYNC.keyIsOff(gid).then(off=>{if(off){localStorage.removeItem('kotsu-guest');window.LSRAW.set('kotsu-gkoff','1');location.reload()}}).catch(()=>{});setTimeout(chk,3000);setInterval(chk,300000);
+      const ping=on=>{try{SYNC.keyPing(gid,on).catch(()=>{})}catch(e){}};const beat=()=>{if(!document.hidden)ping(true)};setTimeout(beat,2000);setInterval(beat,60000);
+      document.addEventListener('visibilitychange',()=>ping(!document.hidden));addEventListener('pagehide',()=>ping(false))}}
   if(!GUEST&&window.LSRAW.get('kotsu-gkoff')){window.LSRAW.del('kotsu-gkoff');const m=L('Key này đã bị tắt. Nhờ người gửi key bật lại hoặc tạo key mới nhé.','This key was turned off.');if(!c)gerr=m;else setTimeout(()=>toast(m),1500)}
   window.BOOTSTEP='tải bộ đề';if(c){try{DATA=await loadContent(c);indexData()}catch(e){DATA=null}}
   window.BOOTSTEP='mở bộ thẻ';

@@ -2372,3 +2372,8 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 
 /* bản 226: nút xóa cả file save */
 .tksv-sh .tksv-x{flex:none;align-self:center}
+
+/* bản 227: trạng thái online của key khách */
+.gkdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#c9ced8;margin-right:5px;vertical-align:1px}
+.gkdot.on{background:#34b36a;box-shadow:0 0 0 3px rgba(52,179,106,.2)}
+.gkonl{color:#2f7d4c}
