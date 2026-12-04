@@ -3371,8 +3371,8 @@ const SYNC=(()=>{
   let AUTH=ls.get('kotsu-auth2',null);if(AUTH&&FB&&AUTH.p!==FB.project)AUTH=null;
   let SPACE=null,running=null,again=false,timer=null,track=false;
   const st={state:'off',at:ls.get('kotsu-syncat',0),err:''};let ok1=false;
-  let dirty=ls.get('kotsu-dirty',{});       // id thẻ -> mt
-  let tomb=ls.get('kotsu-tomb',{});          // id thẻ đã xóa -> lúc xóa
+  let dirty=ls.get('kotsu-dirty',{})||{};       // id thẻ -> mt
+  let tomb=ls.get('kotsu-tomb',{})||{};          // id thẻ đã xóa -> lúc xóa
   let metaDirty=ls.get('kotsu-metad',0);
   // cài đặt và tiến độ làm đề (S) đồng bộ theo từng mục: mục nào sửa sau cùng thì thắng
   const SEXC=new Set(['tilt']);
@@ -3520,7 +3520,7 @@ const SYNC=(()=>{
   const hm=t=>new Date(t).toLocaleTimeString(L('vi-VN','en-GB'),{hour:'2-digit',minute:'2-digit'});
   function ago(t){if(!t)return L('chưa lần nào','never');const d=new Date(t),n=new Date();const same=d.toDateString()===n.toDateString();return same?L('lúc ','at ')+hm(t):d.toLocaleDateString(L('vi-VN','en-GB'))+' '+hm(t)}
   const CLOUD='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 9.2 4.5 4.5 0 0 0 7 18z"/></svg>';
-  function chipInner(){const n=Object.keys(dirty).length+Object.keys(tomb).length;
+  function chipInner(){const n=Object.keys(dirty||{}).length+Object.keys(tomb||{}).length;
     if(st.state==='busy')return CLOUD+'<span>'+L('Đang đồng bộ…','Syncing…')+'</span>';
     if(st.state==='rules')return CLOUD+'<span>'+L('Chưa bật đồng bộ','Sync not set up')+'</span>';
     if(st.state==='err')return CLOUD+'<span>'+L('Lỗi đồng bộ','Sync error')+'</span>';
