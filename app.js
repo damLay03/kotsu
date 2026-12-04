@@ -2332,10 +2332,15 @@ function vqSelShow(){const sel=window.getSelection();const t=sel&&!sel.isCollaps
   const node=sel&&sel.anchorNode&&(sel.anchorNode.nodeType===1?sel.anchorNode:sel.anchorNode.parentElement);
   const okPlace=node&&!node.closest('input,textarea,[contenteditable],.vqpop')&&(SS||document.querySelector('.rvmark'));
   if(!t||t.length>20||!JPRE.test(t)||!okPlace){if(vqBtn){vqBtn.remove();vqBtn=null}return}
-  const rc=sel.getRangeAt(0).getBoundingClientRect();if(!vqBtn){vqBtn=document.createElement('button');vqBtn.className='btn sm vqbtn';document.body.appendChild(vqBtn)}
-  vqBtn.textContent='＋ '+L('Thêm từ','Add word');vqBtn.style.top=Math.min(innerHeight-50,rc.bottom+8)+'px';vqBtn.style.left=Math.max(8,Math.min(innerWidth-140,rc.left))+'px';
+  const rc=sel.getRangeAt(0).getBoundingClientRect();if(!vqBtn){vqBtn=document.createElement('div');vqBtn.className='vqbtn vqbar';document.body.appendChild(vqBtn)}
+  vqBtn.innerHTML=`<button class="btn sm" data-vqa="add">＋ ${L('Thêm từ','Add word')}</button><button class="btn sm line" data-vqa="br">${I.search}${L('Duyệt','Browse')}</button>`;
+  vqBtn.style.top=Math.min(innerHeight-50,rc.bottom+8)+'px';vqBtn.style.left=Math.max(8,Math.min(innerWidth-230,rc.left))+'px';
   const ctx=(node.closest('.stem,.opt,p,li,div')||node).textContent.trim().slice(0,140);
-  vqBtn.onpointerdown=e=>e.preventDefault();vqBtn.onclick=()=>{vqBtn.remove();vqBtn=null;vqManual(t,ctx)}}
+  vqBtn.onpointerdown=e=>e.preventDefault();vqBtn.onclick=e=>{const b=e.target.closest('[data-vqa]');if(!b)return;vqBtn.remove();vqBtn=null;if(b.dataset.vqa==='br')vqBrowse(t);else vqManual(t,ctx)}}
+// mở Duyệt thẻ tìm chữ đang bôi, giữ chỗ làm bài để quay lại đúng câu
+function vqBrowse(w){w=vqNorm(w);if(!w)return;if(SS&&SS.kind!=='view'){if(SS.run)runSave();else if(!confirm(L('Anh đang làm bài dở. Rời bài? Các câu đã chọn sẽ không được chấm.','You are in the middle of a test. Leave it? Your answers will not be scored.')))return}
+  try{const sl=window.getSelection();if(sl)sl.removeAllRanges()}catch(e){}
+  if(SS){SSRET=SS;SS=null;clearInterval(TIMER);stopAudio()}VQV=0;TAB='browse';BR.q=w;BR.st='';BR.tag='';BR.sel=null;BR.pick=null;render();window.scrollTo(0,0)}
 async function vqManual(w,ctx){const ix=await vqIndex();const r=isKana(w)?w:vqFindR(w,ix);
   const doAdd=async()=>{vqPush(w,r,'',ctx,'');save();toast(L(`Đã thêm "${w}" vào Từ chờ soạn`,`Added "${w}"`))};
   const leave=()=>{const mid=SS&&SS.kind!=='view';if(!mid)return true;if(SS.run){runSave();return true}
@@ -3732,7 +3737,7 @@ const PAD=(()=>{
       if(cursorOn()){const f=segAt(cx,cy);if(f>=0)k=f}
       i=j=k;P.on=true;document.body.classList.add('padpick');
       if(!bar){bar=document.createElement('div');bar.className='padpickbar';document.body.appendChild(bar)}
-      bar.innerHTML=`<b class="jp"></b><span>${chip(14)}${chip(15)} ${L('đổi từ','move')}</span><span>${chip(12)} ${L('nối thêm','extend')}</span><span>${chip(13)} ${L('bớt','shrink')}</span><span>${chip(0)} ${L('thêm vào Từ chờ soạn','save word')}</span><span>${chip(1)} ${L('thôi','cancel')}</span>`;show()};
+      bar.innerHTML=`<b class="jp"></b><span>${chip(14)}${chip(15)} ${L('đổi từ','move')}</span><span>${chip(12)} ${L('nối thêm','extend')}</span><span>${chip(13)} ${L('bớt','shrink')}</span><span>${chip(0)} ${L('thêm vào Từ chờ soạn','save word')}</span><span>${chip(2)} ${L('duyệt từ này','browse')}</span><span>${chip(1)} ${L('thôi','cancel')}</span>`;show()};
     const segAt=(x,y)=>{let n=null,o=0;if(document.caretRangeFromPoint){const r=document.caretRangeFromPoint(x,y);if(r){n=r.startContainer;o=r.startOffset}}
       else if(document.caretPositionFromPoint){const r=document.caretPositionFromPoint(x,y);if(r){n=r.offsetNode;o=r.offset}}
       if(!n||n.nodeType!==3)return -1;let k=segs.findIndex(x=>x.n===n&&o>=x.s&&o<x.e);if(k<0)k=segs.findIndex(x=>x.n===n&&o===x.e);return k};
@@ -3745,6 +3750,7 @@ const PAD=(()=>{
         if(nx&&j-i<8&&blk(nx)===blk(segs[j])&&(nx.n!==segs[j].n||nx.s===segs[j].e)){j++;show()}}
       else if(b===13){if(j>i){j--;show()}}
       else if(b===0){const t=vqNorm(window.getSelection().toString());const ctxEl=segs[i].n.parentElement;const c=ctxEl?(ctxEl.closest('.stem,.opt,p,li,div')||ctxEl).textContent.trim().slice(0,140):'';P.stop();if(t&&t.length<=20){vqManual(t,c);setTimeout(()=>{const x=document.querySelector('.vqpop [data-x="1"]')||document.querySelector('.vqpop [data-x="0"]');if(x)mark(x)},500)}}
+      else if(b===2){const t=vqNorm(window.getSelection().toString());P.stop();if(t)vqBrowse(t)}
       else if(b===1||b===3)P.stop()};
     return P})();
   function press(b){if(cap){const c=cap;cap=null;c(b);return}if(!on())return;
