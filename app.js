@@ -110,7 +110,7 @@ function indexData(){QI={};DATA.exams.forEach(ex=>ex.qs.forEach(q=>{QI[q.id]={q,
 /* ---------- helpers ---------- */
 function record(q,ok,mode,ms){(S.ans[q.id]=S.ans[q.id]||[]).push({t:Date.now(),ok:ok?1:0,m:mode,ms:ms|0});if(ok)try{const C=tkCfg();tkEarn({c:C.qcoin})}catch(e){}}
 function lastOk(id){const a=S.ans[id];return a&&a.length?a[a.length-1].ok:null}
-function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
+function toast(t){let h=document.getElementById('toasts');if(!h){h=document.createElement('div');h.id='toasts';h.setAttribute('role','status');h.setAttribute('aria-live','polite');document.body.appendChild(h)}const d=document.createElement('div');d.className='toast';d.textContent=t;h.appendChild(d);while(h.children.length>3)h.firstChild.remove();setTimeout(()=>d.remove(),t&&t.length>60?3200:1800)}
 function fmtTime(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function examDay(){const v=S.examDay===undefined?'2026-12-06':S.examDay;return v?new Date(v+'T09:00:00'):null}
 function examName(){return S.examName||'JLPT N3'}
@@ -3288,7 +3288,7 @@ function examStats(){
   shell(`${header()}
   ${weak.length?`<div class="h" style="margin-top:6px">${L('Yếu nhất hiện tại','Weakest right now')}</div><div class="card">${weak.map(([k,r],i)=>`<div class="row" style="margin-top:${i?10:0}px"><div class="grow" style="font-size:16px">${esc(k)}</div><b style="color:var(--ng)">${Math.round(r.c/r.n*100)}%</b></div>`).join('')}</div>`:''}
   <div class="h">${L('Tỉ lệ đúng theo dạng câu','Accuracy by question type')}</div>
-  <div class="card">${list.length?list.map(([k,r])=>`<div class="list-item"><div class="grow" style="font-size:15px">${esc(k)}</div><div class="meter ${r.c/r.n<.6?'low':''}" style="max-width:100px"><i style="width:${r.c/r.n*100}%"></i></div><b style="min-width:48px;text-align:right">${r.c}/${r.n}</b></div>`).join(''):`<div class="empty">${dog('','','read')}${L('Làm vài câu là ở đây có số liệu.','Answer a few questions to see numbers here.')}</div>`}</div>
+  <div class="card">${list.length?list.map(([k,r])=>`<div class="list-item accrow"><div class="grow" style="font-size:15px">${esc(k)}</div><div class="meter ${r.c/r.n<.6?'low':''}" style="max-width:100px"><i style="width:${r.c/r.n*100}%"></i></div><b style="min-width:48px;text-align:right">${r.c}/${r.n}</b></div>`).join(''):`<div class="empty">${dog('','','read')}${L('Làm vài câu là ở đây có số liệu.','Answer a few questions to see numbers here.')}</div>`}</div>
   <div class="h">${L('Điểm ngữ pháp, từ vựng đang sai','Grammar and words you keep missing')}</div>
   <div class="card">${Object.keys(tags).length?`<div class="row" style="flex-wrap:wrap;gap:8px">${Object.keys(tags).map(t=>`<span class="chip jp">${esc(t)}</span>`).join('')}</div>`:`<div class="tiny">${L('Chưa có.','None yet.')}</div>`}</div>
   <div class="h">${L('Dữ liệu','Data')}</div>

@@ -2377,3 +2377,28 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 .gkdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#c9ced8;margin-right:5px;vertical-align:1px}
 .gkdot.on{background:#34b36a;box-shadow:0 0 0 3px rgba(52,179,106,.2)}
 .gkonl{color:#2f7d4c}
+
+/* bản 228 (OCD toàn app) */
+/* thông báo: một cột ở giữa trên cùng, không chồng chữ lên nhau */
+#toasts{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;align-items:center;gap:6px;width:max-content;max-width:min(520px,calc(100vw - 32px));pointer-events:none}
+#toasts .toast{position:static;transform:none;left:auto;top:auto;max-width:100%;text-align:center;line-height:1.35}
+/* bảng deck ở điện thoại: tên deck xuống 2 dòng thay vì cắt còn 4 chữ; cột số hẹp lại */
+@media (max-width:420px){
+ .deckrow{gap:4px;padding-left:calc(var(--d)*12px)}
+ .deckrow .dn{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.25;min-width:0;padding:9px 0}
+ .dc{width:38px;flex:0 0 38px}
+}
+/* vùng bấm tối thiểu 24px (WCAG 2.5.8) */
+.sortbtn{min-height:26px;padding:4px 10px}
+.deckrow .tw{min-height:32px}
+/* thống kê: dãy chọn khoảng thời gian không tràn ở 360px */
+.stctl{min-width:0;flex-wrap:wrap}
+@media (max-width:420px){.sthead .stctl{flex:1 1 0}.stctl .seg{flex:1 1 100%}.stctl .seg button{font-size:12.5px;padding-left:3px;padding-right:3px}}
+/* bể cá: ba nút Thả mồi / Thuốc / Thay nước vừa khung ở 360px */
+@media (max-width:420px){.tkgame .tkdock{gap:2px!important}.tkgame .tkdock .dk{padding:0 8px 0 4px!important;gap:6px}.tkgame .tkdock .dk .dki{width:30px;height:30px}.tkgame .tkdock .dk .dkl{font-size:13px!important}}
+/* nút Nhập .apkg không bẻ dòng */
+.tool span{white-space:nowrap}
+@media (max-width:380px){.tool{font-size:12px}}
+.gkdays button{font-size:12px}
+/* thống kê luyện đề: tên dạng câu một dòng riêng, thanh và số ở dưới */
+@media (max-width:600px){.accrow{flex-wrap:wrap;row-gap:6px}.accrow .grow{flex:1 1 100%}.accrow .meter{flex:1;max-width:none!important}}
