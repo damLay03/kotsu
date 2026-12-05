@@ -2458,3 +2458,4 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 .jl-r{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid rgba(0,0,0,.06)}
 .jl-r b{font-size:17px}.jl-r b small{font-size:12px;opacity:.6;font-weight:600}
 .jl-r.low b{color:#c0505a}.jl-why{color:#c0505a}
+.jl-ref{display:flex;gap:12px;align-items:center;font-size:12px;opacity:.85;padding:0 0 4px}.jl-ref>span:first-child{opacity:.7}.jl-ref b{display:inline-block;min-width:20px;text-align:center;border-radius:6px;padding:0 4px;margin-left:2px}.jl-ref .gA{background:rgba(47,138,85,.15);color:#2f8a55}.jl-ref .gB{background:rgba(200,150,40,.15);color:#a8771a}.jl-ref .gC{background:rgba(192,80,90,.15);color:#c0505a}
