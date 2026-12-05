@@ -2448,3 +2448,13 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 .tkpp-h .tkpp-k{float:right;text-transform:none;letter-spacing:0;font-weight:600;color:#2f8a55}
 .tkdiet{font-weight:600}.tkdiet.d2{color:#2f8a55}.tkdiet.d0{color:#c0505a}.tkdiet.d1{color:#7d7795}
 .tkppop .tkwho{flex-direction:row;flex-wrap:wrap;column-gap:8px}.tkppop .tkwho i.mu{color:#9a94ad}.tkppop .tkwho i.ok,.tkppop .tkwho i.no{font-size:12px}
+
+/* bản 254: điểm JLPT ước tính */
+.jlcard,.jlres{display:flex;flex-direction:column;gap:6px}
+.jl-h{display:flex;gap:12px;align-items:center;margin-bottom:4px}
+.jl-tot{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
+.jl-tot b{font-size:30px}.jl-tot small{font-size:13px;opacity:.6}.jl-tot span{font-size:12px;font-weight:700;margin-top:2px}
+.jlcard.pass .jl-tot span{color:#2f8a55}.jlcard.fail .jl-tot span{color:#c0505a}
+.jl-r{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid rgba(0,0,0,.06)}
+.jl-r b{font-size:17px}.jl-r b small{font-size:12px;opacity:.6;font-weight:600}
+.jl-r.low b{color:#c0505a}.jl-why{color:#c0505a}

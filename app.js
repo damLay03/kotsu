@@ -2118,6 +2118,7 @@ function examDetail(ex){
   shell(`${header()}
   <button class="btn line sm exback" id="exback">‹ ${L('Tất cả đề','All tests')}</button>
   <div class="card exdh"><div class="exdh-t">${esc(examTitle(ex))}</div>${ex.note?`<div class="tiny">${esc(ex.note)}</div>`:''}</div>
+  ${jlptCard(ex)}
   <div class="exparts">${ex.parts.map((p,i)=>{const qs=partQs(ex,p);const r=partRun(ex,p);const dn=runDone(r);
     const hs=all.map((h,hi)=>[h,hi]).filter(([h])=>h.name===p.name).reverse();const last=hs.length?hs[0][0]:null;
     const best=hs.length?Math.max(...hs.map(([h])=>hScore(h)/hN(h))):0;const perf=hs.some(([h])=>h.ids&&!hWrong(h).length);
@@ -2157,6 +2158,29 @@ const hPick=h=>h.fp||h.p||[];
 const hOkAt=(h,k)=>{const id=h.ids[k],q=QI[id]&&QI[id].q;return !q||hPick(h)[k]===q.a};
 function hWrong(h){return h&&h.ids?h.ids.filter((id,k)=>QI[id]&&!hOkAt(h,k)):[]}
 const hScore=h=>h.ids?h.ids.length-hWrong(h).length:h.c;
+// bản 254: điểm theo cách chấm JLPT N3. Ba phần mỗi phần 0–60: Kiến thức ngôn ngữ (chữ, từ, ngữ pháp), Đọc hiểu, Nghe hiểu.
+// Đậu khi tổng ≥ 95/180 và phần nào cũng ≥ 19. JLPT không công bố điểm từng câu và quy đổi theo cả kỳ thi,
+// nên ở đây dùng bảng điểm câu hay được dân luyện thi ước lượng, rồi quy về thang 60.
+const JLPT_W={moji:1,bunpou:1,dokkai4:3,dokkai5:4,dokkai6:4,dokkai7:4,choukai1:2,choukai2:2,choukai3:3,choukai4:2,choukai5:1};
+const JLPT_SEC=[['lang',['Kiến thức ngôn ngữ','Language knowledge'],'言語知識'],['read',['Đọc hiểu','Reading'],'読解'],['listen',['Nghe hiểu','Listening'],'聴解']];
+const JLPT_PASS={tot:95,min:19,max:180};
+const jlptSec=q=>q.sec==='moji'||q.sec==='bunpou'?'lang':q.sec==='dokkai'?'read':q.sec==='choukai'?'listen':'';
+const jlptW=q=>JLPT_W[q.sec+q.m]||JLPT_W[q.sec]||1;
+// qs + đáp án (theo id) → {lang:{g,p,n}, …}; g điểm thô đạt, p điểm thô tối đa của những câu có trong đây
+function jlptRaw(items){const o={};items.forEach(([q,ok])=>{const k=jlptSec(q);if(!k)return;const w=jlptW(q),x=o[k]=o[k]||{g:0,p:0,n:0};x.p+=w;x.n++;if(ok)x.g+=w});return o}
+const jlptScaled=x=>x&&x.p?Math.round(60*x.g/x.p):null;
+// điểm cả đề: lấy lần làm gần nhất của từng phần, đáp án lần đầu (chưa tính cải thiện) cho giống đi thi
+function jlptExam(ex){const all=S.exams[ex.id]||[];const items=[],have={};
+  ex.parts.forEach(p=>{const h=all.filter(x=>x.name===p.name&&x.ids).slice(-1)[0];if(!h)return;h.ids.forEach((id,k)=>{const q=QI[id]&&QI[id].q;if(!q)return;items.push([q,(h.p||[])[k]===q.a]);have[jlptSec(q)]=1})});
+  const need={};ex.qs.forEach(q=>{const k=jlptSec(q);if(k)need[k]=(need[k]||0)+1});
+  const raw=jlptRaw(items);const sec=JLPT_SEC.filter(([k])=>need[k]).map(([k,n,j])=>({k,n,j,sc:jlptScaled(raw[k]),full:raw[k]&&raw[k].n>=need[k]}));
+  const done=sec.length&&sec.every(x=>x.full);const tot=sec.reduce((a,x)=>a+(x.sc||0),0);
+  return {sec,done,tot,pass:done&&tot>=JLPT_PASS.tot&&sec.every(x=>x.sc>=JLPT_PASS.min)}}
+function jlptCard(ex){const J=jlptExam(ex);if(!J.sec.some(x=>x.sc!=null))return '';
+  const row=x=>`<div class="jl-r ${x.sc!=null&&x.sc<JLPT_PASS.min?'low':''}"><span class="grow">${LL(x.n)} <small class="jp">${x.j}</small>${x.sc!=null&&!x.full?`<small class="muted"> · ${L('chưa đủ câu','partial')}</small>`:''}</span><b>${x.sc==null?'–':x.sc}<small>/60</small></b></div>`;
+  const st=!J.done?L(`Làm đủ cả ${J.sec.length} phần để biết đậu hay rớt`,`Finish every section to see pass or fail`):J.pass?L('Đậu','Pass'):L('Chưa đậu','Fail');
+  const why=J.done&&!J.pass?(J.sec.some(x=>x.sc<JLPT_PASS.min)?L(`Có phần dưới ${JLPT_PASS.min} điểm (điểm liệt)`,`A section is under ${JLPT_PASS.min}`):L(`Tổng dưới ${JLPT_PASS.tot}`,`Total under ${JLPT_PASS.tot}`)):'';
+  return `<section class="card jlcard ${J.done?(J.pass?'pass':'fail'):''}"><div class="jl-h"><div class="grow"><b>${L('Điểm JLPT ước tính','Estimated JLPT score')}</b><div class="tiny">${L(`Lần làm gần nhất của từng phần. Đậu khi tổng từ ${JLPT_PASS.tot}/${JLPT_PASS.max} và phần nào cũng từ ${JLPT_PASS.min}/60.`,`Latest attempt of each section. Pass: ${JLPT_PASS.tot}/${JLPT_PASS.max} total and ${JLPT_PASS.min}/60 in every section.`)}</div></div><div class="jl-tot"><b>${J.tot}</b><small>/${JLPT_PASS.max}</small><span>${st}</span></div></div>${J.sec.map(row).join('')}${why?`<div class="tiny jl-why">${why}</div>`:''}</section>`}
 const hN=h=>h.ids?h.ids.length:h.n;
 const fixKey=(ex,h)=>ex.id+'|'+h.name+'|fix'+h.at;
 function fixRun(ex,h){const r=(S.exRun||{})[fixKey(ex,h)];return r&&Array.isArray(r.ids)?r:null}
@@ -2485,6 +2509,8 @@ function resultScreen(s){
   const byM={};s.qs.forEach(q=>{const k=typeName(q);const o=byM[k]=byM[k]||{c:0,n:0};o.n++;if(s.picks[q.id]===q.a)o.c++});
   shell(`<div class="top"><button class="iconbtn" id="back" aria-label="Back">${I.back}</button><div class="tiny">${esc(s.title)}</div><span style="width:40px"></span></div>
    <div class="card center"><div class="big" style="font-size:46px">${c}<span class="muted" style="font-size:22px"> / ${n}</span></div><div class="muted small">${Math.round(c/n*100)}%${s.noTime?'':' · '+fmtTime(((s.t1||Date.now())-s.t0)/1000)}${s.t1?' · '+new Date(s.t1).toLocaleString(L('vi-VN','en-GB')):''}</div></div>
+   ${(()=>{const raw=jlptRaw(s.qs.map(q=>[q,s.picks[q.id]===q.a]));const xs=JLPT_SEC.filter(([k])=>raw[k]);if(!xs.length)return '';
+     return `<div class="card jlres">${xs.map(([k,n,j])=>{const v=jlptScaled(raw[k]);return `<div class="jl-r ${v<JLPT_PASS.min?'low':''}"><span class="grow">${LL(n)} <small class="jp">${j}</small></span><b>${v}<small>/60</small></b></div>`}).join('')}<div class="tiny">${L(`Quy theo cách chấm JLPT, chỉ tính các câu trong lần làm này. Dưới ${JLPT_PASS.min} là điểm liệt. Tổng điểm cả đề xem ở trang đề.`,`Scaled like the JLPT from this attempt only. Under ${JLPT_PASS.min} fails the section.`)}</div></div>`})()}
    ${resFixHTML(s)}
    <div class="h">${L('Theo dạng câu','By question type')}</div><div class="card">${Object.entries(byM).map(([k,o])=>`<div class="list-item"><div class="grow" style="font-size:15px">${esc(k)}</div><div class="meter ${o.c/o.n<.6?'low':''}" style="max-width:110px"><i style="width:${o.c/o.n*100}%"></i></div><b style="min-width:44px;text-align:right">${o.c}/${o.n}</b></div>`).join('')}</div>
    <div class="h">${L('Xem lại từng câu','Review each question')}</div><div class="card">${s.qs.map((q,k)=>{const ok=s.picks[q.id]===q.a;return `<div class="list-item" data-rv="${k}" style="cursor:pointer"><span class="rvmark ${ok?'ok':'ng'}">${ok?'○':'×'}</span><div class="grow jp" style="font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(plain(q.q))}<div class="tiny" style="font-family:inherit">${esc(srcLabel(q,QI[q.id].ex))}</div></div><span class="tiny">${s.picks[q.id]!=null&&s.picks[q.id]>=0?s.picks[q.id]+1:'–'} → ${q.a+1}</span></div>`}).join('')}</div>`,{tabs:false});
