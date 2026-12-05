@@ -2414,3 +2414,14 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 /* bản 234: nút Duyệt nền đặc, không lẫn vào chữ bài đọc; nổi trên sticker */
 .vqbar{z-index:90}
 .vqbar .btn.line{background:var(--card-solid)!important;color:var(--ink)!important;border-color:var(--line)}
+
+/* bản 241: gợi ý cá ăn được ở bảng mồi; mua mồi theo số lượng; thời gian cá con lớn */
+.tkppop .tkwho{display:flex;flex-direction:column;gap:1px;margin-top:3px}
+.tkppop .tkwho i{font-style:normal;font-size:11px;line-height:1.3}
+.tkppop .tkwho i.ok{color:#2f8a55}.tkppop .tkwho i.no{color:#c0505a}
+.tkqty{display:grid!important;grid-template-columns:1fr 74px;gap:8px;align-items:center}
+.tkqty input[type=range]{width:100%;accent-color:var(--bee-deep,#e85d84)}
+.tkqty input[type=number]{width:74px;text-align:center}
+.tkqty button{grid-column:1/-1}
+.tkqty .tkqn{grid-column:1/-1;margin:0}
+.tkfryeta{font-size:12.5px;line-height:1.45;margin:-2px 0 8px;padding:8px 10px;border-radius:12px;background:rgba(120,170,230,.12)}
