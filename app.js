@@ -840,6 +840,7 @@ function tkSetPrey(k){TKPREY=k;try{localStorage.setItem('kotsu-tkprey',k)}catch(
 // bản 184: giá mồi theo chợ mồi sống thật (đồng): tép ~500đ/con, cá bảy màu mồi ~800đ, trùn chỉ ~200đ/phần, dế ~500đ
 // bản 241: giá một con (đồng); mua từ 10 giảm 10%, từ 30 giảm 20%
 const TK_UNIT={l:500,lg:800,lw:400,lc:500,lt:3000,lp:9000};
+const TK_TANKCM=750; // bản 245: mọi bể rộng như nhau 7,5 m, đủ cho hải tượng 300 cm
 const TK_PCM={f:.5,lw:3,l:4,lg:4,lc:3,lt:12,lp:25}; // cỡ thật của mồi (cm) để vẽ đúng tỉ lệ
 const tkPreyCost=(k,n)=>{n=Math.max(0,Math.floor(n||0));const d=n>=30?.8:n>=10?.9:1;return Math.round(n*(TK_UNIT[k]||500)*d/100)*100};
 const TK_PACK=[['l',1,500],['l',6,2800],['l',15,6500],['l',40,16000],['lg',6,4800],['lg',15,11000],['lw',10,4000],['lw',30,11000],['lc',6,3000],['lc',15,7000]];
@@ -1426,8 +1427,8 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
   el.innerHTML=`<div class="tk-water"></div><div class="tk-rays"><i></i><i></i><i></i><i></i></div><div class="tk-caus"></div><div class="tk-world"><div class="tk-sand"></div><div class="tk-items"></div><div class="tk-fish"></div><div class="tk-fx"></div></div><div class="tk-dim"></div><div class="tk-murk"></div><div class="tk-glass"></div>`;
   const murk=()=>{const m=el.querySelector('.tk-murk');if(m)m.style.opacity=(tkWater()*.75).toFixed(2)};murk();
   // bể luôn rộng 1000 đơn vị, cao tùy khung: điện thoại thì bể cao hơn, cá không bị to quá khổ
-  let H=600,W=1000,s=1,WCM=0,Z=1,PX=0,PY=0;const WD=el.querySelector('.tk-world');
-  const wcmOf=()=>{let m=0;Object.values(tank().fish||{}).forEach(f=>{if(!f.del)m=Math.max(m,tkFishCm(f))});return Math.max(60,Math.ceil(m*2.5/10)*10)};
+  let H=600,W=1000,s=1,WCM=0,Z=opt.edit?TKZOOM.z:1,PX=opt.edit?TKZOOM.px:0,PY=opt.edit?TKZOOM.py:0;const WD=el.querySelector('.tk-world');
+  const wcmOf=()=>{let m=0;Object.values(tank().fish||{}).forEach(f=>{if(!f.del)m=Math.max(m,tkFishCm(f))});return TK_TANKCM};
   const LWB=o=>tkFishCm(o.f)/WCM*W; // chiều dài thân cá theo đơn vị bể
   const fit=()=>{const r=el.getBoundingClientRect();if(!r.width||!r.height)return;const LW=r.width<600?700:1000;s=r.width/LW;W=LW;H=Math.max(380,r.height/s);SAND=H*.9};
   WCM=WCM||tkWith(opt.cid,wcmOf);const FL=el.querySelector('.tk-fish'),FX=el.querySelector('.tk-fx'),IT=el.querySelector('.tk-items');
@@ -1534,7 +1535,7 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
         fd.x+=fd.vx*dt;fd.y+=fd.vy*dt;if(fd.x<30){fd.x=30;fd.vx=Math.abs(fd.vx)}if(fd.x>W-30){fd.x=W-30;fd.vx=-Math.abs(fd.vx)}if(fd.y<TOP+20){fd.y=TOP+20;fd.vy=Math.abs(fd.vy)}if(fd.y>SAND-10){fd.y=SAND-10;fd.vy=-Math.abs(fd.vy)}if(Math.abs(fd.vx)>5)fd.dir=fd.vx>0?1:-1}
       const z=Math.max(fd.kind==='f'?3:7,(TK_PCM[fd.kind]||4)/WCM*W*(fd.kind==='f'?1:1.7));fd.el.style.transform=`translate(${(fd.x-z/2)*s}px,${(fd.y-z/4)*s}px)`+(fd.kind[0]==='l'?` scaleX(${fd.dir})`:'');if(fd.kind[0]==='l')fd.el.style.width=z*s+'px';else{fd.el.style.width=fd.el.style.height=z*s+'px'}}
     // cá
-    fish.forEach(o=>{const f=o.f,sp=o.sp,size=tkSize(f),bu=LWB(o),Lw=bu*240/152,ks=Math.max(.45,Math.min(1.3,Math.sqrt(Lw/Math.max(1,sp.len*size*240/152))));
+    fish.forEach(o=>{const f=o.f,sp=o.sp,size=tkSize(f),bu=LWB(o),Lw=bu*240/152,ks=Math.max(.12,Math.min(1.3,Math.sqrt(Lw/Math.max(1,sp.len*size*240/152))));
       if(o.dead){o.y+=(TOP+10-o.y)*dt*.3;o.x+=Math.sin(now/3000+o.ph)*6*dt;o.ang=Math.PI;o.el.style.width=Lw*s+'px';o.el.style.transform=`translate(${(o.x-Lw/2)*s}px,${(o.y-Lw*70/240)*s}px)`;o.fi.style.transform=`scaleX(${o.dir}) rotate(180deg)`;return}
       const fat=tkFat(f),weak=(fat<.2?.55:fat<.35?.8:1)*(f.sick?.7:1),hungry=tkBel((opt.edit&&tank().fish[o.id])||f)<.85&&!(o.jump>0)&&!(o.scare>.3)&&!o.chase&&!(o.f.fry&&size<sp.min&&o.guard);
       const ov=o.jump>0?0:over(o,dt,fat,size);let spd=(ov==null?pick(o,dt)*Math.max(.3,Math.min(1.2,o.act)):ov)*sp.spd*70*(0.7+size*.4)*weak*ks;
@@ -1554,7 +1555,7 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
       const ta=Math.max(-.45,Math.min(.45,Math.atan2(o.vy,Math.abs(o.vx)+10)+(sp.beh==='hover'&&!o.food?.18:0)));o.ang+=(ta-o.ang)*Math.min(1,dt*4);
       const v=Math.hypot(o.vx,o.vy);o.ph+=dt*(2.2+v/22)*(fat<.2?.6:1)*(o.rest?.45:1);
       // đớp
-      if(o.food){const A=o.A,mxl=(A.mouth.x-.5)*Lw,mx=o.x+o.dir*Math.cos(o.ang)*mxl,my=o.y+Math.sin(o.ang)*mxl;const fd=o.food;if(Math.hypot(fd.x-mx,fd.y-my)<Math.max(12+10*size,Lw*.16)){eat(o,fd)}}
+      if(o.food){const A=o.A,mxl=(A.mouth.x-.5)*Lw,mx=o.x+o.dir*Math.cos(o.ang)*mxl,my=o.y+Math.sin(o.ang)*mxl;const fd=o.food;if(Math.hypot(fd.x-mx,fd.y-my)<Math.max(3+2*size,Lw*.16)){eat(o,fd)}}
       o.jaw=Math.max(0,o.jaw-dt*3.5);const jo=o.food&&Math.hypot(o.food.x-o.x,o.food.y-o.y)<Lw*.7?.7:0;
       o.el.style.width=Lw*s+'px';o.el.style.transform=`translate(${(o.x-Lw/2)*s}px,${(o.y-Lw*70/240)*s}px)`;
       o.fi.style.transform=`scaleX(${o.dir}) rotate(${o.ang.toFixed(3)}rad)`;{const pl=o.scare>0;if(o.pale!==pl){o.pale=pl;o.el.classList.toggle('pale',pl)}}
@@ -1565,10 +1566,10 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
     for(let i=bub.length-1;i>=0;i--){const b=bub[i];b.ph+=dt*4;b.y+=b.vy*dt;b.x+=Math.sin(b.ph)*10*dt;if(b.y<TOP){b.el.remove();bub.splice(i,1);continue}b.el.style.width=b.el.style.height=b.r*2*s+'px';b.el.style.transform=`translate(${(b.x-b.r)*s}px,${(b.y-b.r)*s}px)`}};
   raf=requestAnimationFrame(step);
   const scaleTxt=()=>{const e=el.querySelector('.tk-scale');if(e)e.innerHTML=`<i></i>${L('Bể rộng','Tank')} ${WCM>=100?(Math.round(WCM/10)/10+'').replace('.',L(',','.'))+' m':WCM+' cm'}${Z>1.01?' · ×'+(Math.round(Z*10)/10+'').replace('.',L(',','.')):''}`};
-  const apply=()=>{const r=el.getBoundingClientRect();PX=Math.min(0,Math.max(r.width-r.width*Z,PX));PY=Math.min(0,Math.max(r.height-r.height*Z,PY));WD.style.transform=Z>1.001?`translate(${PX}px,${PY}px) scale(${Z})`:'';el.classList.toggle('zoomed',Z>1.001);scaleTxt()};
-  const zoomBy=(f,cx,cy)=>{const r=el.getBoundingClientRect();if(cx==null){cx=r.left+r.width/2;cy=r.top+r.height/2}const z2=Math.max(1,Math.min(12,Z*f));const ox=cx-r.left,oy=cy-r.top;PX=ox-(ox-PX)*z2/Z;PY=oy-(oy-PY)*z2/Z;Z=z2;if(Z<=1.001){Z=1;PX=PY=0}apply()};
+  const apply=()=>{const r=el.getBoundingClientRect();PX=Math.min(0,Math.max(r.width-r.width*Z,PX));PY=Math.min(0,Math.max(r.height-r.height*Z,PY));if(opt.edit)TKZOOM={z:Z,px:PX,py:PY};WD.style.transform=Z>1.001?`translate(${PX}px,${PY}px) scale(${Z})`:'';el.classList.toggle('zoomed',Z>1.001);scaleTxt()};
+  const zoomBy=(f,cx,cy)=>{const r=el.getBoundingClientRect();if(cx==null){cx=r.left+r.width/2;cy=r.top+r.height/2}const z2=Math.max(1,Math.min(30,Z*f));const ox=cx-r.left,oy=cy-r.top;PX=ox-(ox-PX)*z2/Z;PY=oy-(oy-PY)*z2/Z;Z=z2;if(Z<=1.001){Z=1;PX=PY=0}apply()};
   const zm={moved:0};
-  {const sc=document.createElement('div');sc.className='tk-scale';el.appendChild(sc);scaleTxt()}
+  {const sc=document.createElement('div');sc.className='tk-scale';el.appendChild(sc);scaleTxt();if(Z>1.001)requestAnimationFrame(apply)}
   if(opt.edit){const zb=document.createElement('div');zb.className='tk-zoom';zb.innerHTML=`<button type="button" data-z="in" aria-label="${L('Phóng to','Zoom in')}">+</button><button type="button" data-z="out" aria-label="${L('Thu nhỏ','Zoom out')}">−</button><button type="button" data-z="fit" aria-label="${L('Xem cả bể','Fit')}">⤢</button>`;el.appendChild(zb);
     zb.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-z]');if(!b)return;const k=b.dataset.z;if(k==='fit'){Z=1;PX=PY=0;apply()}else zoomBy(k==='in'?1.6:1/1.6)});
     zb.addEventListener('pointerdown',e=>e.stopPropagation());
@@ -1588,7 +1589,7 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
 }
 
 /* ---- màn Bể cá ---- */
-let TKQ={};let TKV=null,TKTAB='fish',TKSEL=null,TKADV=false;
+let TKQ={},TKZOOM={z:1,px:0,py:0};let TKV=null,TKTAB='fish',TKSEL=null,TKADV=false;
 function tkFoodSync(T){if(!TKV||!TKV.syncFood)return 0;const want={};TK_PK.forEach(k=>{const ids=tkPfList(T,k).filter(id=>!(T.ate||{})[id]).sort((a,b)=>T.pf[a].t-T.pf[b].t);ids.filter(id=>T.pf[id].w).slice(-48).forEach(id=>want[id]=k);ids.filter(id=>!T.pf[id].w).slice(0,Math.max(0,Math.min(30,tkSum(T,k)))).forEach(id=>want[id]=k)});return TKV.syncFood(want)}
 function tkPinAdd(k,d){const T=tank();const P=Object.assign({},T.pin||{});P[k]=Math.max(0,Math.min(tkSum(T,k),(+P[k]||0)+d));T.pin=P;T.pmt=T.mt=Date.now();clearTimeout(tkPinAdd.t);tkPinAdd.t=setTimeout(save,800)}
 function tkFeed(id,kind,paid){const T=tank();const f=T.fish[id];if(!f)return;const sp=TK_SP[f.sp]||TK_SP.piranha,now=Date.now();
