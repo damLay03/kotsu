@@ -2317,6 +2317,10 @@ async function vqIndex(){const [decks,cards]=await Promise.all([ANKI.all('decks'
 function vqHas(ix,w,r){w=vqNorm(w);if(!w)return [];if(ix.front.has(w))return [w];
   if(isKana(w))return ix.read[hira(w)]||[];
   if(r){const ks=[...w].filter(ch=>KANJI.test(ch));return (ix.read[hira(r)]||[]).filter(f=>ks.some(k=>f.includes(k)))}return []}
+// bản 253: biến thể chính tả (思いつく ~ 思い付く): cùng ít nhất một chữ kanji, và phần kana đầu/đuôi của từ mới khớp cách đọc thẻ cũ.
+// Chỉ dùng để CẢNH BÁO khi thêm tay (vẫn cho "Vẫn thêm"), không dùng để tự dọn danh sách chờ.
+function vqHasLoose(ix,w){w=vqNorm(w);if(!w||isKana(w))return [];const ks=[...w].filter(ch=>KANJI.test(ch));if(!ks.length)return [];const out=new Set();
+  for(const r in ix.read){if(!vqLoose(r,w))continue;ix.read[r].forEach(f=>{if(f!==w&&!isKana(f)&&ks.some(k=>f.includes(k)))out.add(f)})}return [...out]}
 // danh sách chờ nằm trong S.vq (đồng bộ cùng cài đặt), hiện ở tab Luyện đề
 const vqList=()=>(S.vq=Array.isArray(S.vq)?S.vq:[]);
 // từ đã nằm trong Từ chờ soạn chưa: cùng chữ, hoặc cùng cách đọc (chữ kana / cùng kanji)
@@ -2430,7 +2434,7 @@ async function vqManual(w,ctx){const ix=await vqIndex();const r=isKana(w)?w:vqFi
       if(h){const x=lh[+h.dataset.h];if(!leave())return;v.remove();if(SS){SSRET=SS;SS=null;clearInterval(TIMER);stopAudio()}TAB='exam';EXD=null;VQV=1;VQHI=x.w;render();return}
       const b=e.target.closest('[data-x]');if(e.target===v||b){v.remove();if(b&&b.dataset.x==='1')doAdd()}};
     return}}
-  const hit=vqHas(ix,w,r);
+  let hit=vqHas(ix,w,r);if(!hit.length)hit=vqHasLoose(ix,w);
   if(!hit.length)return doAdd();
   // đã có trong deck: chặn lại, cho xem thẻ đó trong Duyệt thẻ hoặc vẫn thêm
   const same=hit.length===1&&hit[0]===vqNorm(w);
