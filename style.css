@@ -2428,3 +2428,8 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 
 /* bản 242: tác dụng mồi */
 .tkfx{display:block;margin-top:2px;color:#b06a1c;font-weight:600}
+
+/* bản 243: bảng nổi dưới bể cuộn được, không tràn màn hình */
+.tkppop{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+@media(min-width:700px){#tkppop{width:min(380px,86vw)}}
+.tkppop .tkfx{font-size:11px;margin-top:3px}

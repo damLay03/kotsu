@@ -813,12 +813,12 @@ const tkUnit=k=>k==='lw'?L('nắm','scoops'):L('con','pcs');
 const tkFl=k=>k==='lw'||!TKV?0:TKV.foodCount(k);
 // cỡ miệng: cá phải dài ít nhất chừng này (cm) mới nuốt được mồi đó; cá bột chỉ ăn được trùn chỉ và cám
 // bản 225: cỡ miệng theo cm thật (từ bản 211 cá mua về dài thật 5–15 cm, mức cũ 6–7 cm làm piranha 5 cm không ăn được tép)
-const TK_FX={l:['Lên màu: cá ăn tép đều thì màu đậm, bán được giá hơn 10%','Colour: sells for 10% more'],
+const TK_FX={l:['Lên màu, bán giá hơn 10%','Colour: sells for 10% more'],
   lg:['Lớn nhanh hơn 20%','Grows 20% faster'],
   lw:['Cá con ăn vào lớn nhanh gấp rưỡi','Fry grow 1.5x faster'],
-  lc:['Khỏe, ít bệnh: mỗi con dế giữ sức đề kháng thêm nửa ngày, tối đa 3 ngày','Hardier: each cricket adds half a day of disease resistance, up to 3 days'],
-  lt:['Mập khỏe: lên thịt nhanh','Builds condition'],
-  lp:['Rất no, mập khỏe và lớn nhanh hơn 20%','Very filling, builds condition, grows 20% faster']};
+  lc:['Ít bệnh (mỗi con thêm nửa ngày đề kháng, tối đa 3 ngày)','Hardier: each cricket adds half a day of disease resistance, up to 3 days'],
+  lt:['Mập khỏe, lên thịt nhanh','Builds condition'],
+  lp:['Rất no, mập khỏe, lớn nhanh hơn 20%','Very filling, builds condition, grows 20% faster']};
 const tkFxTxt=k=>TK_FX[k]?`<span class="tkfx">${L('Tác dụng','Effect')}: ${L(TK_FX[k][0],TK_FX[k][1])}</span>`:'';
 const TK_MOUTH={l:3,lg:4,lc:4,lt:20,lp:60,lw:0,f:0};
 // bản 211: chiều dài thật (cm). [lúc mua cỡ nhỏ nhất, trưởng thành tối đa] theo FishBase/tài liệu nuôi; cỡ vẽ trong bể giữ nguyên
@@ -1008,9 +1008,10 @@ function tkPfScoop(){const T=tank();tkPfMigrate(T);const now=Date.now(),ate=T.at
   const pf=Object.assign({},T.pf),x={},cut=now-30*864e5;for(const id in T.pfx||{})if(T.pfx[id]>cut)x[id]=T.pfx[id];let wn=0;ids.forEach(id=>{if(T.pf[id].w)wn++;delete pf[id];x[id]=now});
   T.pf=pf;T.pfx=x;T.pmt=T.mt=now;if(wn)tkAdd('earn','lw',wn/TK_WORMS);save();return ids.length}
 // gợi ý ở bảng chọn mồi: gom cá sống trong bể theo loài, chia ăn được / miệng nhỏ quá / lớn quá nên chê
+function tkFitPop(el){if(!el)return;requestAnimationFrame(()=>{const a=el.parentElement||el;const top=a.getBoundingClientRect().top;el.style.maxHeight=Math.max(220,top-24)+'px'})}
 function tkPreyWho(T,k){const now=Date.now(),ok={},sm={},big={};let n=0;Object.values(T.fish||{}).forEach(f=>{if(f.del||f.dead)return;n++;const nm=f.name||tkFname(f.sp,f.m)+(f.fry?L(' con',' fry'):'');const g=!tkMouthOK(f,k)?sm:tkPicky(f,k,now)?big:ok;g[nm]=(g[nm]||0)+1});if(!n)return '';
   const ls=o=>Object.entries(o).map(([a,c])=>c>1?a+' ×'+c:a).join(', ');
-  return `<span class="tkwho">${Object.keys(ok).length?`<i class="ok">✓ ${esc(ls(ok))}</i>`:`<i class="no">${L('Chưa con nào ăn được','No fish can eat this')}</i>`}${Object.keys(sm).length?`<i class="no">✗ ${L('Nhỏ quá','Too small')}: ${esc(ls(sm))}</i>`:''}${Object.keys(big).length?`<i class="no">✗ ${L('Lớn quá nên chê','Too big, ignores')}: ${esc(ls(big))}</i>`:''}</span>`}
+  return `<span class="tkwho">${Object.keys(ok).length?`<i class="ok">✓ ${esc(ls(ok))}</i>`:(Object.keys(sm).length||Object.keys(big).length?'':`<i class="no">${L('Chưa con nào ăn được','No fish can eat this')}</i>`)}${Object.keys(sm).length?`<i class="no">✗ ${L('Nhỏ quá','Too small')}: ${esc(ls(sm))}</i>`:''}${Object.keys(big).length?`<i class="no">✗ ${L('Lớn quá nên chê','Too big, ignores')}: ${esc(ls(big))}</i>`:''}</span>`}
 function tkPfList(T,k){return Object.keys(T.pf||{}).filter(id=>T.pf[id].k===k)}
 function tkPinN(T,k){return T.pf?tkPfList(T,k).length:(+((T.pin||{})[k])||0)}
 function tkPfAdd(k,w){const T=tank();tkPfMigrate(T);const now=Date.now(),fid=TK_DEV+now.toString(36)+Math.random().toString(36).slice(2,6);T.pf=Object.assign({},T.pf,{[fid]:w?{k,t:now,w:1}:{k,t:now}});T.pmt=T.mt=now;clearTimeout(tkPinAdd.t);tkPinAdd.t=setTimeout(save,800);return fid}
@@ -1642,7 +1643,7 @@ function tankScreen(){tkComp();try{if(typeof SYNC!=='undefined'&&SYNC.run&&Date.
     {const kb=document.getElementById('tkknock');if(kb)kb.onclick=e=>{e.stopPropagation();TKTOOL='k';fb.classList.remove('on');pop.classList.remove('open');tmsg(true)}}
     {const sc=document.getElementById('tkscoop');if(sc)sc.onclick=e=>{e.stopPropagation();const n=tkPfScoop();try{tkFoodSync(tank())}catch(x){}pop.classList.remove('open');tkInv();toast(n?L(`Đã vớt ${n} con mồi, trả về kho`,`Scooped ${n} prey back to stock`):L('Không còn mồi thừa','No leftover prey'))}}
     $$('[data-tkpk]',pop).forEach(b=>b.onclick=e=>{e.stopPropagation();tkSetPrey(b.dataset.tkpk);TKTOOL='l';$$('[data-tktool]').forEach(x=>x.classList.toggle('on',x.dataset.tktool==='l'));$('#tkpimg').src=tkPreyArt(TK_PREY[TKPREY].icon||TK_PREY[TKPREY].art);pop.classList.remove('open');tkInv();tmsg(true)})};
-  const popOpen=()=>{popDraw();pop.classList.add('open');if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}};
+  const popOpen=()=>{popDraw();pop.classList.add('open');tkFitPop(pop);if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}};
   fb.addEventListener('pointerdown',()=>{lpd=false;clearTimeout(lp);lp=setTimeout(()=>{lpd=true;popOpen()},420)});
   ['pointerup','pointerleave','pointercancel'].forEach(ev=>fb.addEventListener(ev,()=>clearTimeout(lp)));
   fb.addEventListener('contextmenu',e=>{e.preventDefault();lpd=true;popOpen()});
@@ -1659,9 +1660,9 @@ function tankScreen(){tkComp();try{if(typeof SYNC!=='undefined'&&SYNC.run&&Date.
      mp.innerHTML=`<div class="tkpp-h"><span class="tkmback" data-tkmback>‹</span> ${L(`Cho con nào uống ${m.n[0].toLowerCase()}?`,`Give ${m.n[1].toLowerCase()} to?`)}</div>`+(fs.length?fs.map(([id,f])=>{const A=tkArt(f.sp,.8,false,f.m),need=m.cure?(f.sick&&f.sick.k===m.cure):mk==='vit'?!(f.vit>now):!(f.groUntil>now);const note=f.sick?L(TK_SICK[f.sick.k].n[0],TK_SICK[f.sick.k].n[1]):mk==='vit'&&f.vit>now?L(`Vitamin còn ${tkDurMs(f.vit-now)}`,`Vitamins active`):mk==='gro'&&f.groUntil>now?L(`Kích lớn còn ${tkDurMs(f.groUntil-now)}`,`Booster active`):L('Khỏe','Healthy');return `<button data-tkmf="${id}" class="${need?'':'empty'}"><img src="${A.body}" alt=""><span><b>${esc(f.name||tkFname(f.sp,f.m))}</b><small>${note}</small></span><em>${need?'›':''}</em></button>`}).join(''):`<div class="tiny" style="padding:8px">${L('Trong bể chưa có cá nào.','No fish yet.')}</div>`);
      $('[data-tkmback]',mp).onclick=e=>{e.stopPropagation();mk=null;draw()};
      $$('[data-tkmf]',mp).forEach(b=>b.onclick=e=>{e.stopPropagation();tkUseMed(b.dataset.tkmf,mk);mp.classList.remove('open');mk=null;tkPanel();tkInv()})};
-   mb.onclick=e=>{e.stopPropagation();$('#tkppop').classList.remove('open');$('#tkwpop').classList.remove('open');if(mp.classList.contains('open')){mp.classList.remove('open');return}mk=null;draw();mp.classList.add('open')};
+   mb.onclick=e=>{e.stopPropagation();$('#tkppop').classList.remove('open');$('#tkwpop').classList.remove('open');if(mp.classList.contains('open')){mp.classList.remove('open');return}mk=null;draw();mp.classList.add('open');tkFitPop(mp)};
    document.addEventListener('pointerdown',e=>{if(mp.classList.contains('open')&&!mp.contains(e.target)&&!mb.contains(e.target)){mp.classList.remove('open');mk=null}},true)}
-  {const wb=$('#tkwash'),wp=$('#tkwpop');TKWASH=wb.onclick;wb.onclick=e=>{e.stopPropagation();$('#tkppop').classList.remove('open');if(wp.classList.contains('open')){wp.classList.remove('open');return}tkWashPop();wp.classList.add('open')};
+  {const wb=$('#tkwash'),wp=$('#tkwpop');TKWASH=wb.onclick;wb.onclick=e=>{e.stopPropagation();$('#tkppop').classList.remove('open');if(wp.classList.contains('open')){wp.classList.remove('open');return}tkWashPop();wp.classList.add('open');tkFitPop(wp)};
    document.addEventListener('pointerdown',e=>{if(wp.classList.contains('open')&&!wp.contains(e.target)&&!wb.contains(e.target))wp.classList.remove('open')},true)}
   {const G0=$('.tkgame'),ft=$('.tkstage .tkfoot'),sh=$('.tkstage .tksheet');const row=document.createElement('div');row.className='tkrow';$('.tkstage').before(row);row.appendChild($('.tkstage'));if(sh)row.appendChild(sh);if(ft)G0.appendChild(ft);G0.classList.toggle('shopen',TKOPEN)}
   document.body.classList.remove('tkviewing');$$('.tkgame .dk,.tkgame .mk').forEach(b=>{const l=b.querySelector('.dkl');if(l){b.title=l.textContent;b.setAttribute('aria-label',l.textContent)}});{const G=$('.tkgame'),stg=$('.tkstage');$('#tkview2').onclick=e=>{e.stopPropagation();setOpen(false);G.classList.add('view');document.body.classList.add('tkviewing');toast(L('Chạm vào bể để thoát chế độ ngắm','Tap the tank to exit'))};
