@@ -2425,3 +2425,6 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 .tkqty button{grid-column:1/-1}
 .tkqty .tkqn{grid-column:1/-1;margin:0}
 .tkfryeta{font-size:12.5px;line-height:1.45;margin:-2px 0 8px;padding:8px 10px;border-radius:12px;background:rgba(120,170,230,.12)}
+
+/* bản 242: tác dụng mồi */
+.tkfx{display:block;margin-top:2px;color:#b06a1c;font-weight:600}
