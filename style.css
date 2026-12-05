@@ -2446,3 +2446,4 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 /* bản 246: bể nhiều cá thì bỏ bóng đổ từng con cho đỡ lag */
 .tank.tk-many .tk-f{filter:none}
 .tkpp-h .tkpp-k{float:right;text-transform:none;letter-spacing:0;font-weight:600;color:#2f8a55}
+.tkdiet{font-weight:600}.tkdiet.d2{color:#2f8a55}.tkdiet.d0{color:#c0505a}.tkdiet.d1{color:#7d7795}
