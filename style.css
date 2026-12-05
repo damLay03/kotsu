@@ -2433,3 +2433,13 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 .tkppop{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 @media(min-width:700px){#tkppop{width:min(380px,86vw)}}
 .tkppop .tkfx{font-size:11px;margin-top:3px}
+
+/* bản 244: cá đúng tỉ lệ thật, bể phóng to thu nhỏ được */
+.tank>.tk-world{transform-origin:0 0;will-change:transform}
+.tk-world>div{position:absolute;inset:0;pointer-events:none}
+.tank.zoomed{touch-action:none;cursor:grab}
+.tk-scale{position:absolute!important;inset:auto auto 10px 12px!important;z-index:6;display:flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:rgba(10,30,45,.38);color:#fff;font:600 11px var(--ui);pointer-events:none!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.tk-scale i{display:inline-block;width:18px;height:6px;border:1.5px solid #fff;border-top:0}
+.tk-zoom{position:absolute!important;inset:auto 12px 10px auto!important;z-index:6;display:flex;gap:4px;pointer-events:auto!important}
+.tk-zoom button{width:34px;height:34px;border:0;border-radius:12px;background:rgba(255,255,255,.8);color:#2b2350;font:800 18px/1 var(--ui);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.tk-zoom button:hover{background:#fff}

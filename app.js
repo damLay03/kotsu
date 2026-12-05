@@ -840,6 +840,7 @@ function tkSetPrey(k){TKPREY=k;try{localStorage.setItem('kotsu-tkprey',k)}catch(
 // bản 184: giá mồi theo chợ mồi sống thật (đồng): tép ~500đ/con, cá bảy màu mồi ~800đ, trùn chỉ ~200đ/phần, dế ~500đ
 // bản 241: giá một con (đồng); mua từ 10 giảm 10%, từ 30 giảm 20%
 const TK_UNIT={l:500,lg:800,lw:400,lc:500,lt:3000,lp:9000};
+const TK_PCM={f:.5,lw:3,l:4,lg:4,lc:3,lt:12,lp:25}; // cỡ thật của mồi (cm) để vẽ đúng tỉ lệ
 const tkPreyCost=(k,n)=>{n=Math.max(0,Math.floor(n||0));const d=n>=30?.8:n>=10?.9:1;return Math.round(n*(TK_UNIT[k]||500)*d/100)*100};
 const TK_PACK=[['l',1,500],['l',6,2800],['l',15,6500],['l',40,16000],['lg',6,4800],['lg',15,11000],['lw',10,4000],['lw',30,11000],['lc',6,3000],['lc',15,7000]];
 // mồi viên cũ còn trong kho đổi sang mồi sống, 4 viên ra 1 con (chạy mỗi lần mở bể, chỉ đổi phần còn lại)
@@ -1422,12 +1423,14 @@ function tkItemArt(k,dark){const key='it|'+k;if(TKA[key])return TKA[key];let s,w
 const TK_ITW={weed:120,fern:130,grass:110,pebble:110,rock:130,wood:220,air:50};
 function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
   el.classList.add('tank','tk-l-'+(T.light||'day'),'tk-s-'+(T.sand||'light'));
-  el.innerHTML=`<div class="tk-water"></div><div class="tk-rays"><i></i><i></i><i></i><i></i></div><div class="tk-caus"></div><div class="tk-sand"></div><div class="tk-items"></div><div class="tk-fish"></div><div class="tk-fx"></div><div class="tk-dim"></div><div class="tk-murk"></div><div class="tk-glass"></div>`;
+  el.innerHTML=`<div class="tk-water"></div><div class="tk-rays"><i></i><i></i><i></i><i></i></div><div class="tk-caus"></div><div class="tk-world"><div class="tk-sand"></div><div class="tk-items"></div><div class="tk-fish"></div><div class="tk-fx"></div></div><div class="tk-dim"></div><div class="tk-murk"></div><div class="tk-glass"></div>`;
   const murk=()=>{const m=el.querySelector('.tk-murk');if(m)m.style.opacity=(tkWater()*.75).toFixed(2)};murk();
   // bể luôn rộng 1000 đơn vị, cao tùy khung: điện thoại thì bể cao hơn, cá không bị to quá khổ
-  let H=600,W=1000,s=1;
+  let H=600,W=1000,s=1,WCM=0,Z=1,PX=0,PY=0;const WD=el.querySelector('.tk-world');
+  const wcmOf=()=>{let m=0;Object.values(tank().fish||{}).forEach(f=>{if(!f.del)m=Math.max(m,tkFishCm(f))});return Math.max(60,Math.ceil(m*2.5/10)*10)};
+  const LWB=o=>tkFishCm(o.f)/WCM*W; // chiều dài thân cá theo đơn vị bể
   const fit=()=>{const r=el.getBoundingClientRect();if(!r.width||!r.height)return;const LW=r.width<600?700:1000;s=r.width/LW;W=LW;H=Math.max(380,r.height/s);SAND=H*.9};
-  const FL=el.querySelector('.tk-fish'),FX=el.querySelector('.tk-fx'),IT=el.querySelector('.tk-items');
+  WCM=WCM||tkWith(opt.cid,wcmOf);const FL=el.querySelector('.tk-fish'),FX=el.querySelector('.tk-fx'),IT=el.querySelector('.tk-items');
   let SAND=H*.9;const TOP=18;fit();
   // đồ trang trí
   const items=[];
@@ -1520,7 +1523,7 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
   let last=performance.now(),raf=0,alive=true,tick=0;
   const step=now=>{if(!alive)return;if(!el.isConnected){alive=false;return}raf=requestAnimationFrame(step);if(document.hidden){last=now;return}
     let dt=Math.min(.05,(now-last)/1000);last=now;tick+=dt;anchor.t-=dt;
-    if(tick>3){tick=0;tkWith(opt.cid,()=>{fit();place();drawEggs();fish.forEach(skin);murk();upd()})}
+    if(tick>3){tick=0;tkWith(opt.cid,()=>{fit();WCM=wcmOf();scaleTxt();place();drawEggs();fish.forEach(skin);murk();upd()})}
     // mồi
     for(let i=food.length-1;i>=0;i--){const fd=food[i];fd.age+=dt;fd.ph+=dt*3;
       if(fd.kind==='f'){if(fd.y<SAND){fd.vy=Math.min(26,fd.vy+dt*6);fd.y+=fd.vy*dt;fd.x+=Math.sin(fd.ph)*8*dt}else fd.y=SAND;if(fd.age>45){fd.el.remove();food.splice(i,1);try{tkDirt(.01)}catch(e){}continue}}
@@ -1529,24 +1532,24 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
       else{let ax=Math.sin(fd.ph*.7+i)*60,ay=Math.cos(fd.ph*.9+i)*40;let near=null,nd=1e9;fish.forEach(o=>{if(o.dead)return;const d=Math.hypot(o.x-fd.x,o.y-fd.y);if(d<nd){nd=d;near=o}});
         if(near&&nd<170){ax+=(fd.x-near.x)/nd*300;ay+=(fd.y-near.y)/nd*300;fd.tire=(fd.tire||0)+dt}else fd.tire=Math.max(0,(fd.tire||0)-dt*.5);fd.vx+=ax*dt;fd.vy+=ay*dt;const sp=Math.hypot(fd.vx,fd.vy),mx=(near&&nd<170?120:55)*(fd.kind==='lg'?1.45:fd.kind==='lt'?1.25:fd.kind==='lp'?1.1:1)*Math.max(.4,1-(fd.tire||0)/12);if(sp>mx){fd.vx*=mx/sp;fd.vy*=mx/sp}
         fd.x+=fd.vx*dt;fd.y+=fd.vy*dt;if(fd.x<30){fd.x=30;fd.vx=Math.abs(fd.vx)}if(fd.x>W-30){fd.x=W-30;fd.vx=-Math.abs(fd.vx)}if(fd.y<TOP+20){fd.y=TOP+20;fd.vy=Math.abs(fd.vy)}if(fd.y>SAND-10){fd.y=SAND-10;fd.vy=-Math.abs(fd.vy)}if(Math.abs(fd.vx)>5)fd.dir=fd.vx>0?1:-1}
-      const z=fd.kind==='f'?7:fd.kind==='lw'?34:fd.kind==='lt'?72:fd.kind==='lp'?110:46;fd.el.style.transform=`translate(${(fd.x-z/2)*s}px,${(fd.y-z/4)*s}px)`+(fd.kind[0]==='l'?` scaleX(${fd.dir})`:'');if(fd.kind[0]==='l')fd.el.style.width=z*s+'px';else{fd.el.style.width=fd.el.style.height=z*s+'px'}}
+      const z=Math.max(fd.kind==='f'?3:7,(TK_PCM[fd.kind]||4)/WCM*W*(fd.kind==='f'?1:1.7));fd.el.style.transform=`translate(${(fd.x-z/2)*s}px,${(fd.y-z/4)*s}px)`+(fd.kind[0]==='l'?` scaleX(${fd.dir})`:'');if(fd.kind[0]==='l')fd.el.style.width=z*s+'px';else{fd.el.style.width=fd.el.style.height=z*s+'px'}}
     // cá
-    fish.forEach(o=>{const f=o.f,sp=o.sp,size=tkSize(f),Lw=sp.len*size*240/152;
+    fish.forEach(o=>{const f=o.f,sp=o.sp,size=tkSize(f),bu=LWB(o),Lw=bu*240/152,ks=Math.max(.45,Math.min(1.3,Math.sqrt(Lw/Math.max(1,sp.len*size*240/152))));
       if(o.dead){o.y+=(TOP+10-o.y)*dt*.3;o.x+=Math.sin(now/3000+o.ph)*6*dt;o.ang=Math.PI;o.el.style.width=Lw*s+'px';o.el.style.transform=`translate(${(o.x-Lw/2)*s}px,${(o.y-Lw*70/240)*s}px)`;o.fi.style.transform=`scaleX(${o.dir}) rotate(180deg)`;return}
       const fat=tkFat(f),weak=(fat<.2?.55:fat<.35?.8:1)*(f.sick?.7:1),hungry=tkBel((opt.edit&&tank().fish[o.id])||f)<.85&&!(o.jump>0)&&!(o.scare>.3)&&!o.chase&&!(o.f.fry&&size<sp.min&&o.guard);
-      const ov=o.jump>0?0:over(o,dt,fat,size);let spd=(ov==null?pick(o,dt)*Math.max(.3,Math.min(1.2,o.act)):ov)*sp.spd*70*(0.7+size*.4)*weak;
+      const ov=o.jump>0?0:over(o,dt,fat,size);let spd=(ov==null?pick(o,dt)*Math.max(.3,Math.min(1.2,o.act)):ov)*sp.spd*70*(0.7+size*.4)*weak*ks;
       // tìm mồi
       if(hungry&&food.length){if(!o.food||!food.includes(o.food)){if(o.notice<=0)o.notice=(.25+Math.random()*(sp.beh==='bottom'||sp.beh==='sit'?1.6:sp.beh==='school'?.4:.9))/Math.max(.35,Math.min(1,o.act));o.notice-=dt;
           if(o.notice<=0){let best=null,bd=1e9;food.forEach(fd=>{if(!canSee(o,fd)||!tkMouthOK(o.f,fd.kind)||tkPicky(o.f,fd.kind))return;const d=Math.hypot(fd.x-o.x,fd.y-o.y);if(d<bd){bd=d;best=fd}});o.food=best;o.notice=0}}
         if(o.food){const fd=o.food;const lead=fd.kind[0]==='l'?.35:0,ml=(o.A.mouth.x-.5)*Lw,fx=fd.x+(fd.vx||0)*lead,sd=fx>=o.x?1:-1;o.tx=fx-sd*Math.cos(o.ang)*ml;o.ty=fd.y+(fd.vy||0)*lead-Math.sin(o.ang)*ml;const d=Math.hypot(fd.x-o.x,fd.y-o.y);
-          spd=sp.spd*70*(.9+size*.4)*weak*(fd.kind[0]==='l'?1.7:1.25)*((sp.beh==='ambush'||sp.beh==='lurktop'||sp.beh==='sit'||sp.beh==='hover')&&d<300?2.6:1)*(sp.beh==='dash'?1.2:1);o.tt=.5}}
+          spd=sp.spd*70*(.9+size*.4)*weak*(fd.kind[0]==='l'?1.7:1.25)*((sp.beh==='ambush'||sp.beh==='lurktop'||sp.beh==='sit'||sp.beh==='hover')&&d<300?2.6:1)*(sp.beh==='dash'?1.2:1)*ks;o.tt=.5}}
       else o.food=null;
-      if(o.jump>0){o.jump-=dt;const pj=Math.min(1,1-o.jump/1.4);o.x=Math.max(Lw*.4,Math.min(W-Lw*.4,o.x+o.dir*90*dt));o.y=o.jy-Math.sin(Math.PI*pj)*Math.max(60,o.jy-TOP+40);o.vx=o.dir*90;o.vy=-Math.cos(Math.PI*pj)*140;if(o.jump<=0){o.y=Math.max(TOP+25,o.jy);o.vy=40;for(let i=0;i<12;i++)spawnBub(o.x+(Math.random()-.5)*50,TOP+10,2+Math.random()*4);o.tt=0}}else{
+      if(o.jump>0){o.jump-=dt;const pj=Math.min(1,1-o.jump/1.4);o.x=Math.max(bu*.5+6,Math.min(W-bu*.5-6,o.x+o.dir*90*dt));o.y=o.jy-Math.sin(Math.PI*pj)*Math.max(60,o.jy-TOP+40);o.vx=o.dir*90;o.vy=-Math.cos(Math.PI*pj)*140;if(o.jump<=0){o.y=Math.max(TOP+25,o.jy);o.vy=40;for(let i=0;i<12;i++)spawnBub(o.x+(Math.random()-.5)*50,TOP+10,2+Math.random()*4);o.tt=0}}else{
       const dx=o.tx-o.x,dy=o.ty-o.y,dd=Math.hypot(dx,dy)||1;const want=dd<20?0:spd;const k=Math.min(1,dt*(o.food?3.2:1.4));
       o.vx+=(dx/dd*want-o.vx)*k;o.vy+=(dy/dd*want*.75-o.vy)*k;
       // tách nhau ra một chút
-      fish.forEach(p=>{if(p===o||p.dead)return;const ex=o.x-p.x,ey=o.y-p.y,e=Math.hypot(ex,ey);const pl=p.sp.len*tkSize(p.f);let rr=(Lw+pl*240/152)*.28;const danger=p.f.sp!==o.f.sp&&pl>sp.len*size*2.2&&tkBel(p.f)<.5;if(danger)rr*=2.4;if(e<rr&&e>0){const k2=(1-e/rr)*(danger?380:220)*dt;o.vx+=ex/e*k2;o.vy+=ey/e*k2}});
-      o.x+=o.vx*dt;o.y+=o.vy*dt;const m=Lw*.4;o.x=Math.max(m,Math.min(W-m,o.x));o.y=Math.max(TOP+25,Math.min(SAND-12,o.y));
+      fish.forEach(p=>{if(p===o||p.dead)return;const ex=o.x-p.x,ey=o.y-p.y,e=Math.hypot(ex,ey);const pl=p.sp.len*tkSize(p.f);let rr=(Lw+LWB(p)*240/152)*.28;const danger=p.f.sp!==o.f.sp&&pl>sp.len*size*2.2&&tkBel(p.f)<.5;if(danger)rr*=2.4;if(e<rr&&e>0){const k2=(1-e/rr)*(danger?380:220)*dt;o.vx+=ex/e*k2;o.vy+=ey/e*k2}});
+      o.x+=o.vx*dt;o.y+=o.vy*dt;const m=bu*.5+6,hh=bu*(sp.h||.3)*.5+4;o.x=Math.max(m,Math.min(W-m,o.x));o.y=Math.max(TOP+Math.max(25,hh+bu*.08),Math.min(SAND-Math.max(12,hh+bu*.1),o.y));if(o.x<=m&&o.vx<0||o.x>=W-m&&o.vx>0)o.vx*=-.3;
       if(o.vx>8&&o.dir<0)o.dir=1;else if(o.vx<-8&&o.dir>0)o.dir=-1}
       const ta=Math.max(-.45,Math.min(.45,Math.atan2(o.vy,Math.abs(o.vx)+10)+(sp.beh==='hover'&&!o.food?.18:0)));o.ang+=(ta-o.ang)*Math.min(1,dt*4);
       const v=Math.hypot(o.vx,o.vy);o.ph+=dt*(2.2+v/22)*(fat<.2?.6:1)*(o.rest?.45:1);
@@ -1561,11 +1564,27 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
     if(Math.random()<dt*.6)spawnBub(W*Math.random(),SAND-4,2);
     for(let i=bub.length-1;i>=0;i--){const b=bub[i];b.ph+=dt*4;b.y+=b.vy*dt;b.x+=Math.sin(b.ph)*10*dt;if(b.y<TOP){b.el.remove();bub.splice(i,1);continue}b.el.style.width=b.el.style.height=b.r*2*s+'px';b.el.style.transform=`translate(${(b.x-b.r)*s}px,${(b.y-b.r)*s}px)`}};
   raf=requestAnimationFrame(step);
+  const scaleTxt=()=>{const e=el.querySelector('.tk-scale');if(e)e.innerHTML=`<i></i>${L('Bể rộng','Tank')} ${WCM>=100?(Math.round(WCM/10)/10+'').replace('.',L(',','.'))+' m':WCM+' cm'}${Z>1.01?' · ×'+(Math.round(Z*10)/10+'').replace('.',L(',','.')):''}`};
+  const apply=()=>{const r=el.getBoundingClientRect();PX=Math.min(0,Math.max(r.width-r.width*Z,PX));PY=Math.min(0,Math.max(r.height-r.height*Z,PY));WD.style.transform=Z>1.001?`translate(${PX}px,${PY}px) scale(${Z})`:'';el.classList.toggle('zoomed',Z>1.001);scaleTxt()};
+  const zoomBy=(f,cx,cy)=>{const r=el.getBoundingClientRect();if(cx==null){cx=r.left+r.width/2;cy=r.top+r.height/2}const z2=Math.max(1,Math.min(12,Z*f));const ox=cx-r.left,oy=cy-r.top;PX=ox-(ox-PX)*z2/Z;PY=oy-(oy-PY)*z2/Z;Z=z2;if(Z<=1.001){Z=1;PX=PY=0}apply()};
+  const zm={moved:0};
+  {const sc=document.createElement('div');sc.className='tk-scale';el.appendChild(sc);scaleTxt()}
+  if(opt.edit){const zb=document.createElement('div');zb.className='tk-zoom';zb.innerHTML=`<button type="button" data-z="in" aria-label="${L('Phóng to','Zoom in')}">+</button><button type="button" data-z="out" aria-label="${L('Thu nhỏ','Zoom out')}">−</button><button type="button" data-z="fit" aria-label="${L('Xem cả bể','Fit')}">⤢</button>`;el.appendChild(zb);
+    zb.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-z]');if(!b)return;const k=b.dataset.z;if(k==='fit'){Z=1;PX=PY=0;apply()}else zoomBy(k==='in'?1.6:1/1.6)});
+    zb.addEventListener('pointerdown',e=>e.stopPropagation());
+    el.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey||Z>1.001))return;e.preventDefault();zoomBy(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0025)),e.clientX,e.clientY)},{passive:false});
+    const pts=new Map();let st=null;
+    el.addEventListener('pointerdown',e=>{if(e.target.closest('.tk-it,.tk-zoom'))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2){const [a,b]=[...pts.values()];st={d:Math.hypot(a.x-b.x,a.y-b.y),z:Z,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2}}else st={x:e.clientX,y:e.clientY,px:PX,py:PY,go:0}});
+    el.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)||!st)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(pts.size>=2&&st.d){const [a,b]=[...pts.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);zoomBy(st.z*d/st.d/Z,(a.x+b.x)/2,(a.y+b.y)/2);zm.moved=1;return}
+      if(Z>1.001&&st.x!=null){const dx=e.clientX-st.x,dy=e.clientY-st.y;if(!st.go&&Math.hypot(dx,dy)>8){st.go=1;try{el.setPointerCapture(e.pointerId)}catch(_){}}if(st.go){PX=st.px+dx;PY=st.py+dy;apply();zm.moved=1}}});
+    const end=e=>{pts.delete(e.pointerId);if(!pts.size)st=null;else if(pts.size===1){const [a]=[...pts.values()];st={x:a.x,y:a.y,px:PX,py:PY,go:1}}};
+    el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)}
   // kéo đồ trang trí sang trái phải (bể lớn)
   if(opt.edit)IT.addEventListener('pointerdown',e=>{const im=e.target.closest('.tk-it');if(!im)return;e.preventDefault();const id=im.dataset.id,r=el.getBoundingClientRect();im.setPointerCapture(e.pointerId);im.classList.add('drag');
-    const mv=ev=>{const x=Math.max(.04,Math.min(.96,(ev.clientX-r.left)/r.width));T.items[id]=Object.assign({},T.items[id],{x,mt:Date.now()});place()};
+    const mv=ev=>{const x=Math.max(.04,Math.min(.96,(ev.clientX-r.left-PX)/(r.width*Z)));T.items[id]=Object.assign({},T.items[id],{x,mt:Date.now()});place()};
     const up=()=>{im.classList.remove('drag');im.removeEventListener('pointermove',mv);im.removeEventListener('pointerup',up);T.mt=Date.now();save()};im.addEventListener('pointermove',mv);im.addEventListener('pointerup',up)});
-  return {food:(k,x,y,fid)=>addFood(k,x,y,fid),syncFood:want=>{let ch=0;const seen=new Set();for(let i=food.length-1;i>=0;i--){const fd=food[i];if(fd.kind==='f')continue;if(!fd.fid||!(fd.fid in want)||want[fd.fid]!==fd.kind||seen.has(fd.fid)){fd.el.remove();food.splice(i,1);ch=1}else seen.add(fd.fid)}{const live=new Set(food.map(f=>f.el));FX.querySelectorAll('.tk-prey,.tk-pel').forEach(e=>{if(!live.has(e)){e.remove();ch=1}})}const have=new Set(food.map(f=>f.fid));for(const id in want)if(!have.has(id)){addFood(want[id],null,null,id);ch=1}return ch},setFood:(k,n)=>{const c=food.filter(f=>f.kind===k);while(c.length>n){const fd=c.pop();fd.el.remove();food.splice(food.indexOf(fd),1)}for(let i=c.length;i<n;i++)addFood(k,null,null)},foodCount:k=>food.filter(f=>f.kind===k).length,sync,redrawItems:drawItems,toX:cx=>{const r=el.getBoundingClientRect();return (cx-r.left)/s},toY:cy=>{const r=el.getBoundingClientRect();return (cy-r.top)/s},stop(){alive=false;cancelAnimationFrame(raf)},fish:()=>fish,knock,get W(){return W}};
+  return {food:(k,x,y,fid)=>addFood(k,x,y,fid),syncFood:want=>{let ch=0;const seen=new Set();for(let i=food.length-1;i>=0;i--){const fd=food[i];if(fd.kind==='f')continue;if(!fd.fid||!(fd.fid in want)||want[fd.fid]!==fd.kind||seen.has(fd.fid)){fd.el.remove();food.splice(i,1);ch=1}else seen.add(fd.fid)}{const live=new Set(food.map(f=>f.el));FX.querySelectorAll('.tk-prey,.tk-pel').forEach(e=>{if(!live.has(e)){e.remove();ch=1}})}const have=new Set(food.map(f=>f.fid));for(const id in want)if(!have.has(id)){addFood(want[id],null,null,id);ch=1}return ch},setFood:(k,n)=>{const c=food.filter(f=>f.kind===k);while(c.length>n){const fd=c.pop();fd.el.remove();food.splice(food.indexOf(fd),1)}for(let i=c.length;i<n;i++)addFood(k,null,null)},foodCount:k=>food.filter(f=>f.kind===k).length,sync,redrawItems:drawItems,toX:cx=>{const r=el.getBoundingClientRect();return (cx-r.left-PX)/(s*Z)},toY:cy=>{const r=el.getBoundingClientRect();return (cy-r.top-PY)/(s*Z)},panned:()=>{const v=zm.moved;zm.moved=0;return v},zoom:(d,cx,cy)=>zoomBy(d,cx,cy),stop(){alive=false;cancelAnimationFrame(raf)},fish:()=>fish,knock,get W(){return W}};
 }
 
 /* ---- màn Bể cá ---- */
@@ -1649,7 +1668,7 @@ function tankScreen(){tkComp();try{if(typeof SYNC!=='undefined'&&SYNC.run&&Date.
   fb.addEventListener('contextmenu',e=>{e.preventDefault();lpd=true;popOpen()});
   document.addEventListener('pointerdown',e=>{if(pop.classList.contains('open')&&!e.target.closest('#tkppop,#tkfeedb'))pop.classList.remove('open')},true);
   $$('[data-tktool]').forEach(b=>b.onclick=()=>{if(b===fb&&lpd){lpd=false;return}if(pop.classList.contains('open')){pop.classList.remove('open');return}popOpen()});
-  $('#tkview').addEventListener('click',e=>{if(e.target.closest('.tk-it'))return;const x=TKV.toX(e.clientX),y=TKV.toY(e.clientY);if(TKTOOL==='k'){TKV.knock(x,y);TKSND.play('knock');return}drop(TKPREY,x,y)});
+  $('#tkview').addEventListener('click',e=>{if(e.target.closest('.tk-it,.tk-zoom'))return;if(TKV.panned&&TKV.panned())return;const x=TKV.toX(e.clientX),y=TKV.toY(e.clientY);if(TKTOOL==='k'){TKV.knock(x,y);TKSND.play('knock');return}drop(TKPREY,x,y)});
   $('#tkwash').onclick=()=>{const c=tkWaterCost();if(tkSum(tank(),'c')<c){toast(L(`Cần ${XU(c)}đ để thay nước`,`Need ${XU(c)} coins`));return}tkCat('nuoc',()=>tkAdd('spent','c',c));const T=tank();T.water={d:0,at:Date.now()};T.mt=Date.now();save();const m=document.querySelector('#tkview .tk-murk');if(m)m.style.opacity=0;TKSND.play('splash');toast(L('Đã thay nước sạch','Water changed'));tkInv()};
   $('#tksaves').onclick=()=>{TKIN=false;TKSND.stop();render()};
   {const mb=$('#tkmedb'),mp=$('#tkmpop');let mk=null;
