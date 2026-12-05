@@ -3781,7 +3781,7 @@ const PAD=(()=>{
     el.dispatchEvent(new MouseEvent('click',o));setTimeout(hover,60)}
   setInterval(()=>{if(cur&&!cursorOn()){cur.classList.remove('on');if(hov){hov.classList.remove('padhover');hov=null}}},500);
   // bôi từ bằng tay cầm: ←→ đổi từ, ↑ nối thêm từ sau, ↓ bớt, A thêm vào Từ chờ soạn, B/Y thoát
-  const pick=(()=>{let segs=[],i=0,j=0,bar=null,last=null;const P={on:false};
+  const pick=(()=>{let segs=[],i=0,j=0,eo=0,bar=null,last=null;const P={on:false};
     const qkey=()=>{const q=SS&&SS.qs&&SS.qs[SS.i];return q?(q.p?'p:'+QI[q.id].ex.id+'|'+q.p:'q:'+q.id):''};
     const txt=k=>segs[k]?segs[k].n.nodeValue.slice(segs[k].s,segs[k].e):'';
     const seg=typeof Intl!=='undefined'&&Intl.Segmenter?new Intl.Segmenter('ja',{granularity:'word'}):null;
@@ -3789,7 +3789,7 @@ const PAD=(()=>{
       roots.forEach(r=>{const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){const t=n.nodeValue;if(!JPRE.test(t))continue;
         const parts=seg?[...seg.segment(t)].map(x=>({s:x.index,e:x.index+x.segment.length,w:x.segment})):[...t.matchAll(/[぀-ヿ㐀-鿿豈-﫿々ー]+/g)].map(m=>({s:m.index,e:m.index+m[0].length,w:m[0]}));
         parts.forEach(x=>{if(JPRE.test(x.w))out.push({n,s:x.s,e:x.e})})}});return out}
-    function show(){const a=segs[i],b=segs[j];if(!a||!b)return;const r=document.createRange();r.setStart(a.n,a.s);r.setEnd(b.n,b.e);const sl=window.getSelection();sl.removeAllRanges();sl.addRange(r);
+    function show(){const a=segs[i],b=segs[j];if(!a||!b)return;const r=document.createRange();r.setStart(a.n,a.s);r.setEnd(b.n,Math.max(b.s+1,b.e-(j===i?eo:0)));const sl=window.getSelection();sl.removeAllRanges();sl.addRange(r);
       const el=a.n.parentElement;if(el)el.scrollIntoView({block:'nearest',behavior:'smooth'});
       if(bar){const t=vqNorm(r.toString());bar.querySelector('b').textContent=t}}
     P.start=()=>{segs=collect();if(!segs.length){toast(L('Không có chữ Nhật để bôi','No Japanese text here'));return}
@@ -3797,20 +3797,20 @@ const PAD=(()=>{
       if(last&&last.key===qkey()){k=Math.min(last.k,segs.length-1);if(txt(k)!==last.w){let best=-1,bd=1e9;segs.forEach((x,m)=>{if(txt(m)===last.w&&Math.abs(m-last.k)<bd){bd=Math.abs(m-last.k);best=m}});if(best>=0)k=best}}
       if(sl&&sl.rangeCount&&!sl.isCollapsed){const n0=sl.getRangeAt(0).startContainer;const f=segs.findIndex(x=>x.n===n0);if(f>=0)k=f}
       if(cursorOn()){const f=segAt(cx,cy);if(f>=0)k=f}
-      i=j=k;P.on=true;document.body.classList.add('padpick');
+      i=j=k;eo=0;P.on=true;document.body.classList.add('padpick');
       if(!bar){bar=document.createElement('div');bar.className='padpickbar';document.body.appendChild(bar)}
       bar.innerHTML=`<b class="jp"></b><span>${chip(14)}${chip(15)} ${L('đổi từ','move')}</span><span>${chip(12)} ${L('nối thêm','extend')}</span><span>${chip(13)} ${L('bớt','shrink')}</span><span>${chip(0)} ${L('thêm vào Từ chờ soạn','save word')}</span><span>${chip(2)} ${L('duyệt từ này','browse')}</span><span>${chip(1)} ${L('thôi','cancel')}</span>`;show()};
     const segAt=(x,y)=>{let n=null,o=0;if(document.caretRangeFromPoint){const r=document.caretRangeFromPoint(x,y);if(r){n=r.startContainer;o=r.startOffset}}
       else if(document.caretPositionFromPoint){const r=document.caretPositionFromPoint(x,y);if(r){n=r.offsetNode;o=r.offset}}
       if(!n||n.nodeType!==3)return -1;let k=segs.findIndex(x=>x.n===n&&o>=x.s&&o<x.e);if(k<0)k=segs.findIndex(x=>x.n===n&&o===x.e);return k};
-    P.at=(x,y)=>{if(!P.on)return;const k=segAt(x,y);if(k>=0&&(k!==i||j!==i)){i=j=k;show()}};
+    P.at=(x,y)=>{if(!P.on)return;const k=segAt(x,y);if(k>=0&&(k!==i||j!==i||eo)){i=j=k;eo=0;show()}};
     P.stop=()=>{if(P.on&&segs[i])last={key:qkey(),k:i,w:txt(i)};P.on=false;document.body.classList.remove('padpick');if(bar){bar.remove();bar=null}const sl=window.getSelection();if(sl)sl.removeAllRanges()};
     P.btn=b=>{const same=k=>segs[k]&&segs[i]&&segs[k].n===segs[i].n&&segs[k].s===segs[j].e;
-      if(b===14||b===4){if(i>0){i--;j=i;show()}}
-      else if(b===15||b===5){if(j<segs.length-1){i=j+1;j=i;show()}}
-      else if(b===12){const blk=x=>x.n.parentElement&&x.n.parentElement.closest('#pp,.stem,.opt,.script');const nx=segs[j+1];
-        if(nx&&j-i<8&&blk(nx)===blk(segs[j])&&(nx.n!==segs[j].n||nx.s===segs[j].e)){j++;show()}}
-      else if(b===13){if(j>i){j--;show()}}
+      if(b===14||b===4){if(i>0){i--;j=i;eo=0;show()}}
+      else if(b===15||b===5){if(j<segs.length-1){i=j+1;j=i;eo=0;show()}}
+      else if(b===12){if(eo>0){eo--;show();return}const blk=x=>x.n.parentElement&&x.n.parentElement.closest('#pp,.stem,.opt,.script');const nx=segs[j+1];
+        if(nx&&blk(nx)===blk(segs[j])){j++;show()}}
+      else if(b===13){if(j>i){j--;show()}else if(segs[i]&&segs[i].e-segs[i].s-eo>1){eo++;show()}}
       else if(b===0){const t=vqNorm(window.getSelection().toString());const ctxEl=segs[i].n.parentElement;const c=ctxEl?(ctxEl.closest('.stem,.opt,p,li,div')||ctxEl).textContent.trim().slice(0,140):'';P.stop();if(t&&t.length<=20){vqManual(t,c);setTimeout(()=>{const x=document.querySelector('.vqpop [data-x="1"]')||document.querySelector('.vqpop [data-x="0"]');if(x)mark(x)},500)}}
       else if(b===2){const t=vqNorm(window.getSelection().toString());P.stop();if(t)vqBrowse(t)}
       else if(b===1||b===3)P.stop()};
