@@ -2445,3 +2445,4 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 .tk-zoom button:hover{background:#fff}
 /* bản 246: bể nhiều cá thì bỏ bóng đổ từng con cho đỡ lag */
 .tank.tk-many .tk-f{filter:none}
+.tkpp-h .tkpp-k{float:right;text-transform:none;letter-spacing:0;font-weight:600;color:#2f8a55}
