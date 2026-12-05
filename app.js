@@ -1528,14 +1528,14 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
     // mồi
     for(let i=food.length-1;i>=0;i--){const fd=food[i];fd.age+=dt;fd.ph+=dt*3;
       if(fd.kind==='f'){if(fd.y<SAND){fd.vy=Math.min(26,fd.vy+dt*6);fd.y+=fd.vy*dt;fd.x+=Math.sin(fd.ph)*8*dt}else fd.y=SAND;if(fd.age>45){fd.el.remove();food.splice(i,1);try{tkDirt(.01)}catch(e){}continue}}
-      else if(fd.kind==='lw'){if(fd.y<SAND-8){fd.vy=Math.min(24,fd.vy+dt*8);fd.y+=fd.vy*dt}else fd.y=SAND-8;fd.x+=Math.sin(fd.ph*2.5+i)*12*dt;fd.dir=Math.sin(fd.ph*1.3)>0?1:-1}
+      else if(fd.kind==='lw'){const fl=SAND-3;if(fd.y<fl){fd.vy=Math.min(9,fd.vy+dt*4);fd.y+=fd.vy*dt}else fd.y=fl;fd.x+=Math.sin(fd.ph*2.5+i)*12*dt;fd.dir=Math.sin(fd.ph*1.3)>0?1:-1}
       else if(fd.kind==='lc'){fd.y=TOP+6+Math.sin(fd.ph*2)*1.5;fd.x+=Math.sin(fd.ph*.5+i)*22*dt;if(fd.x<30)fd.x=30;if(fd.x>W-30)fd.x=W-30;fd.dir=Math.cos(fd.ph*.5+i)>0?1:-1}
       else{let ax=Math.sin(fd.ph*.7+i)*60,ay=Math.cos(fd.ph*.9+i)*40;let near=null,nd=1e9;fish.forEach(o=>{if(o.dead)return;const d=Math.hypot(o.x-fd.x,o.y-fd.y);if(d<nd){nd=d;near=o}});
         if(near&&nd<170){ax+=(fd.x-near.x)/nd*300;ay+=(fd.y-near.y)/nd*300;fd.tire=(fd.tire||0)+dt}else fd.tire=Math.max(0,(fd.tire||0)-dt*.5);fd.vx+=ax*dt;fd.vy+=ay*dt;const sp=Math.hypot(fd.vx,fd.vy),mx=(near&&nd<170?120:55)*(fd.kind==='lg'?1.45:fd.kind==='lt'?1.25:fd.kind==='lp'?1.1:1)*Math.max(.4,1-(fd.tire||0)/12);if(sp>mx){fd.vx*=mx/sp;fd.vy*=mx/sp}
         fd.x+=fd.vx*dt;fd.y+=fd.vy*dt;if(fd.x<30){fd.x=30;fd.vx=Math.abs(fd.vx)}if(fd.x>W-30){fd.x=W-30;fd.vx=-Math.abs(fd.vx)}if(fd.y<TOP+20){fd.y=TOP+20;fd.vy=Math.abs(fd.vy)}if(fd.y>SAND-10){fd.y=SAND-10;fd.vy=-Math.abs(fd.vy)}if(Math.abs(fd.vx)>5)fd.dir=fd.vx>0?1:-1}
       const z=Math.max(fd.kind==='f'?3:7,(TK_PCM[fd.kind]||4)/WCM*W*(fd.kind==='f'?1:1.7));fd.el.style.transform=`translate(${(fd.x-z/2)*s}px,${(fd.y-z/4)*s}px)`+(fd.kind[0]==='l'?` scaleX(${fd.dir})`:'');if(fd.kind[0]==='l')fd.el.style.width=z*s+'px';else{fd.el.style.width=fd.el.style.height=z*s+'px'}}
     // cá
-    fish.forEach(o=>{const f=o.f,sp=o.sp,size=tkSize(f),bu=LWB(o),Lw=bu*240/152,ks=Math.max(.12,Math.min(1.3,Math.sqrt(Lw/Math.max(1,sp.len*size*240/152))));
+    fish.forEach(o=>{const f=o.f,sp=o.sp,size=tkSize(f),bu=LWB(o),Lw=bu*240/152,ks=Math.max(.2,Math.min(1.3,Math.sqrt(Lw/Math.max(1,sp.len*size*240/152))));
       if(o.dead){o.y+=(TOP+10-o.y)*dt*.3;o.x+=Math.sin(now/3000+o.ph)*6*dt;o.ang=Math.PI;o.el.style.width=Lw*s+'px';o.el.style.transform=`translate(${(o.x-Lw/2)*s}px,${(o.y-Lw*70/240)*s}px)`;o.fi.style.transform=`scaleX(${o.dir}) rotate(180deg)`;return}
       const fat=tkFat(f),weak=(fat<.2?.55:fat<.35?.8:1)*(f.sick?.7:1),hungry=tkBel((opt.edit&&tank().fish[o.id])||f)<.85&&!(o.jump>0)&&!(o.scare>.3)&&!o.chase&&!(o.f.fry&&size<sp.min&&o.guard);
       const ov=o.jump>0?0:over(o,dt,fat,size);let spd=(ov==null?pick(o,dt)*Math.max(.3,Math.min(1.2,o.act)):ov)*sp.spd*70*(0.7+size*.4)*weak*ks;
@@ -1546,11 +1546,11 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
           spd=sp.spd*70*(.9+size*.4)*weak*(fd.kind[0]==='l'?1.7:1.25)*((sp.beh==='ambush'||sp.beh==='lurktop'||sp.beh==='sit'||sp.beh==='hover')&&d<300?2.6:1)*(sp.beh==='dash'?1.2:1)*ks;o.tt=.5}}
       else o.food=null;
       if(o.jump>0){o.jump-=dt;const pj=Math.min(1,1-o.jump/1.4);o.x=Math.max(bu*.5+6,Math.min(W-bu*.5-6,o.x+o.dir*90*dt));o.y=o.jy-Math.sin(Math.PI*pj)*Math.max(60,o.jy-TOP+40);o.vx=o.dir*90;o.vy=-Math.cos(Math.PI*pj)*140;if(o.jump<=0){o.y=Math.max(TOP+25,o.jy);o.vy=40;for(let i=0;i<12;i++)spawnBub(o.x+(Math.random()-.5)*50,TOP+10,2+Math.random()*4);o.tt=0}}else{
-      const dx=o.tx-o.x,dy=o.ty-o.y,dd=Math.hypot(dx,dy)||1;const want=dd<20?0:spd;const k=Math.min(1,dt*(o.food?3.2:1.4));
+      const dx=o.tx-o.x,dy=o.ty-o.y,dd=Math.hypot(dx,dy)||1;const want=dd<(o.food?1.5:Math.min(20,bu*.8+2))?0:spd*(o.food&&dd<bu*2?Math.max(.35,dd/(bu*2)):1);const k=Math.min(1,dt*(o.food?3.2:1.4));
       o.vx+=(dx/dd*want-o.vx)*k;o.vy+=(dy/dd*want*.75-o.vy)*k;
       // tách nhau ra một chút
       fish.forEach(p=>{if(p===o||p.dead)return;const ex=o.x-p.x,ey=o.y-p.y,e=Math.hypot(ex,ey);const pl=p.sp.len*tkSize(p.f);let rr=(Lw+LWB(p)*240/152)*.28;const danger=p.f.sp!==o.f.sp&&pl>sp.len*size*2.2&&tkBel(p.f)<.5;if(danger)rr*=2.4;if(e<rr&&e>0){const k2=(1-e/rr)*(danger?380:220)*dt;o.vx+=ex/e*k2;o.vy+=ey/e*k2}});
-      o.x+=o.vx*dt;o.y+=o.vy*dt;const m=bu*.5+6,hh=bu*(sp.h||.3)*.5+4;o.x=Math.max(m,Math.min(W-m,o.x));o.y=Math.max(TOP+Math.max(25,hh+bu*.08),Math.min(SAND-Math.max(12,hh+bu*.1),o.y));if(o.x<=m&&o.vx<0||o.x>=W-m&&o.vx>0)o.vx*=-.3;
+      o.x+=o.vx*dt;o.y+=o.vy*dt;const m=bu*.5+6,hh=bu*(sp.h||.3)*.5+4;o.x=Math.max(m,Math.min(W-m,o.x));o.y=Math.max(TOP+Math.max(25,hh+bu*.08),Math.min(SAND-Math.max(3,hh*.8),o.y));if(o.x<=m&&o.vx<0||o.x>=W-m&&o.vx>0)o.vx*=-.3;
       if(o.vx>8&&o.dir<0)o.dir=1;else if(o.vx<-8&&o.dir>0)o.dir=-1}
       const ta=Math.max(-.45,Math.min(.45,Math.atan2(o.vy,Math.abs(o.vx)+10)+(sp.beh==='hover'&&!o.food?.18:0)));o.ang+=(ta-o.ang)*Math.min(1,dt*4);
       const v=Math.hypot(o.vx,o.vy);o.ph+=dt*(2.2+v/22)*(fat<.2?.6:1)*(o.rest?.45:1);
