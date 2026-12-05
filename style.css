@@ -2443,3 +2443,5 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 .tk-zoom{position:absolute!important;inset:auto 12px 10px auto!important;z-index:6;display:flex;gap:4px;pointer-events:auto!important}
 .tk-zoom button{width:34px;height:34px;border:0;border-radius:12px;background:rgba(255,255,255,.8);color:#2b2350;font:800 18px/1 var(--ui);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .tk-zoom button:hover{background:#fff}
+/* bản 246: bể nhiều cá thì bỏ bóng đổ từng con cho đỡ lag */
+.tank.tk-many .tk-f{filter:none}

@@ -271,7 +271,7 @@ const DECOFREE=(()=>{let els=[],t=0,raf=0,on=false;
       if(an.length)await Promise.race([Promise.all(an.map(a=>a.finished.catch(()=>{}))),new Promise(r=>setTimeout(r,1500))])}catch(e){}
     if(g!==gen)return;collect();check(true)},150)}
   function start(){if(on)return;on=true;
-    new MutationObserver(ms=>{if(ms.some(m=>!(m.target.closest&&m.target.closest('.sky'))))refresh()}).observe(document.body,{childList:true,subtree:true,characterData:true});
+    new MutationObserver(ms=>{if(ms.some(m=>!(m.target.closest&&m.target.closest('.sky,.tank'))))refresh()}).observe(document.body,{childList:true,subtree:true,characterData:true});
     addEventListener('scroll',sched,{capture:true,passive:true});addEventListener('resize',()=>{decoFill();refresh()});refresh()}
   return {start,refresh}})();
 const SKYFX=(()=>{
@@ -1449,7 +1449,7 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
   // bản 210: ổ trứng đặt theo khung bể thật (nằm trên mặt cát), tránh hai góc bo tròn để không bị mép bể cắt
   const drawEggs=()=>{const r=el.getBoundingClientRect(),rw=r.width||W*s,rh=r.height||H*s,es=Math.max(.75,Math.min(s,1.4));
     EG.innerHTML=tkEggs(T).map(([id,e])=>{const x=Math.max(.12,Math.min(.88,e.x||.5))*rw-22*es,y=rh*.885-16*es;return `<i class="tk-egg" title="${esc(tkFname(e.sp,'base'))}" style="--n:${Math.min(1,.4+e.n/25)};transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${es})"></i>`}).join('')};
-  const sync=()=>{drawEggs();const live=Object.entries(T.fish||{}).filter(([,f])=>!f.del);live.forEach(([id,f])=>{let o=fish.find(x=>x.id===id);if(!o)o=mkFish(id,f);else{o.f=f;skin(o)}});
+  const sync=()=>{drawEggs();const live=Object.entries(T.fish||{}).filter(([,f])=>!f.del);el.classList.toggle('tk-many',live.length>10);live.forEach(([id,f])=>{let o=fish.find(x=>x.id===id);if(!o)o=mkFish(id,f);else{o.f=f;skin(o)}});
     for(let i=fish.length-1;i>=0;i--)if(!live.some(([id])=>id===fish[i].id)){fish[i].el.remove();fish.splice(i,1)}};
   sync();
   // mồi và bọt
@@ -1573,7 +1573,7 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
   if(opt.edit){const zb=document.createElement('div');zb.className='tk-zoom';zb.innerHTML=`<button type="button" data-z="in" aria-label="${L('Phóng to','Zoom in')}">+</button><button type="button" data-z="out" aria-label="${L('Thu nhỏ','Zoom out')}">−</button><button type="button" data-z="fit" aria-label="${L('Xem cả bể','Fit')}">⤢</button>`;el.appendChild(zb);
     zb.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-z]');if(!b)return;const k=b.dataset.z;if(k==='fit'){Z=1;PX=PY=0;apply()}else zoomBy(k==='in'?1.6:1/1.6)});
     zb.addEventListener('pointerdown',e=>e.stopPropagation());
-    el.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey||Z>1.001))return;e.preventDefault();zoomBy(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0025)),e.clientX,e.clientY)},{passive:false});
+    el.addEventListener('wheel',e=>{e.preventDefault();const d=e.deltaMode===1?e.deltaY*33:e.deltaY;zoomBy(Math.exp(-Math.max(-200,Math.min(200,d))*(e.ctrlKey?.01:.003)),e.clientX,e.clientY)},{passive:false});
     const pts=new Map();let st=null;
     el.addEventListener('pointerdown',e=>{if(e.target.closest('.tk-it,.tk-zoom'))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2){const [a,b]=[...pts.values()];st={d:Math.hypot(a.x-b.x,a.y-b.y),z:Z,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2}}else st={x:e.clientX,y:e.clientY,px:PX,py:PY,go:0}});
     el.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)||!st)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -1585,7 +1585,7 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
   if(opt.edit)IT.addEventListener('pointerdown',e=>{const im=e.target.closest('.tk-it');if(!im)return;e.preventDefault();const id=im.dataset.id,r=el.getBoundingClientRect();im.setPointerCapture(e.pointerId);im.classList.add('drag');
     const mv=ev=>{const x=Math.max(.04,Math.min(.96,(ev.clientX-r.left-PX)/(r.width*Z)));T.items[id]=Object.assign({},T.items[id],{x,mt:Date.now()});place()};
     const up=()=>{im.classList.remove('drag');im.removeEventListener('pointermove',mv);im.removeEventListener('pointerup',up);T.mt=Date.now();save()};im.addEventListener('pointermove',mv);im.addEventListener('pointerup',up)});
-  return {food:(k,x,y,fid)=>addFood(k,x,y,fid),syncFood:want=>{let ch=0;const seen=new Set();for(let i=food.length-1;i>=0;i--){const fd=food[i];if(fd.kind==='f')continue;if(!fd.fid||!(fd.fid in want)||want[fd.fid]!==fd.kind||seen.has(fd.fid)){fd.el.remove();food.splice(i,1);ch=1}else seen.add(fd.fid)}{const live=new Set(food.map(f=>f.el));FX.querySelectorAll('.tk-prey,.tk-pel').forEach(e=>{if(!live.has(e)){e.remove();ch=1}})}const have=new Set(food.map(f=>f.fid));for(const id in want)if(!have.has(id)){addFood(want[id],null,null,id);ch=1}return ch},setFood:(k,n)=>{const c=food.filter(f=>f.kind===k);while(c.length>n){const fd=c.pop();fd.el.remove();food.splice(food.indexOf(fd),1)}for(let i=c.length;i<n;i++)addFood(k,null,null)},foodCount:k=>food.filter(f=>f.kind===k).length,sync,redrawItems:drawItems,toX:cx=>{const r=el.getBoundingClientRect();return (cx-r.left-PX)/(s*Z)},toY:cy=>{const r=el.getBoundingClientRect();return (cy-r.top-PY)/(s*Z)},panned:()=>{const v=zm.moved;zm.moved=0;return v},zoom:(d,cx,cy)=>zoomBy(d,cx,cy),stop(){alive=false;cancelAnimationFrame(raf)},fish:()=>fish,knock,get W(){return W}};
+  return {food:(k,x,y,fid)=>addFood(k,x,y,fid),syncFood:want=>{let ch=0;const seen=new Set();for(let i=food.length-1;i>=0;i--){const fd=food[i];if(fd.kind==='f')continue;if(!fd.fid||!(fd.fid in want)||want[fd.fid]!==fd.kind||seen.has(fd.fid)){fd.el.remove();food.splice(i,1);ch=1}else seen.add(fd.fid)}{const live=new Set(food.map(f=>f.el));FX.querySelectorAll('.tk-prey,.tk-pel').forEach(e=>{if(!live.has(e)){e.remove();ch=1}})}const have=new Set(food.map(f=>f.fid));for(const id in want)if(!have.has(id)){addFood(want[id],null,null,id);ch=1}return ch},setFood:(k,n)=>{const c=food.filter(f=>f.kind===k);while(c.length>n){const fd=c.pop();fd.el.remove();food.splice(food.indexOf(fd),1)}for(let i=c.length;i<n;i++)addFood(k,null,null)},foodCount:k=>food.filter(f=>f.kind===k).length,sync,redrawItems:drawItems,toX:cx=>{const r=el.getBoundingClientRect();return (cx-r.left-PX)/(s*Z)},toY:cy=>{const r=el.getBoundingClientRect();return (cy-r.top-PY)/(s*Z)},pan:(dx,dy)=>{if(Z<=1.001)return;PX-=dx;PY-=dy;apply()},rect:()=>el.getBoundingClientRect(),get Z(){return Z},panned:()=>{const v=zm.moved;zm.moved=0;return v},zoom:(d,cx,cy)=>zoomBy(d,cx,cy),stop(){alive=false;cancelAnimationFrame(raf)},fish:()=>fish,knock,get W(){return W}};
 }
 
 /* ---- màn Bể cá ---- */
@@ -3830,11 +3830,16 @@ const PAD=(()=>{
     if(tgt)tgt.scrollTop+=dy;else window.scrollBy(0,dy)}
   function tick(t){raf=0;const g=pads()[0];if(!g){prev=[];return}const dt=lt?Math.min(50,t-lt)/16.7:1;lt=t;
     if(g.id!==lastId){lastId=g.id;shown=Date.now();toast(L('Đã nhận tay cầm','Controller connected'));legend()}
+    const tkon=on()&&ctx()==='all'&&typeof TKV!=='undefined'&&TKV&&TKV.zoom&&document.getElementById('tkview');
     g.buttons.forEach((b,i)=>{const p=b.pressed||b.value>.5;
-      if(p&&!prev[i]){held[i]=t;press(i)}
+      if(p&&!prev[i]&&!(tkon&&(i===6||i===7))){held[i]=t;press(i)}
       else if(p&&prev[i]&&(i>=12&&i<=15||(i===6||i===7)&&ctx()==='ex')&&t-held[i]>380){held[i]=t-(i<8?340:300);press(i)}
       prev[i]=p});
     const dz=.12,cv=v=>{const a=Math.abs(v);if(a<dz)return 0;const k=(a-dz)/(1-dz);return Math.sign(v)*(k*k*.75+k*.25)};
+    const tkz=on()&&ctx()==='all'&&typeof TKV!=='undefined'&&TKV&&TKV.zoom&&document.getElementById('tkview')&&document.getElementById('tkview').isConnected?TKV:null;
+    if(tkz){const tr=tkz.rect(),inT=cur&&cx>=tr.left&&cx<=tr.right&&cy>=tr.top&&cy<=tr.bottom;const lt2=(g.buttons[6]||{}).value||0,rt2=(g.buttons[7]||{}).value||0,zv=(rt2>.08?rt2:0)-(lt2>.08?lt2:0);
+      if(zv)tkz.zoom(Math.exp(zv*.03*dt),inT?cx:null,inT?cy:null);
+      const px=cv(g.axes[0]||0),py=cv(g.axes[1]||0);if(tkz.Z>1.001&&(inT||!cur)&&(px||py)){tkz.pan(px*14*dt,py*14*dt);raf=requestAnimationFrame(tick);g.buttons.forEach((b,i)=>prev[i]=b.pressed||b.value>.5);return}}
     const y1=cv(g.axes[1]||0);if(y1)scrollBy(y1*30*dt);
     const cz=v=>Math.hypot(g.axes[2]||0,g.axes[3]||0)<.28?0:cv(v);const mx=cz(g.axes[2]||0),my=cz(g.axes[3]||0);if((mx||my)&&on())moveCursor(mx*20*dt,my*20*dt);
     const x=g.axes[0]||0,y0=g.axes[1]||0;// cần trái gạt ngang = như phím trái/phải
