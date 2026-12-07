@@ -2500,7 +2500,7 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 }
 :root[data-mode="night"] .tksv-m,:root[data-mode="night"] .tksv-b{background:var(--nt-s2,#3a2f36)}
 :root[data-mode="night"] .tksv{background:var(--nt-s2,#3a2f36)!important}
-:root[data-mode="night"] .tkgame .tksv .tksv-n,:root[data-mode="night"] .tksaves .tksv .tksv-n{color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important}
+:root[data-mode="night"] .tkgame .tksv .tksv-n,:root[data-mode="night"] .tksaves .tksv .tksv-n{color:#f4eef8!important;-webkit-text-fill-color:#f4eef8!important}
 :root[data-mode="night"] .tkgame .tksheet .tkgrid .tksh .tktier.t0,.tkgame .tksheet .tkgrid .tksh .tktier.t0{background:rgba(255,255,255,.92)!important;color:#5d5070!important}
 
 /* bản 262: chân thẻ cá gọn một hàng: nút Bán/Chuyển bể trái, Tập tính phải; mở Tập tính thì xuống hàng riêng */
