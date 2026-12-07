@@ -2502,3 +2502,11 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 :root[data-mode="night"] .tksv{background:var(--nt-s2,#3a2f36)!important}
 :root[data-mode="night"] .tkgame .tksv .tksv-n,:root[data-mode="night"] .tksaves .tksv .tksv-n{color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important}
 :root[data-mode="night"] .tkgame .tksheet .tkgrid .tksh .tktier.t0,.tkgame .tksheet .tkgrid .tksh .tktier.t0{background:rgba(255,255,255,.92)!important;color:#5d5070!important}
+
+/* bản 262: chân thẻ cá gọn một hàng: nút Bán/Chuyển bể trái, Tập tính phải; mở Tập tính thì xuống hàng riêng */
+.tkfcft{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:10px}
+.tkfcft .tkfbtn{order:1;margin:0!important;display:flex;gap:8px;flex-wrap:wrap}
+.tkfcft .tkmore{order:2;margin:0 0 0 auto!important}
+.tkfcft .tkmore[open]{order:3;flex-basis:100%;margin:4px 0 0!important}
+.tkfcft .tkmore>summary{white-space:nowrap}
+.tkfm .tkchips{margin-top:8px}
