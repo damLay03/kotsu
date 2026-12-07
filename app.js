@@ -726,22 +726,22 @@ const TK_CFG={slots:6,shoph:4,gs:4,coin:400,dcoin:700,hardc:200,qcoin:1000,bcoin
 let FVACT=0;setInterval(()=>{try{if(document.hidden||!document.querySelector('.fvstage')||Date.now()-FVACT>60000)return;const r=+tkCfg().tlcoin||0;if(r>0)tkEarn({c:r/4})}catch(e){}},15000);
 // chỉ số từng loài: starve = số ngày từ no căng tới chết đói, cap = số mồi viên để no căng, grow = lượng mồi để gần trưởng thành
 const TK_SP={
-  piranha:{tier:0,n:['Cá piranha','Piranha'],price:360,starve:5,cap:10,grow:120,min:.55,max:1,spd:1.15,beh:'school',len:150,h:.62,mx:.42,nose:4,
+  piranha:{tier:1,n:['Cá piranha','Piranha'],price:352,starve:5,cap:10,grow:120,min:.55,max:1,spd:1.15,beh:'school',len:150,h:.62,mx:.42,nose:4,
     c:{back:'#5b6672',mid:'#aab6be',belly:'#d24a36',fin:'#c4472f',tail:'#4f5a64',eye:'#e2682e',ink:'#33373d'},pat:'speck',tail:'fork',teeth:3,jaw:1.15,
     d:['Đi theo đàn, thấy mồi là cả đàn lao vào giành. Đói nhanh.','Moves in a group and fights over food. Gets hungry fast.']},
-  snakehead:{tier:0,n:['Cá lóc','Snakehead'],price:120,starve:12,cap:16,grow:200,min:.55,max:1.15,spd:.75,beh:'bottom',len:210,h:.27,mx:.35,nose:2,
+  snakehead:{tier:0,n:['Cá lóc','Snakehead'],price:156,starve:12,cap:16,grow:200,min:.55,max:1.15,spd:.75,beh:'bottom',len:210,h:.27,mx:.35,nose:2,
     c:{back:'#45412f',mid:'#7a7153',belly:'#d9d0b2',fin:'#5a5340',tail:'#4d4836',eye:'#d9a441',ink:'#2c2a22'},pat:'blotch',tail:'round',teeth:1,jaw:1,
     d:['Nằm im dưới đáy, lâu lâu ngoi lên đớp không khí. Rất chịu đói.','Rests on the bottom and rises to gulp air. Very hardy.']},
-  pike:{tier:2,n:['Cá chó','Pike'],price:2000,starve:8,cap:14,grow:220,min:.5,max:1.2,spd:1,beh:'ambush',len:220,h:.22,mx:.4,nose:1,
+  pike:{tier:3,n:['Cá chó','Pike'],price:5200,starve:8,cap:14,grow:220,min:.5,max:1.2,spd:1,beh:'ambush',len:220,h:.22,mx:.4,nose:1,
     c:{back:'#4a6236',mid:'#83a058',belly:'#e8e4c2',fin:'#9c7a3a',tail:'#7f6a34',eye:'#e6c34a',ink:'#2b3322'},pat:'spots',tail:'fork',teeth:2,jaw:1.2,snout:1,
     d:['Núp sau cây hay đá, đứng im rất lâu rồi lao ra đớp trong nháy mắt.','Hides by plants and rocks, then strikes in a flash.']},
-  tiger:{tier:2,n:['Cá hổ','Tigerfish'],price:8000,starve:4,cap:12,grow:160,min:.5,max:1.1,spd:1.6,beh:'dash',len:190,h:.33,mx:.45,nose:3,
+  tiger:{tier:3,n:['Cá hổ','Tigerfish'],price:6800,starve:4,cap:12,grow:160,min:.5,max:1.1,spd:1.6,beh:'dash',len:190,h:.33,mx:.45,nose:3,
     c:{back:'#566a78',mid:'#c6d0d4',belly:'#eef1ee',fin:'#e2602f',tail:'#d9542c',eye:'#f0b23c',ink:'#30363b'},pat:'stripes',tail:'fork',teeth:4,jaw:1.1,
     d:['Bơi nhanh, hung dữ, răng nhe ra ngoài. Đói nhanh nhất bể.','Fast and fierce, teeth always showing. Gets hungry fastest.']},
   barracuda:{gone:1,tier:2,n:['Cá nhồng','Barracuda'],price:1200,starve:6,cap:14,grow:240,min:.5,max:1.2,spd:1.3,beh:'cruise',len:230,h:.17,mx:.5,nose:1,
     c:{back:'#465867',mid:'#b5c2ca',belly:'#f2f4f2',fin:'#8a98a3',tail:'#5d6d7a',eye:'#d8d1a0',ink:'#2d343b'},pat:'bars',tail:'fork',teeth:3,jaw:1.25,snout:1,
     d:['Lượn vòng quanh bể không nghỉ, thấy mồi thì phóng tới.','Patrols in loops and darts at prey.']},
-  arowana:{tier:1,n:['Cá rồng','Arowana'],price:1200,starve:9,cap:18,grow:320,min:.45,max:1.3,spd:.7,beh:'surface',len:240,h:.26,mx:.38,nose:-6,
+  arowana:{tier:2,n:['Cá rồng','Arowana'],price:3080,starve:9,cap:18,grow:320,min:.45,max:1.3,spd:.7,beh:'surface',len:240,h:.26,mx:.38,nose:-6,
     c:{back:'#7e7b5c',mid:'#d8c27a',belly:'#f1e6b0',fin:'#b8a05a',tail:'#a08c4c',eye:'#c9a034',ink:'#3a3424'},pat:'scales',tail:'round',teeth:0,jaw:.9,barbel:1,
     d:['Lượn chậm sát mặt nước, đớp mồi ở trên, ít khi xuống đáy. Lớn rất chậm.','Glides near the surface and feeds from above. Grows slowly.']}};
 // màu biến thể: bậc càng cao càng đẹp, càng hiếm, càng mắc
@@ -764,7 +764,7 @@ function tkRng(seed){let h=2166136261;for(let i=0;i<seed.length;i++){h^=seed.cha
 // k = số đợt hàng mỗi ngày; đổi hàng nhanh gấp k thì đồ hiếm ra ít đi k lần, để tính cả ngày vẫn như cũ
 function tkOffers(day,k){k=Math.max(1,k||1);const r=tkRng('kotsu-shop|'+day);const W=[50,34,12.5,3.5];/* bản 263 (Nhân xin): mỗi ô 50% Thường, 34% Hiếm, 12,5% Quý, 3,5% Huyền thoại, không chia theo số đợt */const fishAll=[];tkSpLive().forEach(sp=>Object.keys(TK_MORPH).forEach(m=>fishAll.push({kind:'fish',sp,m,t:tkTier(sp,m),price:tkPrice(sp,m)})));
   const decAll=[...Object.keys(TK_IT).map(k=>({kind:'it',k,t:TK_DTIER[k]||0,price:TK_IT[k].price*TK_XU})),...Object.keys(TK_LIGHT).filter(k=>k!=='day').map(k=>({kind:'light',k,t:TK_DTIER[k]||0,price:TK_LIGHT[k].price*TK_XU})),...Object.keys(TK_SAND).filter(k=>k!=='light').map(k=>({kind:'sand',k,t:TK_DTIER[k]||0,price:TK_SAND[k].price*TK_XU})),
-    {kind:'feeder',k:'feeder',t:1,price:TK_FEEDER},...[1,2,3].map(lv=>({kind:'filter',k:'f'+lv,lv,t:lv-1,price:TK_FILTER[lv].pr}))];
+    {kind:'feeder',k:'feeder',t:1,price:TK_FEEDER},...[1,2,3].map(lv=>({kind:'filter',k:'f'+lv,lv,t:lv,price:TK_FILTER[lv].pr}))];
   const out=[],same=(a,b)=>a.kind===b.kind&&a.sp===b.sp&&a.m===b.m&&a.k===b.k;
   const NS=Math.max(1,Math.min(12,Math.round(+tkShopCfg().slots||6)));for(let i=0;i<NS;i++){let x=r()*100,t=0;while(t<3&&x>=W[t]){x-=W[t];t++}const wantFish=r()<.6;let pool=(wantFish?fishAll:decAll).filter(a=>a.t===t&&!out.some(o=>same(o,a)));if(!pool.length)pool=fishAll.filter(a=>a.t===t&&!out.some(o=>same(o,a)));if(!pool.length)pool=fishAll.filter(a=>!out.some(o=>same(o,a)));out.push(pool[Math.floor(r()*pool.length)])}
   const rs=tkRng('kotsu-size|'+day);
@@ -773,34 +773,34 @@ function tkOffers(day,k){k=Math.max(1,k||1);const r=tkRng('kotsu-shop|'+day);con
     return Object.assign({},o,{g,eat,cm:Math.round(tkCm(o.sp,size)),price:Math.round(o.price*tkLenMul(o.sp,size)/1000)*1000})})}
 const TK_DTIER={weed:0,grass:0,pebble:0,air:0,fern:1,rock:1,wood:2,dusk:1,jade:2,deep:2,dark:1,white:1};
 Object.assign(TK_SP,{
-  goby:{tier:0,n:['Cá bống tượng','Marble goby'],price:60,starve:10,cap:12,grow:200,min:.55,max:1.15,spd:.5,beh:'sit',len:180,h:.3,mx:.35,nose:2,
+  goby:{tier:0,n:['Cá bống tượng','Marble goby'],price:92,starve:10,cap:12,grow:200,min:.55,max:1.15,spd:.5,beh:'sit',len:180,h:.3,mx:.35,nose:2,
     c:{back:'#4a3e2e',mid:'#8a7656',belly:'#d8cdb2',fin:'#6a5a44',tail:'#5a4c38',eye:'#c8a040',ink:'#2a241a'},pat:'marble',tail:'round',teeth:1,jaw:1.1,
     d:['Nằm im trên cát như cục đá, mồi bơi ngang qua thì bật lên đớp.','Sits on the sand like a stone and snaps at passing prey.']},
-  peacock:{tier:1,n:['Cá hoàng đế','Peacock bass'],price:1000,starve:6,cap:14,grow:200,min:.5,max:1.2,spd:1.3,beh:'dash',len:190,h:.36,mx:.45,nose:2,
+  peacock:{tier:2,n:['Cá hoàng đế','Peacock bass'],price:2360,starve:6,cap:14,grow:200,min:.5,max:1.2,spd:1.3,beh:'dash',len:190,h:.36,mx:.45,nose:2,
     c:{back:'#4c6a2c',mid:'#d8c040',belly:'#f0a040',fin:'#d86a2a',tail:'#7a8a3a',eye:'#d03a2a',ink:'#2a3018'},pat:'peacock',tail:'round',teeth:1,jaw:1.15,
     d:['Tuần tra khắp bể, rượt mồi tới cùng, có đốm mắt ở đuôi.','Patrols the whole tank and chases prey down.']},
-  knife:{tier:0,n:['Cá thát lát còm','Clown knifefish'],price:160,starve:9,cap:14,grow:220,min:.5,max:1.2,spd:.6,beh:'hover',len:210,h:.3,mx:.3,nose:3,
+  knife:{tier:1,n:['Cá thát lát còm','Clown knifefish'],price:204,starve:9,cap:14,grow:220,min:.5,max:1.2,spd:.6,beh:'hover',len:210,h:.3,mx:.3,nose:3,
     c:{back:'#5c5f66',mid:'#b9bdc4',belly:'#e8eaec',fin:'#a0a4aa',tail:'#9aa0a6',eye:'#d0c890',ink:'#2c2e33'},pat:'ocel',tail:'round',teeth:0,jaw:1,
     d:['Lơ lửng giữa nước, lượn bằng vây bụng dài như dải lụa, ăn chậm rãi.','Hovers mid-water, rippling its long ribbon fin.']},
-  catfish:{tier:1,n:['Cá lăng đuôi đỏ','Redtail catfish'],price:800,starve:11,cap:20,grow:280,min:.5,max:1.3,spd:.65,beh:'bottom',len:220,h:.25,mx:.35,nose:2,
+  catfish:{tier:2,n:['Cá lăng đuôi đỏ','Redtail catfish'],price:1800,starve:11,cap:20,grow:280,min:.5,max:1.3,spd:.65,beh:'bottom',len:220,h:.25,mx:.35,nose:2,
     c:{back:'#3b3a3c',mid:'#6b6a6e',belly:'#f4f1e8',fin:'#4a4a4e',tail:'#d24a2c',eye:'#cfc8a0',ink:'#232326'},pat:'cat',tail:'fork',teeth:0,jaw:1,barbel:2,
     d:['Sục râu dưới đáy tìm mồi, ăn rất nhiều, lớn nhanh.','Searches the bottom with its whiskers. Eats a lot and grows fast.']},
   grouper:{gone:1,tier:1,n:['Cá mú','Grouper'],price:800,starve:10,cap:18,grow:260,min:.5,max:1.25,spd:.7,beh:'ambush',len:190,h:.42,mx:.45,nose:3,
     c:{back:'#6a5444',mid:'#a88a6c',belly:'#e2cfb4',fin:'#7d6150',tail:'#6e5646',eye:'#e0b04a',ink:'#33281f'},pat:'dspots',tail:'round',teeth:1,jaw:1.25,
     d:['Ở cạnh đá và lũa, miệng rộng hút mồi một phát là gọn.','Lurks by rocks and wood and inhales prey in one gulp.']},
-  datnoid:{tier:1,n:['Cá hường vện','Siamese tigerfish'],price:260,starve:8,cap:12,grow:180,min:.5,max:1.1,spd:.6,beh:'hover',len:170,h:.5,mx:.45,nose:4,
+  datnoid:{tier:1,n:['Cá hường vện','Siamese tigerfish'],price:268,starve:8,cap:12,grow:180,min:.5,max:1.1,spd:.6,beh:'hover',len:170,h:.5,mx:.45,nose:4,
     c:{back:'#5a4a2e',mid:'#d8c48c',belly:'#efe3bc',fin:'#c9b276',tail:'#c2aa6c',eye:'#e0a030',ink:'#2e271a'},pat:'vbars',tail:'round',teeth:0,jaw:1.2,
     d:['Đứng lặng giữa nước, đầu hơi chúi xuống, rình rồi đớp rất nhanh.','Holds still with its head tilted down, then strikes fast.']},
-  gar:{tier:1,n:['Cá sấu hỏa tiễn','Alligator gar'],price:480,starve:14,cap:16,grow:300,min:.5,max:1.4,spd:.8,beh:'lurktop',len:250,h:.14,mx:.5,nose:0,
+  gar:{tier:1,n:['Cá sấu hỏa tiễn','Alligator gar'],price:600,starve:14,cap:16,grow:300,min:.5,max:1.4,spd:.8,beh:'lurktop',len:250,h:.14,mx:.5,nose:0,
     c:{back:'#5e6a4a',mid:'#a7ad86',belly:'#e6e2c8',fin:'#7a7350',tail:'#6b6646',eye:'#d8b24a',ink:'#2e3124'},pat:'gar',tail:'round',teeth:3,jaw:1.4,snout:1,
     d:['Trôi sát mặt nước như khúc gỗ, mõm dài đầy răng. Chịu đói cực giỏi.','Drifts at the surface like a log. Can go very long without food.']}});
 const TK_IT={
-  weed:{n:['Rong đuôi chó','Hornwort'],price:150,kind:'plant'},fern:{n:['Cây ráy lá to','Anubias'],price:300,kind:'plant'},
-  grass:{n:['Cỏ thìa','Vallisneria'],price:250,kind:'plant'},pebble:{n:['Sỏi cuội','Pebbles'],price:100,kind:'rock'},
-  rock:{n:['Đá lớn','Big rock'],price:400,kind:'rock'},wood:{n:['Lũa gỗ','Driftwood'],price:600,kind:'rock'},
-  air:{n:['Sủi khí','Air stone'],price:200,kind:'air'}};
-const TK_LIGHT={day:{n:['Đèn trắng','White light'],price:0},dusk:{n:['Đèn hoàng hôn','Sunset light'],price:500},deep:{n:['Đèn xanh sâu','Deep blue light'],price:500},jade:{n:['Đèn ngọc bích','Jade light'],price:500}};
-const TK_SAND={light:{n:['Cát vàng','Gold sand'],price:0},dark:{n:['Cát đen','Black sand'],price:300},white:{n:['Cát trắng','White sand'],price:300}};
+  weed:{n:['Rong đuôi chó','Hornwort'],price:68,kind:'plant'},fern:{n:['Cây ráy lá to','Anubias'],price:268,kind:'plant'},
+  grass:{n:['Cỏ thìa','Vallisneria'],price:92,kind:'plant'},pebble:{n:['Sỏi cuội','Pebbles'],price:52,kind:'rock'},
+  rock:{n:['Đá lớn','Big rock'],price:352,kind:'rock'},wood:{n:['Lũa gỗ','Driftwood'],price:800,kind:'rock'},
+  air:{n:['Máy sục khí','Air pump'],price:156,kind:'air'}};
+const TK_LIGHT={day:{n:['Đèn trắng','White light'],price:0},dusk:{n:['Đèn hoàng hôn','Sunset light'],price:268},deep:{n:['Đèn xanh sâu','Deep blue light'],price:1040},jade:{n:['Đèn ngọc bích','Jade light'],price:1040}};
+const TK_SAND={light:{n:['Cát vàng','Gold sand'],price:0},dark:{n:['Cát đen','Black sand'],price:204},white:{n:['Cát trắng','White sand'],price:204}};
 // mồi sống: tép bơi giữa nước, cá bảy màu bơi nhanh, trùn chìm xuống đáy, dế nổi mặt nước
 const TK_PREY={l:{n:['Tép','Shrimp'],art:'shrimp',val:4,pr:4,d:['Bơi giữa tầng nước','Swims mid-water']},lg:{n:['Cá bảy màu','Guppy'],art:'guppy',val:6,pr:6,d:['Bơi nhanh, no lâu','Fast, filling']},
   lw:{n:['Trùn chỉ','Bloodworm'],art:'worm',icon:'wormclump',val:4,pr:4,d:['Mỗi lần thả một nắm 8 con, chìm xuống đáy, cá đói đớp từng con','Drops a clump of 8 worms that sink; hungry fish eat one by one']},lc:{n:['Dế','Cricket'],art:'cricket',val:5,pr:5,d:['Nổi mặt nước, hợp cá rồng','Floats, for surface feeders']},
@@ -860,7 +860,7 @@ const TK_PACK=[['l',1,500],['l',6,2800],['l',15,6500],['l',40,16000],['lg',6,480
 function tkNoPellets(){const T=tank(),f=tkSum(T,'f');if(f<=0)return;tkAdd('spent','f',f);const l=Math.floor(f/4);if(l>0)tkAdd('earn','l',l);T.mt=Date.now();save()}
 const TK_MAXFISH=10;
 const tkAirN=T=>Math.min(2,Object.values((T||{}).items||{}).filter(v=>!v.del&&v.k==='air').length);
-/* bản 265 (Nhân chọn "Oxy theo cỡ cá thật"): hồ 7,5 m x 2 m x 1,5 m (~22.500 lít). Không sủi khí nuôi an toàn ~10 kg cá, mỗi cục sủi khí +60 kg.
+/* bản 265 (Nhân chọn "Oxy theo cỡ cá thật"): hồ 7,5 m x 2 m x 1,5 m (~22.500 lít). Không sủi khí nuôi an toàn ~10 kg cá, mỗi máy sục khí +60 kg.
    Mỗi con tính theo cân nặng ước từ chiều dài (0,012 x cm^3 gam); loài thở được khí trời chỉ tính 20%. */
 const TK_O2BASE=10,TK_O2AIR=60;
 const tkKg=f=>{const cm=tkFishCm(f)||0;return .012*cm*cm*cm/1000};
@@ -885,39 +885,39 @@ const TK_HAB={piranha:{act:'day',shy:.85,terr:0},snakehead:{act:'dusk',shy:.2,te
 const TK_AGG={piranha:.5,snakehead:.8,pike:.6,tiger:.7,barracuda:.3,arowana:.4,goby:.3,peacock:.7,knife:.1,catfish:.2,grouper:.5,datnoid:.4,gar:.2};
 // bản 135: thêm 6 loài săn mồi
 Object.assign(TK_SP,{
-  rodong:{tier:0,n:['Cá rô đồng','Climbing perch'],price:32,starve:12,cap:10,grow:150,min:.5,max:1,spd:1,beh:'dash',len:150,h:.38,mx:.42,nose:3,
+  rodong:{tier:0,n:['Cá rô đồng','Climbing perch'],price:40,starve:12,cap:10,grow:150,min:.5,max:1,spd:1,beh:'dash',len:150,h:.38,mx:.42,nose:3,
     c:{back:'#4a5530',mid:'#9aa060',belly:'#e4dcae',fin:'#7a7a44',tail:'#6c6c3c',eye:'#e0b040',ink:'#2a2e1c'},pat:'vbars',tail:'round',teeth:1,jaw:1.1,
     d:['Cá đồng quê, gan lì, đớp gì cũng được, còn ngoi lên thở không khí.','A tough paddy fish that eats anything and gulps air.']},
-  oscar:{tier:0,n:['Cá tai tượng da beo','Oscar'],price:600,starve:10,cap:16,grow:220,min:.5,max:1.15,spd:.8,beh:'hover',len:180,h:.5,mx:.45,nose:4,
+  oscar:{tier:2,n:['Cá tai tượng da beo','Oscar'],price:1360,starve:10,cap:16,grow:220,min:.5,max:1.15,spd:.8,beh:'hover',len:180,h:.5,mx:.45,nose:4,
     c:{back:'#3a3430',mid:'#6e5a48',belly:'#e0763a',fin:'#4a403a',tail:'#463c34',eye:'#e04a2a',ink:'#221e1a'},pat:'marble',tail:'round',teeth:0,jaw:1.2,
     d:['Khôn, nhận ra chủ, lượn chậm rồi đớp mồi một phát rất mạnh.','Smart and curious; cruises slowly then gulps prey hard.']},
-  bichir:{tier:1,n:['Cá khủng long','Bichir'],price:400,starve:15,cap:14,grow:240,min:.5,max:1.2,spd:.55,beh:'bottom',len:220,h:.16,mx:.4,nose:1,
+  bichir:{tier:1,n:['Cá khủng long','Bichir'],price:480,starve:15,cap:14,grow:240,min:.5,max:1.2,spd:.55,beh:'bottom',len:220,h:.16,mx:.4,nose:1,
     c:{back:'#4e4a3a',mid:'#8c8466',belly:'#ddd6b8',fin:'#6c664c',tail:'#5e5842',eye:'#d8a840',ink:'#2a2820'},pat:'blotch',tail:'round',teeth:1,jaw:1.05,snout:1,
     d:['Hóa thạch sống, bò dưới đáy bằng vây ngực, lâu lâu ngoi lên hớp khí.','A living fossil that crawls on the bottom and gulps air.']},
-  wolf:{tier:2,n:['Cá sói','Wolf fish'],price:1600,starve:12,cap:14,grow:220,min:.5,max:1.2,spd:.9,beh:'ambush',len:200,h:.3,mx:.42,nose:3,
+  wolf:{tier:3,n:['Cá sói','Wolf fish'],price:4000,starve:12,cap:14,grow:220,min:.5,max:1.2,spd:.9,beh:'ambush',len:200,h:.3,mx:.42,nose:3,
     c:{back:'#3e3a34',mid:'#7a6e5e',belly:'#d6ccb8',fin:'#5a5046',tail:'#4c443c',eye:'#d84a2a',ink:'#221f1b'},pat:'spots',tail:'round',teeth:4,jaw:1.3,
     d:['Nằm rình bất động hàng giờ, răng nanh to, đớp xong là nuốt chửng.','Waits motionless for hours, then bites with huge fangs.']},
-  jaguar:{tier:1,n:['Cá báo đốm','Jaguar cichlid'],price:600,starve:8,cap:14,grow:200,min:.5,max:1.15,spd:1.1,beh:'dash',len:180,h:.44,mx:.45,nose:3,
+  jaguar:{tier:2,n:['Cá báo đốm','Jaguar cichlid'],price:1040,starve:8,cap:14,grow:200,min:.5,max:1.15,spd:1.1,beh:'dash',len:180,h:.44,mx:.45,nose:3,
     c:{back:'#4a4636',mid:'#c8bc8a',belly:'#eee4c4',fin:'#8a7e56',tail:'#7a7050',eye:'#d8a030',ink:'#26241a'},pat:'dspots',tail:'round',teeth:1,jaw:1.2,
     d:['Giữ lãnh thổ rất gắt, đuổi cả cá to hơn, miệng thò ra đớp mồi xa.','Very territorial; shoots its jaw out to grab prey.']},
-  payara:{tier:3,n:['Cá ma cà rồng','Payara'],price:8000,starve:5,cap:12,grow:220,min:.5,max:1.2,spd:1.5,beh:'cruise',len:220,h:.26,mx:.48,nose:2,
+  payara:{tier:3,n:['Cá ma cà rồng','Payara'],price:9200,starve:5,cap:12,grow:220,min:.5,max:1.2,spd:1.5,beh:'cruise',len:220,h:.26,mx:.48,nose:2,
     c:{back:'#5a6672',mid:'#c8d2d8',belly:'#f2f4f2',fin:'#9aa6b0',tail:'#7a8894',eye:'#e0c040',ink:'#2c3238'},pat:'speck',tail:'fork',teeth:4,jaw:1.25,
     d:['Hai răng nanh dài như ma cà rồng, bơi nhanh không nghỉ, đói rất nhanh.','Two long vampire fangs; fast, restless and always hungry.']}});
 // bản 205: thêm 5 loài nước ngọt có bán ở VN
 Object.assign(TK_SP,{
-  tre:{tier:0,n:['Cá trê vàng','Walking catfish'],price:40,starve:14,cap:12,grow:180,min:.5,max:1.1,spd:.7,beh:'bottom',len:190,h:.2,mx:.38,nose:2,
+  tre:{tier:0,n:['Cá trê vàng','Walking catfish'],price:68,starve:14,cap:12,grow:180,min:.5,max:1.1,spd:.7,beh:'bottom',len:190,h:.2,mx:.38,nose:2,
     c:{back:'#5a4a2a',mid:'#a88c4a',belly:'#e8d8a8',fin:'#6a5634',tail:'#5e4c30',eye:'#d8c070',ink:'#2a2418'},pat:'speck',tail:'round',teeth:0,jaw:1,barbel:2,
     d:['Cá đồng trâu bò, có râu, đêm mới đi kiếm ăn, ngoi lên đớp khí được.','A tough paddy catfish with whiskers that hunts at night and gulps air.']},
-  chach:{tier:0,n:['Cá chạch lấu','Tire track eel'],price:36,starve:12,cap:12,grow:220,min:.5,max:1.3,spd:.5,beh:'bottom',len:240,h:.1,mx:.4,nose:0,
+  chach:{tier:0,n:['Cá chạch lấu','Tire track eel'],price:52,starve:12,cap:12,grow:220,min:.5,max:1.3,spd:.5,beh:'bottom',len:240,h:.1,mx:.4,nose:0,
     c:{back:'#4a3a26',mid:'#8a6a42',belly:'#d8c49a',fin:'#5a4630',tail:'#4e3c28',eye:'#d0a040',ink:'#241c12'},pat:'zig',tail:'round',teeth:0,jaw:.8,snout:1,
     d:['Thân dài như lươn, vùi mình dưới cát chỉ ló đầu, đêm ra rúc mồi.','Long and eel-like; buries itself in sand and hunts at night.']},
-  kim:{tier:0,n:['Cá kìm nước ngọt','Freshwater needlefish'],price:100,starve:7,cap:8,grow:150,min:.5,max:1.1,spd:1.3,beh:'lurktop',len:200,h:.09,mx:.5,nose:0,
+  kim:{tier:0,n:['Cá kìm nước ngọt','Freshwater needlefish'],price:120,starve:7,cap:8,grow:150,min:.5,max:1.1,spd:1.3,beh:'lurktop',len:200,h:.09,mx:.5,nose:0,
     c:{back:'#5a6a5a',mid:'#b8c4b0',belly:'#eef0e6',fin:'#7a8a72',tail:'#6a7a64',eye:'#d8d0a0',ink:'#2a302a'},pat:'line',tail:'round',teeth:3,jaw:1.5,snout:1,
     d:['Mỏ dài nhọn đầy răng, lơ lửng sát mặt nước rồi phóng ngang đớp cá nhỏ.','A long toothy beak; hangs under the surface and snaps sideways at small fish.']},
-  shovel:{tier:1,n:['Cá hồng vỹ mỏ vịt','Redtail tiger shovelnose'],price:520,starve:12,cap:18,grow:280,min:.5,max:1.35,spd:.7,beh:'bottom',len:240,h:.2,mx:.36,nose:1,
+  shovel:{tier:1,n:['Cá hồng vỹ mỏ vịt','Redtail tiger shovelnose'],price:800,starve:12,cap:18,grow:280,min:.5,max:1.35,spd:.7,beh:'bottom',len:240,h:.2,mx:.36,nose:1,
     c:{back:'#3c3a36',mid:'#8a8478',belly:'#f2eee2',fin:'#c25a34',tail:'#c84a2a',eye:'#d0c890',ink:'#22201c'},pat:'dspots',tail:'fork',teeth:0,jaw:1.1,barbel:2,snout:1,
     d:['Lai giữa lăng đuôi đỏ và cá mỏ vịt, đầu dẹt như mỏ vịt, râu dài, ăn khỏe.','A redtail and shovelnose hybrid with a flat duck-bill head and long whiskers.']},
-  arapaima:{tier:3,n:['Cá hải tượng','Arapaima'],price:9200,starve:10,cap:24,grow:400,min:.45,max:1.5,spd:.6,beh:'surface',len:260,h:.2,mx:.4,nose:-2,
+  arapaima:{tier:3,n:['Cá hải tượng','Arapaima'],price:12000,starve:10,cap:24,grow:400,min:.45,max:1.5,spd:.6,beh:'surface',len:260,h:.2,mx:.4,nose:-2,
     c:{back:'#3e4a3a',mid:'#8a9470',belly:'#d8d0b0',fin:'#5a5a40',tail:'#a8382a',eye:'#d0a040',ink:'#22261c'},pat:'scales',tail:'round',teeth:0,jaw:1.05,
     d:['Một trong những loài cá nước ngọt to nhất thế giới, vảy viền đỏ, phải ngoi lên thở.','One of the largest freshwater fish; red-edged scales, must breathe air.']}});
 Object.assign(TK_HAB,{tre:{act:'night',shy:.5,terr:0,air:1},chach:{act:'night',shy:.8,terr:0},kim:{act:'day',shy:.6,terr:0},shovel:{act:'night',shy:.4,terr:0},arapaima:{act:'day',shy:.3,terr:0,air:1}});
@@ -1068,7 +1068,7 @@ function tkGiftRoll(d){const r=tkRng('kotsu-gift|'+d);let x=r()*100,t=0;while(t<
   if(t===2)return y<.5?fish([1]):coin(200000,350000);
   return y<.5?fish([2,3]):coin(800000,1200000)}
 function tkGift(){const d=dayKey(),M=S.tank&&S.tank.fish?S.tank:tank();if((M.rwd||{})[d])return null;const g=Object.assign(tkGiftRoll(d),{at:Date.now()}),now=Date.now();
-  if(g.fish){const f={sp:g.sp,m:g.m,name:'',born:now,eat:g.eat,fat:.7,fa:now,mt:now};if(tkLiveN(M)>=TK_MAXN||tkO2Load(M)+tkLoad(f)>tkCap(M)*.9){g.fish=0;g.full=1;g.k='c';g.n=Math.round(tkPrice(g.sp,g.m)/1000)*1000/TK_XU}else{M.fish=Object.assign({},M.fish,{['g'+(Date.parse(d)||0).toString(36)]:f});if(TKV)setTimeout(()=>TKV.sync())}}
+  if(g.fish){const f={sp:g.sp,m:g.m,name:'',born:now,eat:g.eat,fat:.7,fa:now,mt:now};if(tkLiveN(M)>=TK_MAXN||tkO2Load(M)+tkLoad(f)>tkCap(M)*.9){g.fish=0;g.full=1;g.k='c';g.n=Math.round(tkPrice(g.sp,g.m)/TK_MARK/1000)*1000/TK_XU}else{M.fish=Object.assign({},M.fish,{['g'+(Date.parse(d)||0).toString(36)]:f});if(TKV)setTimeout(()=>TKV.sync())}}
   if(g.k==='c')tkCat('qua',()=>tkBook(M,'earn',g.n*TK_XU));
   M.rwd=Object.assign({},M.rwd,{[d]:g});M.mt=now;save();return g}
 function tkGiftTxt(g){if(g.fish)return tkFname(g.sp,g.m)+L(' (đã thả vào bể)',' (added to the tank)');if(g.k==='c')return XU(g.n*TK_XU)+'đ'+(g.full?L(` (bể hết chỗ nên đổi ${tkFname(g.sp,g.m)} ra tiền)`,` (tank full, ${tkFname(g.sp,g.m)} paid as coins)`):'');
@@ -1077,7 +1077,7 @@ function tkGiftTxt(g){if(g.fish)return tkFname(g.sp,g.m)+L(' (đã thả vào b�
 const TK_DIG=1; // số ngày để tiêu hết một bụng no
 // nước bể: bẩn dần theo lượng cá, mồi thừa tan ra, mỗi lần cho ăn. Bẩn thì cá chậm lớn, gầy nhanh hơn. Thay nước tốn ít xu.
 // máy lọc: mỗi cấp làm nước bẩn chậm hơn; nâng cấp dần
-const TK_FILTER0=[{k:1,n:['Không có lọc','No filter']},{k:.6,n:['Lọc bông','Sponge filter'],pr:120,d:['Nước bẩn chậm hơn khoảng 40%.','Water gets dirty ~40% slower.']},{k:.35,n:['Lọc treo','Hang-on filter'],pr:300,d:['Nước bẩn chậm hơn khoảng 65%.','~65% slower.']},{k:.18,n:['Lọc thùng','Canister filter'],pr:700,d:['Nước bẩn chậm hơn khoảng 80%, hợp bể đông cá.','~80% slower, for crowded tanks.']}];
+const TK_FILTER0=[{k:1,n:['Không có lọc','No filter']},{k:.6,n:['Lọc vi sinh hồ','Pond bio filter'],pr:600,d:['Nước bẩn chậm hơn khoảng 40%.','Water gets dirty ~40% slower.']},{k:.35,n:['Lọc thác hồ lớn','Pond waterfall filter'],pr:1800,d:['Nước bẩn chậm hơn khoảng 65%.','~65% slower.']},{k:.18,n:['Lọc thùng áp lực','Pressure canister filter'],pr:5200,d:['Nước bẩn chậm hơn khoảng 80%, hợp bể đông cá.','~80% slower, for crowded tanks.']}];
 const TK_FILTER=TK_FILTER0.map(x=>x.pr?Object.assign({},x,{pr:x.pr*TK_XU}):x);
 function tkWater(now){const T=tkCurObj(),w=T.water||{d:0,at:Date.now()};now=now||Date.now();let r=0;Object.values(T.fish||{}).forEach(f=>{if(!f.del&&!f.dead)r+=(TK_SP[f.sp]||TK_SP.piranha).len*tkSize(f)/150*.06;else if(f.dead&&!f.del)r+=.15});
   TK_PK.forEach(k=>r+=tkPinN(T,k)*(k==='lw'?.003:.004)); // bản 251: trùn chỉ thừa chết nhanh, làm bẩn nước gấp 3 trướcr*=(TK_FILTER[T.filter|0]||TK_FILTER[0]).k;
@@ -1137,7 +1137,7 @@ function tkFeederTick(){const T=tank(),F=T.feeder;if(!F||!F.own||!F.on)return;co
     let need=Math.max(1,(.85-b)*sp.cap),got=0,j=0;for(const k of ['l','lw','lg','lc','lt','lp','lr','lf'].sort((a,b)=>tkFits(f.sp,b)-tkFits(f.sp,a))){if(!tkMouthOK(f,k)||tkPicky(f,k,t))continue;while(need>0&&tkSum(T,k)>0){tkAte(T,'fd-'+id+'-'+Math.floor(t/6e4)+'-'+(j++),k,now);used++;got+=TK_PREY[k].val;need-=TK_PREY[k].val}}if(!got)continue;
     f.fat=Math.max(0,tkFat(f,t));f.bel=Math.min(1,b+got/sp.cap);f.fa=t;f.eat=(f.eat||0)+got*.8;f.mt=now}}
   F.last=F.last+days*D;T.feeder=Object.assign({},F);T.fish=Object.assign({},T.fish);T.mt=now;save();if(used)tkNote(L(`Máy cho ăn đã thả ${used} mồi sống cho cá`,`Auto feeder used ${used} live prey`))}
-const TK_FEEDER=250*TK_XU;
+const TK_FEEDER=480*TK_XU;
 // cảnh báo trước khi mua: cá trong bể có thể ăn con mới, con mới lớn lên có thể ăn cá khác, hay đánh nhau
 function tkRisk(spk){const T=tank(),now=Date.now(),sp=TK_SP[spk],nl=sp.len*sp.min,nmax=sp.len*sp.max,h=tkHab(spk),out=[];const live=Object.values(T.fish).filter(f=>!f.del&&!f.dead);
   const eat=[],prey=[],fight=[];live.forEach(f=>{const s2=TK_SP[f.sp]||TK_SP.piranha,l=s2.len*tkSize(f),nm=f.name||tkFname(f.sp,f.m);if(f.sp!==spk||tkHab(f.sp).cann){if(nl<l*.45)eat.push(nm);if(l<nmax*.45)prey.push(nm)}
@@ -1238,7 +1238,7 @@ function tkStow(k){const T=tank(),now=Date.now(),R=tkKhoRoot();const id=Object.k
   T.items=Object.assign({},T.items,{[id]:Object.assign({},T.items[id],{del:1,mt:now})});T.mt=now;R.kho=Object.assign({},R.kho,{['k'+now.toString(36)+Math.random().toString(36).slice(2,5)]:{k,mt:now}});R.mt=now;
   if(R!==S.tank)S.tank2=Object.assign({},S.tank2);save();if(TKV)TKV.redrawItems();tkPanel()}
 function tkUnstow(k){const T=tank(),now=Date.now(),R=tkKhoRoot();const id=Object.keys((R&&R.kho)||{}).find(i=>!R.kho[i].del&&R.kho[i].k===k);if(!id)return;
-  if(k==='air'&&tkAirN(T)>=2){toast(L('Bể này đã có 2 cục sủi khí rồi.','This tank already has 2 air stones.'));return}
+  if(k==='air'&&tkAirN(T)>=2){toast(L('Bể này đã có 2 máy sục khí rồi.','This tank already has 2 air stones.'));return}
   R.kho=Object.assign({},R.kho,{[id]:{k,del:1,mt:now}});R.mt=now;T.items=Object.assign({},T.items,{['i'+now.toString(36)+Math.random().toString(36).slice(2,4)]:{k,x:.1+Math.random()*.8,mt:now}});T.mt=now;
   if(R!==S.tank)S.tank2=Object.assign({},S.tank2);save();if(TKV)TKV.redrawItems();tkPanel()}
 // bản 258: một nút chữa hết cá bệnh, miễn trong kho có đúng thuốc
@@ -1282,10 +1282,12 @@ function tkLeft(f){return Math.max(0,(tkDeathAt(f)-Date.now())/864e5)}
 // bản 184: giá theo cỡ như chợ cá cảnh thật: bán lại cá vừa mua được ~50%, cá càng dài giá càng lên theo bình phương chiều dài
 // bản 213: giá theo chiều dài thật, như bảng giá theo cỡ của tiệm (hải tượng 10cm 2,2tr → 65cm ~10tr): giá ≈ giá cỡ nhỏ nhất × (dài/dài lúc mua)^0,9
 const tkLenMul=(spk,size)=>{const sp=TK_SP[spk]||TK_SP.piranha,c0=(TK_CM[spk]||[sp.len*sp.min/10])[0];return Math.pow(Math.max(.05,tkCm(spk,size)/c0),.9)};
-// bán lại: cá mới mua bán được nửa giá, nuôi tới đâu giá lên theo cỡ tới đó, lớn hết cỡ thì bằng giá tiệm bán con cỡ đó
-const tkSizeMul=(spk,g)=>{const sp=TK_SP[spk]||TK_SP.piranha,s=sp.min+g*(sp.max-sp.min);return tkLenMul(spk,s)*(.5+.5*g)};
+// bán lại: giá trị = giá tiệm bán con cùng cỡ chia TK_MARK, nuôi lớn tới đâu giá lên tới đó
+/* bản 267 (ý Nhân): giá cửa hàng = giá trị x TK_MARK, nên mua về bán ngay bị lỗ; nuôi lớn thì giá trị lên theo cỡ, cá tự đẻ bán là lời */
+const TK_MARK=1.5;
+const tkSizeMul=(spk,g)=>{const sp=TK_SP[spk]||TK_SP.piranha,s=sp.min+g*(sp.max-sp.min);return tkLenMul(spk,s)/TK_MARK};
 function tkValue(f){if(f.dead)return 0;const sp=TK_SP[f.sp]||TK_SP.piranha;const g=tkGrowP(f),v=Math.max(0,tkFat(f));const base=tkPrice(f.sp,f.m||'base');
-  return Math.max(1000,Math.round(base*tkLenMul(f.sp,tkSize(f))*(.5+.5*g)*(v>=.6?1:.45+.55*v/.6)*tkMarket(f.sp).m*(f.sick?.5:1)*(f.hurt&&Date.now()-f.hurt<3*tkD()?.7:1)/1000)*1000)}
+  return Math.max(1000,Math.round(base/TK_MARK*tkLenMul(f.sp,tkSize(f))*(v>=.6?1:.45+.55*v/.6)*tkMarket(f.sp).m*(f.sick?.5:1)*(f.hurt&&Date.now()-f.hurt<3*tkD()?.7:1)/1000)*1000)}
 // gộp hai bản bể cá từ hai máy: phần kiếm/tiêu của máy nào thì máy đó quyết, cá và đồ lấy bản sửa sau
 function mergeTank(a,b){if(!a||!a.fish)return b;if(!b||!b.fish)return a;
   const o=Object.assign({},b,a);const led=(x,y)=>{const r={};const ks=new Set([...Object.keys(x||{}),...Object.keys(y||{})]);ks.forEach(d=>{{const p=(x||{})[d]||{},q=(y||{})[d]||{};r[d]={};new Set([...Object.keys(p),...Object.keys(q)]).forEach(k=>r[d][k]=Math.max(+p[k]||0,+q[k]||0))}});return r};
@@ -1769,7 +1771,7 @@ function tankScreen(){tkComp();try{if(typeof SYNC!=='undefined'&&SYNC.run&&Date.
   tkInv();tkPanel()}
 function tkWashPop(){const p=$('#tkwpop');if(!p)return;const T=tank(),d=tkWater(),c=tkWaterCost(),F=TK_FILTER[T.filter|0],pin=TK_PK.reduce((a,k)=>a+tkPinN(T,k),0),cl=Math.round((1-d)*100);
   p.innerHTML=`<div class="tkpp-h">${L('Độ trong của nước','Water clarity')}</div><div class="tkwp"><div class="tkwp-n"><b>${cl}%</b><span>${tkWaterLbl(d)}</span></div><div class="tkwp-bar"><i style="width:${cl}%;background:${d>=.5?'#c9a24a':'#3aa7dc'}"></i></div>
-   ${(()=>{const n=tkLiveN(T),ld=tkO2Load(T),fr=Object.values(T.fish).filter(f=>!f.del&&!f.dead&&f.fry&&tkLoad(f)<1).length,cap=tkCap(T),a=tkAirN(T),o=Math.round(Math.min(1,cap/Math.max(.001,ld))*100);return `<div class="tkpp-h" style="margin-top:12px">${L('Oxy trong nước','Oxygen')}</div><div class="tkwp-n"><b>${o}%</b><span>${ld>cap+1e-6?L('Thiếu oxy, cá phải ngoi lên thở','Low oxygen, fish gasp at the surface'):L('Đủ oxy','Enough oxygen')}</span></div><div class="tkwp-bar"><i style="width:${o}%;background:${ld>cap+1e-6?'#e0675a':'#3aa7dc'}"></i></div><div class="tiny">${L(`Đang nuôi ${n} con, tính oxy như ${tkKgTxt(ld)} cá; nước đủ cho ${tkKgTxt(cap)} (${a} cục sủi khí, mỗi cục +${TK_O2AIR} kg, tối đa 2). Cá càng to càng tốn oxy; loài thở được khí trời chỉ tính 1/5.`,`${n} fish${fr?` (${fr} fry)`:''}, using ${Math.round(ld*10)/10}/${cap} oxygen (${a} air stones, +3 each, max 2).`)}</div>`})()}
+   ${(()=>{const n=tkLiveN(T),ld=tkO2Load(T),fr=Object.values(T.fish).filter(f=>!f.del&&!f.dead&&f.fry&&tkLoad(f)<1).length,cap=tkCap(T),a=tkAirN(T),o=Math.round(Math.min(1,cap/Math.max(.001,ld))*100);return `<div class="tkpp-h" style="margin-top:12px">${L('Oxy trong nước','Oxygen')}</div><div class="tkwp-n"><b>${o}%</b><span>${ld>cap+1e-6?L('Thiếu oxy, cá phải ngoi lên thở','Low oxygen, fish gasp at the surface'):L('Đủ oxy','Enough oxygen')}</span></div><div class="tkwp-bar"><i style="width:${o}%;background:${ld>cap+1e-6?'#e0675a':'#3aa7dc'}"></i></div><div class="tiny">${L(`Đang nuôi ${n} con, tính oxy như ${tkKgTxt(ld)} cá; nước đủ cho ${tkKgTxt(cap)} (${a} máy sục khí, mỗi máy +${TK_O2AIR} kg, tối đa 2). Cá càng to càng tốn oxy; loài thở được khí trời chỉ tính 1/5.`,`${n} fish${fr?` (${fr} fry)`:''}, using ${Math.round(ld*10)/10}/${cap} oxygen (${a} air stones, +3 each, max 2).`)}</div>`})()}
    <div class="tiny">${L(`Máy lọc: ${F.n[0].toLowerCase()}.`,`Filter: ${F.n[1].toLowerCase()}.`)}${pin?' '+L(`${pin} mồi đang bơi trong bể cũng làm nước bẩn thêm.`,`${pin} prey in the tank add dirt.`):''}</div>
    ${cl>=97?`<button class="btn bee sm" disabled style="width:100%;margin-top:10px;opacity:.55">${L('Nước còn trong, chưa cần thay','Water is clean')}</button>`:`<button class="btn bee sm" id="tkwgo" style="width:100%;margin-top:10px">${L(`Thay nước · ${XU(c)}đ`,`Change water · ${XU(c)} coins`)}</button>`}</div>`;
   if($('#tkwgo'))$('#tkwgo').onclick=e=>{e.stopPropagation();p.classList.remove('open');if(TKWASH)TKWASH()}}
@@ -1939,7 +1941,7 @@ function tkPanel(){tkInv();const p=$('#tkpanel');if(!p)return;const T=tank(),now
     const sub=[['today',tkShopSlot().g>1?L('Hàng đợt này','This round'):L('Hàng hôm nay','Today')],['prey',L('Mồi sống','Live prey')],['med',L('Thuốc','Medicine')]];if(!sub.some(x=>x[0]===TKSHOP))TKSHOP='today';
     const fishDesc=spk=>{const sp=TK_SP[spk]||TK_SP.piranha,hard=(+tkCfg().hard||1)/tkGs(),r=tkRisk(spk);return `<div class="tkchips">${tkChip('ruler',tkCmTxt(TK_CM[Object.keys(TK_SP).find(x=>TK_SP[x]===sp)]?.[1]||sp.len*sp.max/10),'',L('Dài tối đa','Max length'))}${tkChip('bolt',sp.spd>=1.25?L('Nhanh','Fast'):sp.spd>=.8?L('Vừa','Medium'):L('Chậm','Slow'),'',L('Tốc độ bơi','Swim speed'))}${tkChip('clock',tkDurMs(sp.starve*hard*864e5),'',L('Nhịn đói được bao nhiêu ngày','Days it survives without food'))}</div><details class="tkdet ${r.length?'risk':''}"><summary>${r.length?TKI.bite+L(`${r.length} rủi ro trong bể này`,`${r.length} risks in this tank`):L('Tập tính','Behaviour')}</summary>${r.length?`<ul>${r.map(t=>`<li>${t}</li>`).join('')}</ul>`:''}${tkSpChips(spk)}</details>`};
     let body='';
-    if(TKSHOP==='today')body=`<div class="tksub"><span class="tkcd" id="tkcd"></span>${tkFull(T)?`<span class="tkfull">${tkLiveN(T)<TK_MAXN?L(`Oxy chỉ đủ cho khoảng ${tkKgTxt(tkCap(T))} cá, bể đang có ${tkKgTxt(tkO2Load(T))}. Thêm sủi khí (mỗi cục +${TK_O2AIR} kg) hoặc bán bớt cá`,`Oxygen is used up. Add an air stone or sell a fish`):L(`Bể đã đủ ${TK_MAXN} con, bán bớt mới mua thêm cá được`,`Tank is full (${TK_MAXN}); sell one to buy more`)}</span>`:`<span>${SL.g>1?L(`${O.length} món mỗi đợt, ${Math.round(24/SL.g*10)/10} giờ đổi một lần, mua rồi thì hết`,`${O.length} items per round, new every ${24/SL.g}h`):L(`${O.length} món mỗi ngày, mua rồi thì hết`,`${O.length} items a day, each sells once`)}</span>`}</div>
+    if(TKSHOP==='today')body=`<div class="tksub"><span class="tkcd" id="tkcd"></span>${tkFull(T)?`<span class="tkfull">${tkLiveN(T)<TK_MAXN?L(`Oxy chỉ đủ cho khoảng ${tkKgTxt(tkCap(T))} cá, bể đang có ${tkKgTxt(tkO2Load(T))}. Thêm máy sục khí (mỗi máy +${TK_O2AIR} kg) hoặc bán bớt cá`,`Oxygen is used up. Add an air stone or sell a fish`):L(`Bể đã đủ ${TK_MAXN} con, bán bớt mới mua thêm cá được`,`Tank is full (${TK_MAXN}); sell one to buy more`)}</span>`:`<span>${SL.g>1?L(`${O.length} món mỗi đợt, ${Math.round(24/SL.g*10)/10} giờ đổi một lần, mua rồi thì hết`,`${O.length} items per round, new every ${24/SL.g}h`):L(`${O.length} món mỗi ngày, mua rồi thì hết`,`${O.length} items a day, each sells once`)}</span>`}</div>
      <div class="tkgrid">${O.map((o,i)=>{const gone=sold.has('s'+i);
        if(o.kind==='fish'){const A=tkArt(o.sp,.8,false,o.m);return card(`<div class="tkfp sm ${o.t>=3?'tk-leg':''}" style="transform:scale(${(.75+.35*(o.g||0)).toFixed(2)})"><img src="${A.tail}"><img src="${A.body}"><img src="${A.jaw}"></div>`,tierB(o.t)+tkFname(o.sp,o.m),`<div class="tkchips">${tkChip('ruler',(o.g<.2?L('Cá con','Juvenile'):o.g<.62?L('Cỡ vừa','Medium'):L('Cỡ lớn','Large'))+' · '+o.cm+' cm','',L('Cỡ lúc mua','Size now'))}</div>`+fishDesc(o.sp),o.price,`data-tkbuy="${i}" ${gone||tkFull(T)?'disabled':''}`,gone?L('Đã mua','Bought'):'',`tier${o.t}${gone?' gone':''}`)}
        const own=owned(o);return card(decoArt(o),tierB(o.t)+L(decoName(o)[0],decoName(o)[1]),o.kind==='feeder'?L('Thiết bị: mỗi ngày tự thả mồi trong kho cho cá đói, kể cả khi tắt app.','Equipment: feeds hungry fish from your stock daily.'):o.kind==='filter'?L('Thiết bị: '+TK_FILTER[o.lv].d[0],'Equipment: '+TK_FILTER[o.lv].d[1]):o.kind==='it'&&o.k==='air'?L(`Thêm oxy: mỗi cục cho nuôi thêm khoảng ${TK_O2AIR} kg cá (tối đa 2 cục có tác dụng).`,'Adds oxygen: +'+TK_O2AIR+' kg of fish per stone (max 2).'):o.kind==='it'?L('Đồ trang trí, kéo trong bể để đổi chỗ.','Decor, drag it around the tank.'):o.kind==='light'?L('Đèn bể, đổi màu nước.','Tank light.'):L('Cát nền.','Sand.'),o.price,`data-tkbuy="${i}" ${gone||own?'disabled':''}`,gone?L('Đã mua','Bought'):own?L('Đã có','Owned'):'',`tier${o.t}${gone?' gone':''}`)}).join('')}</div>`;
@@ -1952,7 +1954,7 @@ function tkPanel(){tkInv();const p=$('#tkpanel');if(!p)return;const T=tank(),now
     const pay=(pr,cat)=>{if(tkSum(tank(),'c')<pr){toast(L('Chưa đủ tiền','Not enough coins'));return false}tkCat(cat||'hang',()=>tkAdd('spent','c',pr));TKSND.play('buy');return true};
     const mark=k=>{const W=tkOwner()||T;W.sold=Object.assign({},W.sold);W.sold[day]=[...new Set([...(W.sold[day]||[]),k])];W.mt=Date.now()};
     const apply=(cls,re,k)=>{const v=$('#tkview');if(v)v.className=v.className.replace(re,cls+k)};
-    $$('[data-tkair]').forEach(b=>b.onclick=()=>{if(tkAirN(T)>=2||!pay(TK_IT.air.price*TK_XU,'tb'))return;const now=Date.now();T.items=Object.assign({},T.items,{['i'+now.toString(36)]:{k:'air',x:.1+Math.random()*.8,mt:now}});T.mt=now;save();if(TKV)setTimeout(()=>TKV.redrawItems());toast(L('Đã lắp sục khí','Air stone added'));tkPanel()});
+    $$('[data-tkair]').forEach(b=>b.onclick=()=>{if(tkAirN(T)>=2||!pay(TK_IT.air.price*TK_XU,'tb'))return;const now=Date.now();T.items=Object.assign({},T.items,{['i'+now.toString(36)]:{k:'air',x:.1+Math.random()*.8,mt:now}});T.mt=now;save();if(TKV)setTimeout(()=>TKV.redrawItems());toast(L('Đã lắp máy sục khí','Air pump added'));tkPanel()});
     $$('[data-tkfilter]').forEach(b=>b.onclick=()=>{const lv=+b.dataset.tkfilter,F=TK_FILTER[lv];if(!F||!pay(F.pr,'tb'))return;tkDirt(0);T.filter=lv;T.mt=Date.now();save();toast(L(`Đã lắp ${F.n[0].toLowerCase()}`,`${F.n[1]} installed`));tkPanel();tkInv()});
     $$('[data-tkfeed]').forEach(b=>b.onclick=()=>{if((T.feeder||{}).own||!pay(TK_FEEDER,'tb'))return;T.feeder={own:1,on:1,last:Date.now()};T.mt=Date.now();save();toast(L('Đã lắp máy cho ăn tự động','Auto feeder installed'));tkPanel()});
     $$('[data-tkbm]').forEach(b=>b.onclick=()=>{const k=b.dataset.tkbm;if(!pay(TK_MED[k].price,'thuoc'))return;tkAdd('earn',k,1);T.mt=Date.now();save();toast(L(`Đã mua ${TK_MED[k].n[0].toLowerCase()}`,`Bought ${TK_MED[k].n[1].toLowerCase()}`));tkPanel()});
@@ -1986,7 +1988,7 @@ function tkPanel(){tkInv();const p=$('#tkpanel');if(!p)return;const T=tank(),now
       sec(L('Thiết bị','Equipment'),L('Gắn với từng bể','Per tank'),[
         it(img('feeder'),L('Máy cho ăn tự động','Auto feeder'),1,L('Mỗi ngày tự thả mồi sống trong kho cho con nào bụng còn dưới nửa, kể cả khi tắt app.','Feeds hungry fish from your live prey every day, even when the app is closed.'),FD.own?(FD.on===0?L('Đã có, đang tắt','Owned, off'):L('Đã có, đang chạy','Owned, running')):where,!!FD.own),
         ...[1,2,3].map(l=>it(img('f'+l),L(TK_FILTER[l].n[0],TK_FILTER[l].n[1]),l-1,L(TK_FILTER[l].d[0],TK_FILTER[l].d[1]),lv===l?L('Đang lắp trong bể này','Installed'):lv>l?L('Đã có lọc tốt hơn','A better filter is installed'):where,lv>=l)),
-        it(img('air'),L('Sủi khí','Air stone'),TK_DTIER.air||0,L(`Thêm oxy, mỗi cục cho nuôi thêm khoảng ${TK_O2AIR} kg cá (tối đa 2 cục). Bể này oxy đủ cho ${tkKgTxt(tkCap(T))} cá, đang dùng ${tkKgTxt(tkO2Load(T))}.`,`+3 fish per stone (max 2). Room for ${tkCap(T)}, ${tkLiveN(T)} now.`),cnt('air')?L(`Có ${cnt('air')} cục trong bể`,`${cnt('air')} in tank`):where,cnt('air')>0)])+
+        it(img('air'),L('Sủi khí','Air stone'),TK_DTIER.air||0,L(`Thêm oxy, mỗi máy cho nuôi thêm khoảng ${TK_O2AIR} kg cá (tối đa 2 cục). Bể này oxy đủ cho ${tkKgTxt(tkCap(T))} cá, đang dùng ${tkKgTxt(tkO2Load(T))}.`,`+3 fish per stone (max 2). Room for ${tkCap(T)}, ${tkLiveN(T)} now.`),cnt('air')?L(`Có ${cnt('air')} cục trong bể`,`${cnt('air')} in tank`):where,cnt('air')>0)])+
       sec(L('Trang trí','Decor'),L('Kéo trong bể để đổi chỗ','Drag them around the tank'),Object.keys(TK_IT).filter(k=>k!=='air').map(k=>it(img(k),L(TK_IT[k].n[0],TK_IT[k].n[1]),TK_DTIER[k]||0,TK_IT[k].kind==='plant'?L('Cây thủy sinh.','Aquatic plant.'):L('Đá, lũa trang trí.','Rock or wood.'),cnt(k)?L(`Có ${cnt(k)} trong bể`,`${cnt(k)} in tank`):where,cnt(k)>0)))+
       sec(L('Đèn','Lights'),L('Đã mua thì bấm để đổi','Tap an owned one to switch'),Object.keys(TK_LIGHT).map(k=>{const own=(T.lights||['day']).includes(k)||k==='day';return it(`<i class="tkswl tk-l-${k}"></i>`,L(TK_LIGHT[k].n[0],TK_LIGHT[k].n[1]),k==='day'?null:TK_DTIER[k]||0,L('Đổi màu nước trong bể.','Changes the water colour.'),T.light===k||(!T.light&&k==='day')?L('Đang dùng','In use'):own?L('Đã có','Owned'):where,own,own&&(T.light||'day')!==k?`<button class="btn line sm" data-tkul="${k}">${L('Dùng đèn này','Use it')}</button>`:'')}))+
       sec(L('Cát nền','Sand'),L('Đã mua thì bấm để đổi','Tap an owned one to switch'),Object.keys(TK_SAND).map(k=>{const own=(T.sands||['light']).includes(k)||k==='light';return it(`<i class="tkswl tk-s-${k} sand"></i>`,L(TK_SAND[k].n[0],TK_SAND[k].n[1]),k==='light'?null:TK_DTIER[k]||0,L('Lớp cát dưới đáy bể.','The tank floor.'),(T.sand||'light')===k?L('Đang dùng','In use'):own?L('Đã có','Owned'):where,own,own&&(T.sand||'light')!==k?`<button class="btn line sm" data-tkus="${k}">${L('Dùng cát này','Use it')}</button>`:'')}))+
