@@ -762,7 +762,7 @@ const tkFname=(sp,m)=>{const a=TK_SP[sp]||TK_SP.piranha,b=TK_MORPH[m]||TK_MORPH.
 // hàng trong ngày: sinh theo hạt là ngày, nên máy nào cũng thấy cùng 4 con cá và 2 món trang trí
 function tkRng(seed){let h=2166136261;for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619)}return ()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296}}
 // k = số đợt hàng mỗi ngày; đổi hàng nhanh gấp k thì đồ hiếm ra ít đi k lần, để tính cả ngày vẫn như cũ
-function tkOffers(day,k){k=Math.max(1,k||1);const r=tkRng('kotsu-shop|'+day);const W=[0,30/k,11/k,3/k];W[0]=100-W[1]-W[2]-W[3];const fishAll=[];tkSpLive().forEach(sp=>Object.keys(TK_MORPH).forEach(m=>fishAll.push({kind:'fish',sp,m,t:tkTier(sp,m),price:tkPrice(sp,m)})));
+function tkOffers(day,k){k=Math.max(1,k||1);const r=tkRng('kotsu-shop|'+day);const W=[50,34,12.5,3.5]; // bản 263 (Nhân xin): mỗi ô 50% Thường, 34% Hiếm, 12,5% Quý, 3,5% Huyền thoại, không chia theo số đợtconst fishAll=[];tkSpLive().forEach(sp=>Object.keys(TK_MORPH).forEach(m=>fishAll.push({kind:'fish',sp,m,t:tkTier(sp,m),price:tkPrice(sp,m)})));
   const decAll=[...Object.keys(TK_IT).map(k=>({kind:'it',k,t:TK_DTIER[k]||0,price:TK_IT[k].price*TK_XU})),...Object.keys(TK_LIGHT).filter(k=>k!=='day').map(k=>({kind:'light',k,t:TK_DTIER[k]||0,price:TK_LIGHT[k].price*TK_XU})),...Object.keys(TK_SAND).filter(k=>k!=='light').map(k=>({kind:'sand',k,t:TK_DTIER[k]||0,price:TK_SAND[k].price*TK_XU})),
     {kind:'feeder',k:'feeder',t:1,price:TK_FEEDER},...[1,2,3].map(lv=>({kind:'filter',k:'f'+lv,lv,t:lv-1,price:TK_FILTER[lv].pr}))];
   const out=[],same=(a,b)=>a.kind===b.kind&&a.sp===b.sp&&a.m===b.m&&a.k===b.k;
