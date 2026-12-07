@@ -1914,7 +1914,7 @@ body.tkviewing .deco,body.tkviewing nav{visibility:hidden}
 .tkgame .tksheet .tkshtabs button.mk-book{--c:#3d8fd6}
 #tkaltest{white-space:nowrap;flex:0 0 auto}
 @media (max-width:600px){
- .tkgame .tksheet .tkshtabs{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))}
+ .tkgame .tksheet .tkshtabs{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))}
  .tkgame .tksheet .tkshtabs button{flex-direction:column;gap:4px!important;padding:11px 2px 9px!important;font-size:12px!important;justify-content:center;white-space:nowrap}
  .tkgame .tksheet .tkshtabs button svg{width:18px;height:18px}
  .tkdex-g{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px}
@@ -2459,3 +2459,16 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 .jl-r b{font-size:17px}.jl-r b small{font-size:12px;opacity:.6;font-weight:600}
 .jl-r.low b{color:#c0505a}.jl-why{color:#c0505a}
 .jl-ref{display:flex;gap:12px;align-items:center;font-size:12px;opacity:.85;padding:0 0 4px}.jl-ref>span:first-child{opacity:.7}.jl-ref b{display:inline-block;min-width:20px;text-align:center;border-radius:6px;padding:0 4px;margin-left:2px}.jl-ref .gA{background:rgba(47,138,85,.15);color:#2f8a55}.jl-ref .gB{background:rgba(200,150,40,.15);color:#a8771a}.jl-ref .gC{background:rgba(192,80,90,.15);color:#c0505a}
+
+/* bản 258: kho cất vật phẩm, nút chữa hết */
+.tkgame .mk-kho{--c:#6b8f3a}.tkgame .tksheet .tkshtabs button.mk-kho{--c:#6b8f3a}
+.tkkho{display:grid;gap:8px}
+.tkkho-r{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.tkkho-r img{width:44px;height:44px;object-fit:contain;flex:0 0 auto}
+.tkkho-r b{display:block}.tkkho-r small{display:block;opacity:.75;font-size:12.5px}
+.tkkho-r .btn[disabled]{opacity:.4;pointer-events:none}
+@media (max-width:480px){.tkkho-r{flex-wrap:wrap}.tkkho-r .grow{flex:1 1 calc(100% - 60px)}.tkkho-r .btn{flex:1 1 40%}}
+.tkcureall{border-bottom:1.5px dashed rgba(0,0,0,.15)!important}
+.tkcureall b{color:#2c8a5a}
+.tkpill.k-cure{--pc1:#2c8a5a}
+.tkkho .tkkho-r.card{margin:0!important}
