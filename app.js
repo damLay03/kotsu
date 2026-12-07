@@ -1353,120 +1353,171 @@ function tkGeom(sp,fat){const x0=48,x1=200,Lb=x1-x0,hh=sp.h*Lb/2,ph=hh*.3;const 
   return {x0,x1,Lb,hh,ph,ht,hb,ny,top,bot,ty:x=>{const t=(x-x0)/Lb;return 70-prof(Math.max(0,Math.min(1,t)),ht,1)+ny*Math.pow(Math.max(0,t),6)},by:x=>{const t=(x-x0)/Lb;return 70+prof(Math.max(0,Math.min(1,t)),hb,2)+ny*Math.pow(Math.max(0,t),6)}}}
 function tkDefs(id,seed){return `<defs><filter id="w${id}" x="-10%" y="-20%" width="120%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="${seed}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/></filter>
   <filter id="g${id}"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="${seed+3}"/><feColorMatrix values="0 0 0 0 0.2  0 0 0 0 0.18  0 0 0 0 0.15  0 0 0 0.55 -0.12"/></filter></defs>`}
-function tkArt(spk,fat,dead,mk){const sp=TK_SP[spk]||TK_SP.piranha;mk=TK_MORPH[mk]?mk:'base';const q=Math.round(Math.max(0,Math.min(1,fat))*10)/10;const key=spk+'|'+mk+'|'+q+'|'+(dead?1:0);if(TKA[key])return TKA[key];
-  const c=Object.assign({},sp.c,TK_MORPH[mk].c),G=tkGeom(sp,q),{x0,x1,Lb,hh}=G,id=spk.slice(0,3)+mk.slice(0,2)+Math.round(q*10)+(dead?'d':''),seed=spk.length*7+3;
-  const body=tkSmooth(G.top)+' L'+tkSmooth(G.bot.slice().reverse()).slice(1)+' Z';
-  const clip=`<clipPath id="c${id}"><path d="${body}"/></clipPath>`;
-  // vây
-  // bản 202: vây có tia vây và mép sáng, trong mờ dần ra ngoài
-  let finN=0;const fin=(xa,xb,up,hgt,col,op)=>{const ya=up?G.ty(xa):G.by(xa),yb=up?G.ty(xb):G.by(xb),s=up?-1:1,fid='f'+id+(finN++);
-    const d=`M${xa},${ya+s*-1} C${xa+(xb-xa)*.2},${ya+s*hgt*1.1} ${xa+(xb-xa)*.75},${yb+s*hgt*1.25} ${xb+6},${yb+s*hgt*.55} Q${xb},${yb+s*2} ${xb-2},${yb-s*1} Z`;
-    const n=Math.max(3,Math.min(9,Math.round((xb-xa)/5))),rays=[...Array(n)].map((_,i)=>{const t=(i+.6)/(n+.4),bx0=xa+(xb-xa)*t,by0=ya+(yb-ya)*t,len=hgt*(1.05+.25*Math.sin(t*3.1))*(t<.85?1:.7);
-      return `M${bx0.toFixed(1)},${by0.toFixed(1)} L${(bx0+(xb-xa)*.14+hgt*.18).toFixed(1)},${(by0+s*len).toFixed(1)}`}).join(' ');
-    return `<defs><clipPath id="${fid}"><path d="${d}"/></clipPath><linearGradient id="${fid}g" x1="0" y1="${up?1:0}" x2="0" y2="${up?0:1}"><stop offset="0" stop-color="${col}" stop-opacity="${op}"/><stop offset="1" stop-color="${tkShade(col,.18)}" stop-opacity="${(op*.55).toFixed(2)}"/></linearGradient></defs>
-    <path d="${d}" fill="url(#${fid}g)"/><g clip-path="url(#${fid})"><path d="${rays}" stroke="${tkShade(col,-.35)}" stroke-width=".75" opacity=".55" fill="none"/></g><path d="${d}" fill="none" stroke="${c.ink}" stroke-opacity=".42" stroke-width=".85"/>`};
-  // bản 204: vây đặt theo giải phẫu thật từng loài (t=0 đuôi, t=1 mõm). kiểu: r tia mềm, s gai cứng, a vây mỡ, p vây bụng
-  const D={piranha:[[.4,.6,1,hh*.6,'r'],[.1,.15,1,hh*.16,'a'],[.08,.4,0,hh*.42,'r'],[.52,.58,0,hh*.3,'p']],
-    snakehead:[[.04,.7,1,hh*.4,'r'],[.04,.5,0,hh*.38,'r'],[.62,.68,0,hh*.28,'p']],
-    pike:[[.06,.2,1,hh*.66,'r'],[.06,.19,0,hh*.6,'r'],[.42,.48,0,hh*.42,'p']],
-    tiger:[[.48,.6,1,hh*.68,'r'],[.12,.16,1,hh*.18,'a'],[.12,.3,0,hh*.45,'r'],[.46,.52,0,hh*.38,'p']],
-    barracuda:[[.5,.6,1,hh*.8,'s'],[.16,.28,1,hh*.6,'r'],[.2,.3,0,hh*.55,'r']],
-    arowana:[[.02,.28,1,hh*.55,'r'],[.02,.42,0,hh*.6,'r'],[.5,.56,0,hh*.3,'p']],
-    goby:[[.48,.62,1,hh*.55,'s'],[.18,.42,1,hh*.5,'r'],[.16,.38,0,hh*.45,'r'],[.66,.76,0,hh*.35,'p']],
-    peacock:[[.42,.7,1,hh*.42,'s'],[.16,.42,1,hh*.62,'r'],[.14,.32,0,hh*.5,'r'],[.62,.7,0,hh*.42,'p']],
-    knife:[[.56,.61,1,hh*.28,'r'],[.0,.84,0,hh*.4,'r'],[.7,.74,0,hh*.15,'p']],
-    catfish:[[.58,.7,1,hh*.7,'r'],[.12,.28,1,hh*.32,'a'],[.12,.3,0,hh*.45,'r'],[.42,.5,0,hh*.42,'p']],
-    grouper:[[.42,.74,1,hh*.4,'s'],[.2,.42,1,hh*.48,'r'],[.18,.36,0,hh*.45,'r']],
-    datnoid:[[.44,.7,1,hh*.52,'s'],[.14,.44,1,hh*.5,'r'],[.12,.36,0,hh*.5,'s'],[.6,.68,0,hh*.42,'p']],
-    gar:[[.03,.16,1,hh*.95,'r'],[.03,.15,0,hh*.95,'r'],[.36,.42,0,hh*.6,'p']],
-    rodong:[[.4,.8,1,hh*.4,'s'],[.16,.4,1,hh*.48,'r'],[.14,.4,0,hh*.46,'s'],[.66,.72,0,hh*.4,'p']],
-    oscar:[[.42,.76,1,hh*.38,'s'],[.12,.42,1,hh*.5,'r'],[.12,.36,0,hh*.48,'r'],[.6,.68,0,hh*.42,'p']],
-    jaguar:[[.44,.76,1,hh*.42,'s'],[.14,.44,1,hh*.55,'r'],[.12,.36,0,hh*.5,'r'],[.6,.68,0,hh*.42,'p']],
-    wolf:[[.42,.6,1,hh*.58,'r'],[.14,.3,0,hh*.45,'r'],[.42,.5,0,hh*.42,'p']],
-    payara:[[.36,.48,1,hh*.6,'r'],[.08,.11,1,hh*.16,'a'],[.1,.4,0,hh*.48,'r'],[.5,.58,0,hh*.55,'p']],
-    tre:[[.04,.78,1,hh*.3,'r'],[.04,.55,0,hh*.32,'r'],[.55,.6,0,hh*.25,'p']],
-    chach:[[.4,.8,1,hh*.3,'s'],[.02,.4,1,hh*.6,'r'],[.02,.36,0,hh*.6,'r']],
-    kim:[[.04,.18,1,hh*.9,'r'],[.04,.2,0,hh*.9,'r'],[.4,.44,0,hh*.5,'p']],
-    shovel:[[.56,.68,1,hh*.75,'r'],[.12,.24,1,hh*.3,'a'],[.12,.26,0,hh*.45,'r'],[.42,.5,0,hh*.42,'p']],
-    arapaima:[[.02,.24,1,hh*.6,'r'],[.02,.24,0,hh*.6,'r'],[.4,.46,0,hh*.35,'p']],
-    bichir:[...Array(9)].map((_,i)=>[.1+i*.08,.14+i*.08,1,hh*.65,'b']).concat([[.08,.16,0,hh*.5,'r']])}[spk]||[];
-  // vây gai: đỉnh gai nhọn, màng lõm giữa các gai
-  const finS=(xa,xb,up,hgt,col,op)=>{const s=up?-1:1,n=Math.max(4,Math.min(11,Math.round((xb-xa)/4))),pts=[];for(let i=0;i<=n;i++){const x=xa+(xb-xa)*i/n,y=up?G.ty(x):G.by(x),hk=hgt*(i===0?.2:Math.min(1,.55+i/n*.9))*(i===n?.75:1);pts.push([x,y,x+1.2,y+s*hk])}
-    let d=`M${xa},${pts[0][1]-s}`;pts.forEach((q,i)=>{d+=` L${q[2].toFixed(1)},${q[3].toFixed(1)}`;if(i<n){const r=pts[i+1],mx=(q[0]+r[0])/2+1;d+=` Q${mx.toFixed(1)},${((q[1]+r[1])/2+s*hgt*.42).toFixed(1)} ${(r[0]+.6).toFixed(1)},${(r[1]+s*hgt*.5).toFixed(1)}`}});d+=` L${xb},${pts[n][1]-s} Z`;
-    const sp2=pts.map(q=>`M${q[0].toFixed(1)},${q[1].toFixed(1)} L${q[2].toFixed(1)},${q[3].toFixed(1)}`).join(' ');
-    return `<path d="${d}" fill="${col}" fill-opacity="${op}"/><path d="${sp2}" stroke="${tkShade(col,-.45)}" stroke-width=".9" opacity=".75"/><path d="${d}" fill="none" stroke="${c.ink}" stroke-opacity=".45" stroke-width=".8"/>`};
-  // vây mỡ: cục thịt nhỏ không tia
-  const finA=(xa,xb,up,hgt,col)=>{const s=up?-1:1,ya=up?G.ty(xa):G.by(xa),yb=up?G.ty(xb):G.by(xb);return `<path d="M${xa},${ya-s} C${xa+1},${ya+s*hgt*1.2} ${xb-2},${yb+s*hgt*1.1} ${xb+3},${yb+s*hgt*.5} Q${xb},${yb} ${xb},${yb-s} Z" fill="${tkShade(col,-.1)}" fill-opacity=".85" stroke="${c.ink}" stroke-opacity=".45" stroke-width=".8"/>`};
-  // vây lá cờ của cá khủng long: mỗi vây có 1 gai cứng phía trước
-  const finB=(xa,xb,up,hgt,col)=>{const ya=G.ty(xa),yb=G.ty(xb);return `<path d="M${xa},${ya+1} L${xa+1.5},${ya-hgt} Q${xb+1},${ya-hgt*.7} ${xb+2},${yb-hgt*.25} L${xb},${yb+1} Z" fill="${col}" fill-opacity=".8" stroke="${c.ink}" stroke-opacity=".5" stroke-width=".7"/><path d="M${xa},${ya+1} L${xa+1.5},${ya-hgt}" stroke="${tkShade(col,-.5)}" stroke-width="1.1"/>`};
-  const fins=D.map(([a,b,u,h,k])=>{const xa=x0+a*Lb,xb=x0+b*Lb,col=u?c.fin:(spk==='piranha'&&k!=='p'?c.belly:c.fin);
-    return k==='s'?finS(xa,xb,u,h,col,.78):k==='a'?finA(xa,xb,u,h,col):k==='b'?finB(xa,xb,u,h,col):fin(xa,xb,u,h,col,k==='p'?.7:.78)}).join('');
-  // hoa văn
-  let pat='';const R=(i)=>{const v=Math.sin(i*12.9898+seed*78.233)*43758.5453;return v-Math.floor(v)};
-  if(sp.pat==='speck')for(let i=0;i<46;i++){const x=x0+R(i)*Lb*.8,y=G.ty(x)+(G.by(x)-G.ty(x))*R(i+50)*.6;pat+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(.6+R(i+9)*1.1).toFixed(2)}" fill="#fff" fill-opacity=".55"/>`}
-  if(sp.pat==='blotch')for(let i=0;i<7;i++){const x=x0+Lb*(.12+i*.11);pat+=`<path d="M${x},${G.ty(x)+2} q${-6},${hh*.7} ${4},${hh*1.5}" stroke="${tkShade(c.back,-.35)}" stroke-width="${6+R(i)*4}" stroke-linecap="round" fill="none" opacity=".55"/>`}
-  if(sp.pat==='spots')for(let i=0;i<60;i++){const x=x0+R(i)*Lb*.86,y=G.ty(x)+(G.by(x)-G.ty(x))*(.1+R(i+40)*.62);pat+=`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(1.6+R(i+3)*1.6).toFixed(1)}" ry="${(1+R(i+5)).toFixed(1)}" fill="#f1edc4" fill-opacity=".62"/>`}
-  if(sp.pat==='stripes')for(let i=0;i<5;i++){const yy=70-G.ht*.75+i*(G.ht*.75+G.hb*.55)/4.5;pat+=`<path d="M${x0+6},${yy} C${x0+Lb*.4},${yy-1.5} ${x0+Lb*.7},${yy+1.5} ${x1-Lb*.18},${yy}" stroke="${tkShade(c.back,-.45)}" stroke-width="2.4" fill="none" opacity=".7" stroke-linecap="round"/>`}
-  if(sp.pat==='bars'){for(let i=0;i<9;i++){const x=x0+Lb*(.12+i*.075);pat+=`<path d="M${x},${G.ty(x)+1} l${-5},${hh*.9}" stroke="${tkShade(c.back,-.3)}" stroke-width="3" opacity=".5" stroke-linecap="round"/>`}for(let i=0;i<6;i++){const x=x0+Lb*(.06+i*.05);pat+=`<circle cx="${x}" cy="${70+hh*(.2+R(i)*.3)}" r="1.6" fill="#1f262c" opacity=".7"/>`}}
-  if(sp.pat==='scales')for(let r=0;r<4;r++)for(let i=0;i<9;i++){const x=x0+Lb*(.08+i*.085)+(r%2)*Lb*.04,y=70-G.ht*.62+r*(G.ht*.62+G.hb*.5)/3.4,s=hh*.36;pat+=`<path d="M${x-s*.2},${y-s*.55} q${s*.75},${s*.55} 0,${s*1.1}" stroke="${r===1||r===2?'#fff7d0':tkShade(c.back,-.2)}" stroke-width="1.3" fill="${r===1||r===2?'#f6e7a6':'none'}" fill-opacity=".35" opacity=".85"/>`}
-  if(sp.pat==='dspots')for(let i=0;i<55;i++){const x=x0+R(i)*Lb*.86,y=G.ty(x)+(G.by(x)-G.ty(x))*(.08+R(i+40)*.8);pat+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(1.2+R(i+3)*1.6).toFixed(1)}" fill="${tkShade(c.back,-.45)}" fill-opacity=".55"/>`}
-  if(sp.pat==='marble')for(let i=0;i<22;i++){const x=x0+R(i)*Lb*.9,y=G.ty(x)+(G.by(x)-G.ty(x))*(.05+R(i+30)*.7);pat+=`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(3+R(i+2)*7).toFixed(1)}" ry="${(2+R(i+6)*4).toFixed(1)}" fill="${tkShade(c.back,-.35)}" fill-opacity=".5" transform="rotate(${Math.round(R(i+8)*90-45)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`}
-  if(sp.pat==='cat')pat+=`<path d="M${x0+Lb*.05},${70+G.hb*.15} C${x0+Lb*.4},${70+G.hb*.05} ${x0+Lb*.7},${70+G.hb*.1} ${x1-Lb*.15},${70+G.hb*.3}" stroke="#f4f1e8" stroke-width="${G.hb*.35}" fill="none" opacity=".85" stroke-linecap="round"/>`;
-  if(sp.pat==='vbars')for(let i=0;i<4;i++){const x=x0+Lb*(.18+i*.19);pat+=`<path d="M${x},${G.ty(x)-2} C${x-4},${70} ${x+3},${70+G.hb*.4} ${x-2},${G.by(x)+2}" stroke="${tkShade(c.back,-.35)}" stroke-width="${Lb*.07}" fill="none" opacity=".75" stroke-linecap="round"/>`}
-  if(sp.pat==='peacock'){for(let i=0;i<3;i++){const x=x0+Lb*(.28+i*.18);pat+=`<path d="M${x},${G.ty(x)-2} L${x-3},${70+G.hb*.4}" stroke="#2a2f1e" stroke-width="${Lb*.045}" opacity=".6" stroke-linecap="round"/>`}pat+=`<circle cx="${x0+Lb*.06}" cy="70" r="${hh*.28}" fill="#1d1d14" opacity=".75"/><circle cx="${x0+Lb*.06}" cy="70" r="${hh*.34}" fill="none" stroke="#f2d04a" stroke-width="1.6" opacity=".8"/>`}
-  if(sp.pat==='ocel')for(let i=0;i<6;i++){const x=x0+Lb*(.12+i*.09),y=70+G.hb*.45;pat+=`<circle cx="${x}" cy="${y}" r="${hh*.17}" fill="#1b1d20" opacity=".8"/><circle cx="${x}" cy="${y}" r="${hh*.22}" fill="none" stroke="#fff" stroke-width="1" opacity=".75"/>`}
-  if(sp.pat==='zig')[[70-G.ht*.45,1],[70+G.hb*.2,.8]].forEach(([yy,o])=>{let d=`M${x0+4},${yy}`;for(let i=1;i<=26;i++)d+=` L${(x0+4+i*(Lb*.86)/26).toFixed(1)},${(yy+(i%2?-1:1)*hh*.22).toFixed(1)}`;pat+=`<path d="${d}" stroke="${tkShade(c.back,-.45)}" stroke-width="1.6" fill="none" opacity="${o*.75}" stroke-linejoin="round"/>`});
-  if(sp.pat==='line')pat+=`<path d="M${x0+2},${70-G.ht*.02} L${x1-Lb*.28},${70-G.ht*.08}" stroke="${tkShade(c.back,-.4)}" stroke-width="${(hh*.22).toFixed(1)}" opacity=".6" stroke-linecap="round"/>`;
-  if(spk==='arapaima')pat+=`<defs><linearGradient id="ar${id}" x1="0" x2="1"><stop offset="0" stop-color="${c.tail}" stop-opacity=".55"/><stop offset="1" stop-color="${c.tail}" stop-opacity="0"/></linearGradient></defs><rect x="${x0}" y="0" width="${Lb*.5}" height="140" fill="url(#ar${id})"/>`;
-  if(sp.pat==='gar'){for(let i=0;i<16;i++){const x=x0+Lb*i/14;pat+=`<path d="M${x},40 l${-14},60 M${x-14},40 l${14},60" stroke="${tkShade(c.back,-.25)}" stroke-width=".7" opacity=".55"/>`}for(let i=0;i<20;i++){const x=x0+R(i)*Lb*.7;pat+=`<circle cx="${x.toFixed(1)}" cy="${(70-G.ht*.3+R(i+7)*G.ht).toFixed(1)}" r="1.4" fill="#2d3122" opacity=".6"/>`}}
-  // gầy: thấy sườn, mắt trũng
-  let rib='';if(q<.35)for(let i=0;i<6;i++){const x=x0+Lb*(.36+i*.055);rib+=`<path d="M${x},${70-G.ht*.35} q${-4},${G.hb*.6} ${2},${G.hb*.95}" stroke="${tkShade(c.mid,-.45)}" stroke-width="1.1" fill="none" opacity="${(.55-q).toFixed(2)}"/>`}
-  const gx=x1-Lb*(sp.snout?.3:.24);
-  const EY={tre:[.7,.4],chach:[.8,.42],kim:[1,.4,.3],shovel:[.7,.34],arapaima:[.9,.3],gar:[.8,.42,.24],arowana:[1.3,.36],piranha:[1.15,.3],datnoid:[1.15,.36],payara:[1.1,.38],tiger:[1.05,.38],catfish:[.72,.3],knife:[.85,.3],snakehead:[.9,.42],bichir:[.8,.46],goby:[1.05,.62],pike:[1,.5],oscar:[1.05,.3]}[spk]||[1,.36];
-  const ex=x1-Lb*(EY[2]||(sp.snout?.17:.1)),ey=70-G.ht*EY[1]+(G.ny||0)*.3,er=Math.max(4.2,hh*.17)*EY[0];
-  const mouthY=70+G.hb*.12+(G.ny||0)*.6,mx0=x1-Lb*(sp.snout?.16:.11);
-  const teethU=sp.teeth?[...Array(sp.teeth*2+2)].map((_,i)=>{const x=mx0+3+i*(x1-mx0-4)/(sp.teeth*2+2);return `<path d="M${x},${mouthY-1} l1.4,${2.2+sp.teeth*.4} l1.4,${-2.2-sp.teeth*.4} Z" fill="#fbfaf2" stroke="${c.ink}" stroke-width=".4"/>`}).join(''):'';
-  const pal=dead?`<feColorMatrix type="saturate" values=".25"/>`:'';
-  const bodySvg=`<svg xmlns="http://www.w3.org/2000/svg" width="720" height="420" viewBox="0 0 240 140">${tkDefs(id,seed)}<defs>${clip}<linearGradient id="b${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tkShade(c.back,-.18)}"/><stop offset=".22" stop-color="${c.back}"/><stop offset=".5" stop-color="${c.mid}"/><stop offset=".82" stop-color="${c.belly}"/><stop offset="1" stop-color="${tkShade(c.belly,-.12)}"/></linearGradient>
-   <radialGradient id="h${id}" cx="${((x1-Lb*.3)/240).toFixed(3)}" cy="${((70-G.ht*.45)/140).toFixed(3)}" r=".34" gradientTransform="translate(${((x1-Lb*.3)/240).toFixed(3)} ${((70-G.ht*.45)/140).toFixed(3)}) scale(1 .55) translate(${(-(x1-Lb*.3)/240).toFixed(3)} ${(-(70-G.ht*.45)/140).toFixed(3)})"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-   <radialGradient id="i${id}"><stop offset="0" stop-color="${tkShade(c.eye||'#e0c060',.35)}"/><stop offset=".7" stop-color="${c.eye||'#e0c060'}"/><stop offset="1" stop-color="${tkShade(c.eye||'#e0c060',-.45)}"/></radialGradient>
-   ${sp.pat==='cat'||spk==='catfish'?'':`<pattern id="s${id}" width="${Math.max(4,hh*.28).toFixed(1)}" height="${Math.max(3.4,hh*.24).toFixed(1)}" patternUnits="userSpaceOnUse" patternTransform="skewY(-6)"><path d="M0,${(Math.max(3.4,hh*.24)/2).toFixed(1)} q${(Math.max(4,hh*.28)*.55).toFixed(1)},${(-Math.max(3.4,hh*.24)*.55).toFixed(1)} 0,${(-Math.max(3.4,hh*.24)).toFixed(1)} M0,${(Math.max(3.4,hh*.24)*1.5).toFixed(1)} q${(Math.max(4,hh*.28)*.55).toFixed(1)},${(-Math.max(3.4,hh*.24)*.55).toFixed(1)} 0,${(-Math.max(3.4,hh*.24)).toFixed(1)}" stroke="${tkShade(c.back,-.4)}" stroke-width=".55" fill="none"/></pattern>`}${pal?`<filter id="p${id}">${pal}</filter>`:''}</defs>
-   <g filter="url(#w${id})"><g ${pal?`filter="url(#p${id})"`:''}>${fins}
-   <path d="M${mx0},${mouthY} L${x1+1},${mouthY+.5} L${x1-2},${mouthY+G.hb*.55} L${mx0-4},${mouthY+G.hb*.5} Z" fill="#5a2a2a"/>
-   <path d="${body}" fill="url(#b${id})"/>
-   <g clip-path="url(#c${id})">${sp.pat==='cat'||spk==='catfish'?'':`<rect x="${x0}" y="0" width="${Lb}" height="140" fill="url(#s${id})" opacity=".32"/>`}${pat}${rib}
-   <path d="M${gx-2},${G.ty(gx)} Q${gx-G.hh*.35},70 ${gx-2},${G.by(gx)} L${x1+4},${G.by(gx)} L${x1+4},${G.ty(gx)} Z" fill="${tkShade(c.mid,.12)}" opacity=".16"/>
-   <path d="M${gx},${G.ty(gx)+G.ht*.3} Q${gx-G.hh*.28},70 ${gx},${G.by(gx)-G.hb*.25}" stroke="${tkShade(c.back,-.5)}" stroke-width="3.2" fill="none" opacity=".14"/>
-   <rect x="0" y="0" width="240" height="140" fill="url(#h${id})"/><ellipse cx="${x0+Lb*.5}" cy="${70-G.ht*.55}" rx="${Lb*.35}" ry="${G.ht*.25}" fill="#fff" opacity=".16"/><ellipse cx="${x0+Lb*.55}" cy="${70+G.hb*.5}" rx="${Lb*.3}" ry="${G.hb*.3}" fill="${c.belly}" opacity=".35"/><rect x="0" y="0" width="240" height="140" filter="url(#g${id})" opacity=".9"/>
-   <path d="${body}" fill="none" stroke="${tkShade(c.back,-.3)}" stroke-width="5" opacity=".28"/></g>
-   <path d="M${gx},${G.ty(gx)+G.ht*.35} Q${gx-G.hh*.25},70 ${gx},${G.by(gx)-G.hb*.3}" stroke="${c.ink}" stroke-width="1.1" fill="none" opacity=".55"/>
-   <path d="M${x0+Lb*.12},70 C${x0+Lb*.4},${69} ${x0+Lb*.6},${71} ${gx-4},${70-G.ht*.08}" stroke="${c.ink}" stroke-width=".6" fill="none" opacity=".3" stroke-dasharray="2 2"/>
-   <path d="M${gx+4},${70+G.hb*.15} q${-10},${G.hb*.35} ${-20},${G.hb*.25}" fill="${c.fin}" fill-opacity=".55" stroke="${c.ink}" stroke-opacity=".35" stroke-width=".7"/>
-   ${sp.barbel===1?`<path d="M${x1-2},${mouthY-6} q4,-6 9,-8 M${x1-3},${mouthY-5} q5,-3 10,-3" stroke="${c.ink}" stroke-width=".9" fill="none" opacity=".7"/>`:sp.barbel===2?`<path d="M${x1-4},${mouthY-3} q14,-10 34,-6 M${x1-5},${mouthY+1} q10,10 26,18 M${x1-8},${mouthY+3} q4,12 14,22" stroke="${c.ink}" stroke-width="1" fill="none" opacity=".75"/>`:''}
-   <path d="M${mx0},${mouthY} L${x1},${mouthY+.3}" stroke="${c.ink}" stroke-width="1" opacity=".7"/>${teethU}
-   <circle cx="${ex}" cy="${ey}" r="${er+1.4}" fill="${q<.3?tkShade(c.mid,-.5):tkShade(c.mid,.3)}" opacity=".9"/>
-   <circle cx="${ex}" cy="${ey}" r="${er}" fill="${dead?'#cfcfc4':`url(#i${id})`}"/><circle cx="${ex+.4}" cy="${ey}" r="${er*.55}" fill="${dead?'#9a9a90':'#17171a'}"/>${dead?`<path d="M${ex-er*.6},${ey-er*.6} l${er*1.2},${er*1.2} M${ex+er*.6},${ey-er*.6} l${-er*1.2},${er*1.2}" stroke="#333" stroke-width="1.1"/>`:`<circle cx="${ex+er*.15}" cy="${ey-er*.3}" r="${er*.22}" fill="#fff"/><circle cx="${ex-er*.3}" cy="${ey+er*.32}" r="${er*.1}" fill="#fff" opacity=".7"/><circle cx="${ex}" cy="${ey}" r="${er}" fill="none" stroke="${c.ink}" stroke-width=".6" opacity=".55"/>`}
-   <path d="${body}" fill="none" stroke="${c.ink}" stroke-width="1.15" opacity=".72"/></g></g></svg>`;
-  // đuôi
-  // bản 204: đuôi theo loài thật
-  const TT={piranha:'emarg',tiger:'deep',payara:'deep',catfish:'fork',pike:'fork',datnoid:'trunc',oscar:'round',jaguar:'trunc',peacock:'trunc',rodong:'trunc',knife:'tiny',bichir:'paddle',gar:'gar',arowana:'paddle',snakehead:'round',goby:'round',wolf:'round',tre:'round',chach:'paddle',kim:'trunc',shovel:'fork',arapaima:'paddle'}[spk]||sp.tail;
-  const th=hh*({round:1.05,trunc:1,tiny:.32,paddle:.8,gar:.85,deep:1.4,emarg:1.15}[TT]||1.2),bx=x0+5,tx=x0-({tiny:13,paddle:30,gar:32,deep:42,trunc:30}[TT]||36);
-  const tailPath=TT==='deep'?`M${bx},${70-G.ph*.95} C${x0-10},${70-G.ph-3} ${tx+10},${70-th*.75} ${tx},${70-th} Q${x0-12},70 ${tx},${70+th} C${tx+10},${70+th*.75} ${x0-10},${70+G.ph+3} ${bx},${70+G.ph*.95} Z`
-   :TT==='emarg'?`M${bx},${70-G.ph*.95} C${x0-12},${70-th*.8} ${tx+4},${70-th} ${tx},${70-th*.92} Q${tx+9},70 ${tx},${70+th*.92} C${tx+4},${70+th} ${x0-12},${70+th*.8} ${bx},${70+G.ph*.95} Z`
-   :TT==='trunc'?`M${bx},${70-G.ph} C${x0-6},${70-th*.9} ${tx+6},${70-th} ${tx},${70-th*.92} Q${tx-3},70 ${tx},${70+th*.92} C${tx+6},${70+th} ${x0-6},${70+th*.9} ${bx},${70+G.ph} Z`
-   :TT==='tiny'?`M${bx},${70-G.ph} C${x0-4},${70-th} ${tx},${70-th*.6} ${tx},70 C${tx},${70+th*.6} ${x0-4},${70+th} ${bx},${70+G.ph} Z`
-   :TT==='paddle'?`M${bx},${70-G.ph} C${x0-6},${70-th*1.05} ${tx-6},${70-th*.6} ${tx-4},${70+th*.1} C${tx-2},${70+th*.8} ${x0-6},${70+th*1.05} ${bx},${70+G.ph} Z`
-   :TT==='gar'?`M${bx},${70-G.ph} C${x0-4},${70-th*1.1} ${tx-2},${70-th*.8} ${tx},${70-th*.1} C${tx+2},${70+th*.55} ${x0-6},${70+th*.85} ${bx},${70+G.ph} Z`
-   :TT==='fork'?`M${bx},${70-G.ph*.95} C${x0-10},${70-G.ph-4} ${tx+8},${70-th*.7} ${tx},${70-th} Q${x0-22},70 ${tx},${70+th} C${tx+8},${70+th*.7} ${x0-10},${70+G.ph+4} ${bx},${70+G.ph*.95} Z`
-   :`M${bx},${70-G.ph} C${x0-8},${70-th} ${tx-2},${70-th*.95} ${tx},70 C${tx-2},${70+th*.95} ${x0-8},${70+th} ${bx},${70+G.ph} Z`;
-  const rays=[...Array(7)].map((_,i)=>{const a=-.8+i*.27;return `<path d="M${bx-3},70 L${bx-3-40*Math.cos(a)},${70+th*Math.sin(a)*1.05}" stroke="${c.ink}" stroke-width=".55" opacity=".3"/>`}).join('');
-  const tailSvg=`<svg xmlns="http://www.w3.org/2000/svg" width="720" height="420" viewBox="0 0 240 140">${tkDefs(id+'t',seed+1)}<defs><linearGradient id="t${id}g" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="${tkShade(c.tail,-.12)}" stop-opacity=".95"/><stop offset=".55" stop-color="${c.tail}" stop-opacity=".85"/><stop offset="1" stop-color="${tkShade(c.tail,.2)}" stop-opacity=".55"/></linearGradient><clipPath id="t${id}c"><path d="${tailPath}"/></clipPath></defs><g filter="url(#w${id}t)"><g ${dead?'opacity=".75"':''}><path d="${tailPath}" fill="url(#t${id}g)"/><g clip-path="url(#t${id}c)">${rays}${[...Array(6)].map((_,i)=>{const a=-.7+i*.28;return `<path d="M${bx-3},70 L${bx-3-44*Math.cos(a)},${70+th*Math.sin(a)*1.1}" stroke="${tkShade(c.tail,-.4)}" stroke-width=".6" opacity=".35"/>`}).join('')}</g>${spk==='tiger'?`<path d="${tailPath}" fill="none" stroke="#2a2a2a" stroke-width="2.2" opacity=".55"/>`:''}${spk==='piranha'?`<path d="M${tx+10},${70-th*.5} Q${x0-14},70 ${tx+10},${70+th*.5}" stroke="#2c2f33" stroke-width="5" fill="none" opacity=".45"/>`:''}<path d="${tailPath}" fill="none" stroke="${c.ink}" stroke-width="1" opacity=".65"/></g></g></svg>`;
-  // hàm dưới (há ra khi đớp)
-  const jx=mx0-4,jy=mouthY,jl=(x1-mx0+4)*Math.min(1.12,sp.jaw);
-  const jh=Math.min(G.hb*.34,hh*.32);const jawPath=`M${jx},${jy} L${jx+jl},${jy+.4} Q${jx+jl-1},${jy+jh*.55} ${jx+jl-8},${jy+jh*.8} Q${jx+jl*.45},${jy+jh*1.05} ${jx-5},${jy+jh*.75} Z`;
-  const teethL=sp.teeth?[...Array(sp.teeth*2+1)].map((_,i)=>{const x=jx+5+i*(jl-7)/(sp.teeth*2+1);return `<path d="M${x},${jy+.6} l1.3,${-2-sp.teeth*.5} l1.3,${2+sp.teeth*.5} Z" fill="#fbfaf2" stroke="${c.ink}" stroke-width=".4"/>`}).join(''):'';
-  const jawSvg=`<svg xmlns="http://www.w3.org/2000/svg" width="720" height="420" viewBox="0 0 240 140">${tkDefs(id+'j',seed+2)}<g filter="url(#w${id}j)"><g ${dead?'opacity=".8"':''}><path d="${jawPath}" fill="${spk==='piranha'?tkShade(c.belly,.1):tkShade(c.belly,-.08)}"/>${teethL}${spk==='payara'||spk==='wolf'?(()=>{const fx=jx+jl-(spk==='payara'?6:5),fl=hh*(spk==='payara'?.5:.3);return `<path d="M${fx-1.8},${jy+1.5} Q${fx-1.2},${jy-fl*.6} ${fx+.6},${jy-fl} Q${fx+1.6},${jy-fl*.5} ${fx+1.8},${jy+1.5} Z" fill="#fbf8ec" stroke="${c.ink}" stroke-width=".6"/>`})():''}<path d="${jawPath}" fill="none" stroke="${c.ink}" stroke-width="1" opacity=".7"/></g></g></svg>`;
-  return TKA[key]={body:tkUrl(bodySvg),tail:tkUrl(tailSvg),jaw:tkUrl(jawSvg),tox:(bx-2)/240,joX:jx/240,joY:jy/140,mouth:{x:(x1+3)/240,y:mouthY/140}}}
+/* bản 271 (Nhân chọn): vẽ lại cá theo ảnh thật từng loài, màu đậm rõ, viền mảnh, không nét run.
+   Hệ tọa độ 240x140, CY=70; t=0 gốc đuôi, t=1 chóp mõm. p:[t, mép lưng, mép bụng] (px).
+   vây: [t đầu, t cuối, 1 lưng/0 bụng, cao, kiểu r mềm|s gai|a vây mỡ|p vây bụng|l chuỗi vây nhỏ, 1 = màu nhấn]
+   m (miệng): c [t khóe, dy], u dy mép trên ở chóp, l [dx, dy] chóp hàm dưới, th răng, fang răng nanh */
+const TKX0=52,TKX1=206,TKL=TKX1-TKX0,TKCY=70;
+const TK_ART={
+ rodong:{p:[[0,-9,9],[.15,-18,18],[.45,-28,27],[.7,-27,24],[.88,-19,17],[.97,-10,10],[1,-4,5]],tl:['round',22,26],
+  f:[[.25,.82,1,11,'s'],[.02,.25,1,16,'r'],[.03,.42,0,15,'r'],[.62,.67,0,9,'p']],pec:[.78,.35,13],
+  m:{c:[.93,4],u:1,l:[1,6],th:0},e:[.88,-8,4.6],c:{back:'#3f4a2c',mid:'#7f8a55',belly:'#e3dca5',fin:'#66704a',tail:'#5d6844',acc:'#66704a',eye:'#d8a530',ink:'#1f2416',pat:'#2a3020'},pat:['scales','spot'],spot:[[.03,-2,5],[.74,-6,4]]},
+ chach:{p:[[0,-5,5],[.2,-8,8],[.5,-9,9],[.8,-8,8],[.92,-5,5],[.98,-2.5,2],[1,-1,1]],tl:['round',9,12],
+  f:[[-.02,.45,1,7,'r'],[.45,.84,1,3,'s'],[-.02,.36,0,7,'r'],[.88,.9,0,0,'n']],pec:[.86,.3,6],
+  m:{c:[.955,2],u:-.5,l:[-2,2.5],th:0},e:[.92,-3.5,2.4],c:{back:'#5a3f24',mid:'#a47a49',belly:'#ecd9ad',fin:'#6a4a2c',tail:'#5a3f24',acc:'#6a4a2c',eye:'#d7a23a',ink:'#2a1c10',pat:'#25170b'},pat:['zigzag'],snout:5},
+ tre:{p:[[0,-8,8],[.25,-12,13],[.55,-13,14],[.78,-12,13],[.9,-10,10],[.97,-7,6],[1,-4,3]],tl:['round',13,18],
+  f:[[.08,.78,1,9,'r'],[.03,.53,0,9,'r'],[.62,.66,0,6,'p']],pec:[.84,.5,9],
+  m:{c:[.96,1],u:0,l:[0,3],th:0},e:[.93,-6,2.3],c:{back:'#4c4426',mid:'#b59a3e',belly:'#efe2b0',fin:'#6e5f2e',tail:'#5f5128',acc:'#6e5f2e',eye:'#c99a2a',ink:'#221d0e',pat:'#f6ecc0'},pat:['dotrows'],bar:[4,15,1.2]},
+ goby:{p:[[0,-9,9],[.2,-14,15],[.5,-17,18],[.75,-17,17],[.88,-15,13],[.96,-10,8],[1,-4,6]],tl:['round',18,22],
+  f:[[.52,.66,1,12,'s'],[.14,.42,1,14,'r'],[.14,.4,0,12,'r'],[.66,.71,0,9,'p']],pec:[.79,.4,12],
+  m:{c:[.91,4],u:-1,l:[3,6],th:0},e:[.89,-12,3.6],c:{back:'#3b2c1f',mid:'#8a6a45',belly:'#e8d7b0',fin:'#5c4630',tail:'#4e3b28',acc:'#5c4630',eye:'#c8962e',ink:'#1c140c',pat:'#21160c'},pat:['marble']},
+ kim:{p:[[0,-5,5],[.3,-7,7],[.6,-7.5,7],[.78,-6.5,5.5],[.84,-4.5,3.5],[.9,-2,1.5],[1,-.6,.6]],tl:['fork',13,16],
+  f:[[.03,.2,1,9,'r',1],[.03,.22,0,9,'r',1],[.48,.52,0,6,'p']],pec:[.76,.2,8],
+  m:{c:[.82,1],u:-.5,l:[2,1],th:.8,beak:1},e:[.8,-2.5,2.8],c:{back:'#3d6b4a',mid:'#a9c6b0',belly:'#eef3ee',fin:'#88a690',tail:'#6f9078',acc:'#1d2a22',eye:'#e8d15a',ink:'#14221a',pat:'#1d2a22'},pat:['stripeH1']},
+ snakehead:{p:[[0,-10,10],[.2,-15,16],[.5,-16,17],[.75,-15,15],[.88,-12,12],[.96,-8,8],[1,-3,4]],tl:['round',19,30],
+  f:[[-.02,.66,1,12,'r'],[-.02,.46,0,12,'r'],[.68,.73,0,8,'p']],pec:[.8,.4,11],
+  m:{c:[.86,4],u:0,l:[1,4],th:1},e:[.935,-6,3.6],c:{back:'#232733',mid:'#4a5068',belly:'#f0efe8',fin:'#262a36',tail:'#232733',acc:'#262a36',eye:'#d1442b',ink:'#10121a',pat:'#0b0c12'},pat:['stripeH2']},
+ knife:{p:[[0,-3,4],[.2,-8,12],[.45,-18,22],[.62,-24,22],[.78,-20,17],[.9,-11,10],[.97,-6,5],[1,-3,2]],tl:['round',6,10],
+  f:[[.5,.56,1,9,'r'],[-.04,.78,0,10,'r'],[.82,.84,0,3,'p']],pec:[.84,.45,9],
+  m:{c:[.88,1],u:-1,l:[1,2],th:0},e:[.93,-4,3],c:{back:'#5d6670',mid:'#b8c0c8',belly:'#eef0f2',fin:'#8a929b',tail:'#7a828b',acc:'#8a929b',eye:'#d9b25a',ink:'#22272c',pat:'#111418'},pat:['ocelli']},
+ datnoid:{p:[[0,-9,9],[.15,-20,20],[.42,-35,32],[.65,-37,32],[.82,-30,26],[.93,-17,16],[1,-5,6]],tl:['round',24,28],
+  f:[[.42,.75,1,16,'s'],[.12,.42,1,16,'r'],[.1,.36,0,15,'r'],[.6,.66,0,12,'p']],pec:[.76,.3,14],
+  m:{c:[.95,4],u:0,l:[1,6],th:0},e:[.86,-12,4.5],c:{back:'#8a6a1c',mid:'#e0b545',belly:'#f6e3a3',fin:'#2a2216',tail:'#c9a13d',acc:'#2a2216',eye:'#d6922a',ink:'#211a0c',pat:'#17130b'},pat:['barsV'],bars:[.05,.24,.42,.6,.8]},
+ piranha:{p:[[0,-10,10],[.1,-17,18],[.3,-35,37],[.5,-43,42],[.68,-41,38],[.82,-33,33],[.92,-21,27],[.98,-10,21],[1,-3,16]],tl:['fork',34,30,1],
+  f:[[.37,.52,1,22,'r'],[.11,.17,1,8,'a'],[.08,.36,0,19,'r',1],[.5,.56,0,10,'p',1]],pec:[.78,.25,14],
+  m:{c:[.9,12],u:6,l:[4,14],th:1.4,under:1},e:[.87,-14,5.2],bf:.3,c:{back:'#5f6d75',mid:'#98a6ad',belly:'#e03c26',fin:'#66717a',tail:'#5d6870',acc:'#d63322',eye:'#c8322a',ink:'#1e2326',pat:'#eef3f6'},pat:['speck']},
+ bichir:{p:[[0,-6,6],[.3,-9,9],[.6,-10,10],[.85,-9,9],[.95,-7,6],[1,-4,3]],tl:['round',10,18],
+  f:[[0,.62,1,7,'l'],[-.02,.2,0,8,'r']],pec:[.84,.45,13,1],
+  m:{c:[.97,2],u:-.5,l:[0,3],th:0},e:[.94,-4,2.6],c:{back:'#4b5236',mid:'#8b9168',belly:'#e3dfc0',fin:'#5d6440',tail:'#4b5236',acc:'#5d6440',eye:'#c99a2a',ink:'#1d2014',pat:'#2a2e1c'},pat:['ganoid'],nostril:1},
+ gar:{p:[[0,-7,7],[.2,-11,11],[.5,-13,13],[.72,-12,11],[.79,-8,6],[.84,-5,3.5],[1,-2,1.5]],tl:['round',16,24],
+  f:[[.02,.14,1,13,'r',1],[.02,.16,0,13,'r',1],[.4,.45,0,9,'p']],pec:[.72,.5,10],
+  m:{c:[.8,1],u:0,l:[0,2],th:1,beak:1},e:[.79,-5,2.8],c:{back:'#4d5a36',mid:'#93a06a',belly:'#efe9cc',fin:'#5a5f3a',tail:'#4d5a36',acc:'#5a5f3a',eye:'#d8b24a',ink:'#1e2414',pat:'#2b311c'},pat:['ganoid','finspots']},
+ shovel:{p:[[0,-7,7],[.25,-14,13],[.5,-15,14],[.72,-13,11],[.86,-9,7],[.96,-5,4],[1,-3,2]],tl:['fork',26,30],
+  f:[[.55,.68,1,18,'r',1],[.12,.28,1,6,'a'],[.12,.26,0,12,'r'],[.42,.47,0,9,'p']],pec:[.78,.5,12],
+  m:{c:[.94,1],u:0,l:[-2,2],th:0},e:[.86,-6,2.6],c:{back:'#3f4650',mid:'#9aa3ad',belly:'#f4f4f0',fin:'#cf3a22',tail:'#e0442a',acc:'#cf3a22',eye:'#d8b24a',ink:'#1a1e24',pat:'#141820'},pat:['spots','stripeH2'],barb:[3,30]},
+ jaguar:{p:[[0,-10,10],[.15,-21,20],[.4,-30,29],[.65,-31,27],[.82,-26,21],[.93,-16,13],[1,-5,6]],tl:['round',24,26],
+  f:[[.3,.78,1,10,'s'],[-.06,.3,1,20,'r'],[-.06,.3,0,18,'r'],[.58,.64,0,12,'p']],pec:[.74,.2,14],
+  m:{c:[.91,4],u:0,l:[2,6],th:.8},e:[.85,-10,4.6],c:{back:'#6d6a5a',mid:'#c9c1a0',belly:'#efe9d4',fin:'#8e8668',tail:'#8e8668',acc:'#8e8668',eye:'#d8642a',ink:'#1d1b14',pat:'#121108'},pat:['jaguar']},
+ oscar:{p:[[-.02,-12,12],[.12,-25,23],[.35,-37,36],[.6,-39,34],[.78,-34,28],[.9,-24,19],[.97,-13,11],[1,-5,6]],tl:['round',27,30],
+  f:[[.3,.76,1,9,'s'],[-.08,.32,1,21,'r'],[-.08,.32,0,19,'r'],[.58,.64,0,10,'p']],pec:[.74,.15,15],
+  m:{c:[.92,5],u:1,l:[2,7],th:0,lips:1},e:[.85,-12,5],c:{back:'#2e2a28',mid:'#4f4843',belly:'#5e544b',fin:'#34302c',tail:'#34302c',acc:'#34302c',eye:'#e0882a',ink:'#161210',pat:'#e8642a'},pat:['blot','ocel']},
+ catfish:{p:[[0,-9,9],[.2,-18,16],[.45,-24,22],[.65,-25,22],[.82,-21,17],[.94,-14,11],[1,-6,4]],tl:['fork',28,30],
+  f:[[.55,.68,1,22,'r',1],[.14,.3,1,10,'a'],[.12,.28,0,14,'r'],[.42,.48,0,11,'p']],pec:[.82,.55,14],
+  m:{c:[.95,2],u:0,l:[0,4],th:0},e:[.88,-9,3],c:{back:'#24262b',mid:'#3c4048',belly:'#f6f4ee',fin:'#2c2f36',tail:'#e0482a',acc:'#e0482a',eye:'#d8b24a',ink:'#101216',pat:'#f6f4ee'},pat:['whiteband'],barb:[3,34]},
+ peacock:{p:[[0,-9,9],[.18,-17,16],[.45,-25,22],[.68,-26,22],[.85,-20,16],[.95,-11,8],[1,-4,4]],tl:['round',22,26],
+  f:[[.45,.75,1,14,'s'],[.08,.45,1,18,'r'],[.08,.32,0,14,'r',1],[.6,.66,0,12,'p',1]],pec:[.78,.3,13],
+  m:{c:[.9,4],u:0,l:[4,6],th:0,under:1},e:[.87,-9,4.4],c:{back:'#556b25',mid:'#d9c64a',belly:'#f6eca4',fin:'#6a7a35',tail:'#7a8a3c',acc:'#e05a2a',eye:'#d8322a',ink:'#1c220c',pat:'#18200a'},pat:['barsV','ocel'],bars:[.28,.5,.72]},
+ arowana:{p:[[-.02,-12,13],[.08,-15,20],[.25,-17,24],[.5,-17,21],[.75,-15,16],[.9,-12,10],[.97,-8,3],[1,-6,-2]],tl:['fan',25,36],
+  f:[[-.04,.22,1,17,'r'],[-.04,.46,0,19,'r'],[.55,.6,0,8,'p']],pec:[.79,.45,20],
+  m:{c:[.84,5],u:-6,l:[2,-6],th:0,up:1},e:[.91,-7,5],c:{back:'#3f6b3a',mid:'#93b36a',belly:'#efe7b0',fin:'#7c8a4a',tail:'#7c8a4a',acc:'#7c8a4a',eye:'#d7b04a',ink:'#182414',pat:'#f2e39a'},pat:['bigscale'],barb:[2,10,1]},
+ wolf:{p:[[0,-9,9],[.2,-14,14],[.5,-17,17],[.75,-17,16],[.88,-15,13],[.96,-10,9],[1,-4,6]],tl:['round',20,24],
+  f:[[.4,.56,1,15,'r'],[.12,.28,0,12,'r'],[.52,.58,0,10,'p']],pec:[.8,.4,12],
+  m:{c:[.88,5],u:0,l:[3,7],th:1.2,under:1},e:[.88,-8,3.6],c:{back:'#3c3424',mid:'#8a7a52',belly:'#e8dcb4',fin:'#5a4d34',tail:'#4c412c',acc:'#5a4d34',eye:'#d8642a',ink:'#1a160c',pat:'#1d180c'},pat:['marble','eyelines']},
+ pike:{p:[[0,-7,7],[.12,-11,11],[.35,-13,13],[.65,-12,12],[.82,-10,9],[.92,-6,5],[1,-2,3]],tl:['fork',20,26],
+  f:[[.08,.22,1,13,'r',1],[.07,.2,0,12,'r',1],[.44,.49,0,9,'p',1]],pec:[.76,.5,10],
+  m:{c:[.82,3],u:-.5,l:[2,3.5],th:.7,under:1},e:[.85,-5,3.4],c:{back:'#2f4a26',mid:'#7a9a48',belly:'#f0ecc4',fin:'#8a7a3a',tail:'#7a6a34',acc:'#c06a32',eye:'#e0b84a',ink:'#14200f',pat:'#e6eaa8'},pat:['beans']},
+ tiger:{p:[[0,-8,8],[.15,-13,13],[.45,-19,18],[.7,-19,16],[.86,-14,12],[.95,-8,6],[1,-3,3]],tl:['fork',30,32,1],
+  f:[[.48,.6,1,22,'r'],[.1,.15,1,7,'a'],[.12,.3,0,14,'r',1],[.46,.52,0,10,'p',1]],pec:[.8,.4,12,0,1],
+  m:{c:[.9,2],u:0,l:[2,3],th:1.6,fang:1},e:[.89,-5,4],c:{back:'#5c6a72',mid:'#d7dee2',belly:'#f6f7f8',fin:'#9aa3a8',tail:'#e2442a',acc:'#e2662a',eye:'#e8c04a',ink:'#1a1e22',pat:'#1c2125'},pat:['stripes']},
+ payara:{p:[[0,-8,8],[.15,-14,15],[.45,-22,24],[.7,-23,22],[.85,-18,16],[.95,-10,8],[1,-3,2]],tl:['fork',30,30,1],
+  f:[[.42,.52,1,18,'r'],[.1,.14,1,7,'a'],[.1,.36,0,14,'r'],[.5,.55,0,10,'p']],pec:[.8,.45,14],
+  m:{c:[.9,1],u:1,l:[3,0],th:0,fang:2,up:1},e:[.9,-6,4.2],c:{back:'#4f6470',mid:'#c9d3d8',belly:'#f5f7f8',fin:'#a9b4ba',tail:'#8a979e',acc:'#a9b4ba',eye:'#e0b23a',ink:'#182026',pat:'#14181c'},pat:['humeral']},
+ arapaima:{p:[[0,-9,10],[.15,-15,16],[.45,-17,18],[.75,-16,15],[.9,-12,10],[.97,-7,5],[1,-4,2]],tl:['round',18,22],
+  f:[[-.02,.24,1,14,'r',1],[-.02,.26,0,14,'r',1],[.58,.62,0,7,'p']],pec:[.86,.5,10],
+  m:{c:[.93,0],u:-2,l:[1,-1],th:0,up:1},e:[.92,-5,2.8],c:{back:'#36463a',mid:'#7a8a6a',belly:'#d9d6b8',fin:'#5a4a3a',tail:'#a8322a',acc:'#a8322a',eye:'#d8b24a',ink:'#151c16',pat:'#c0302a'},pat:['bigscale','redrear']},
+ barracuda:{p:[[0,-6,6],[.2,-10,10],[.5,-13,13],[.75,-12,11],[.88,-8,7],[.96,-4,4],[1,-1.5,2]],tl:['fork',24,26],
+  f:[[.5,.6,1,14,'s'],[.16,.28,1,12,'r'],[.18,.3,0,10,'r'],[.4,.45,0,8,'p']],pec:[.78,.3,10],
+  m:{c:[.84,2],u:0,l:[4,3],th:1.3,under:1},e:[.86,-4,3.6],c:{back:'#3a4a58',mid:'#c3ccd4',belly:'#f4f6f8',fin:'#7a8792',tail:'#5a6772',acc:'#7a8792',eye:'#e8d06a',ink:'#141a20',pat:'#1a2028'},pat:['barsV','spots'],bars:[.15,.3,.45,.6]},
+ grouper:{p:[[0,-11,11],[.15,-21,20],[.42,-31,29],[.68,-31,27],[.85,-25,21],[.95,-14,13],[1,-5,7]],tl:['round',24,28],
+  f:[[.42,.82,1,11,'s'],[.08,.42,1,15,'r'],[.08,.32,0,14,'r'],[.6,.66,0,12,'p']],pec:[.76,.3,15],
+  m:{c:[.88,5],u:0,l:[3,7],th:.6,under:1},e:[.88,-11,4],c:{back:'#5a4a22',mid:'#b0953e',belly:'#e9d9a0',fin:'#d8b23a',tail:'#c9a332',acc:'#d8b23a',eye:'#d8a12a',ink:'#1d180a',pat:'#2a220c'},pat:['marble','finspots']}
+};
+function tkSmoothP(pts){let d=`M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;d+=` C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)},${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)},${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`}return d}
+function tkArt(spk,fat,dead,mk){const sp=TK_SP[spk]||TK_SP.piranha;mk=TK_MORPH[mk]?mk:'base';const q=Math.round(Math.max(0,Math.min(1,fat))*10)/10;const key='v2|'+spk+'|'+mk+'|'+q+'|'+(dead?1:0);if(TKA[key])return TKA[key];
+  const P=TK_ART[spk]||TK_ART.piranha,M=TK_MORPH[mk].c||{},c=Object.assign({},P.c,M);if(mk!=='base'){c.acc=M.fin||c.acc;c.tail=M.tail||c.tail}
+  if(dead){['back','mid','belly','fin','tail','acc'].forEach(k=>{c[k]=tkShade(tkGrey(c[k]),.25)})}
+  const id='k'+spk.slice(0,4)+mk.slice(0,2)+Math.round(q*10)+(dead?'d':''),X=t=>TKX0+t*TKL,CY=TKCY,pr=P.p;
+  const fz=t=>{const w=Math.sin(Math.max(0,Math.min(1,(t-.12)/.72))*Math.PI);return 1+(q-.6)*.22*w};
+  const it=(t,i)=>{t=Math.max(pr[0][0],Math.min(1,t));for(let j=0;j<pr.length-1;j++)if(t>=pr[j][0]&&t<=pr[j+1][0]){const u=(t-pr[j][0])/(pr[j+1][0]-pr[j][0]);const v=pr[j][i]+(pr[j+1][i]-pr[j][i])*u;return CY+(i===2?v*fz(t):v)}return CY};
+  const ty=t=>it(t,1),by=t=>it(t,2);
+  const top=pr.map(r=>[X(r[0]),CY+r[1]]),bot=pr.map(r=>[X(r[0]),by(r[0])]);
+  const body=tkSmoothP(top)+' L'+tkSmoothP(bot.slice().reverse()).slice(1)+' Z';
+  const sw=1.5,ink=c.ink,inkW=w=>`stroke="${ink}" stroke-width="${w}" stroke-linejoin="round"`,inkS=inkW(sw);
+  /* đuôi */
+  const [tt,th,tw,band]=P.tl,tb=X(pr[0][0])+3,h0=Math.abs(pr[0][1]);let tail;
+  if(tt==='fork')tail=`M${tb},${CY-h0} C${tb-tw*.4},${CY-th*.6} ${tb-tw*.8},${CY-th} ${tb-tw},${CY-th-3} Q${tb-tw*.72},${CY-th*.25} ${tb-tw*.6},${CY} Q${tb-tw*.72},${CY+th*.25} ${tb-tw},${CY+th+3} C${tb-tw*.8},${CY+th} ${tb-tw*.4},${CY+th*.6} ${tb},${CY+h0} Z`;
+  else if(tt==='fan')tail=`M${tb},${CY-h0} L${tb-tw*.62},${CY-th} Q${tb-tw-5},${CY} ${tb-tw*.62},${CY+th} L${tb},${CY+h0} Z`;
+  else tail=`M${tb},${CY-h0} C${tb-tw*.35},${CY-th} ${tb-tw},${CY-th*.95} ${tb-tw},${CY} C${tb-tw},${CY+th*.95} ${tb-tw*.35},${CY+th} ${tb},${CY+h0} Z`;
+  const tailRays=[...Array(7)].map((_,i)=>{const a=-.75+i*.25;return `M${tb-2},${CY} L${(tb-tw*.92*Math.cos(a*.6)).toFixed(1)},${(CY+th*Math.sin(a)*1.05).toFixed(1)}`}).join(' ');
+  const tailSvg=`<svg xmlns="http://www.w3.org/2000/svg" width="720" height="420" viewBox="0 0 240 140"><defs><clipPath id="t${id}"><path d="${tail}"/></clipPath></defs><path d="${tail}" fill="${c.tail}"/><g clip-path="url(#t${id})"><path d="${tailRays}" stroke="${ink}" stroke-width=".6" opacity=".3" fill="none"/>${band?`<path d="${tail}" fill="none" stroke="${tkShade(c.ink,.08)}" stroke-width="7" opacity=".85"/>`:''}${P.pat.includes('ocel')?`<circle cx="${tb-3}" cy="${CY-3}" r="6" fill="#f08a2a" stroke="#111" stroke-width="2"/>`:''}${P.pat.includes('finspots')?[...Array(10)].map((_,i)=>`<circle cx="${tb-4-(i*7)%(tw-6)}" cy="${CY-th*.7+(i*11)%(th*1.4)}" r="1.6" fill="${c.pat}" opacity=".7"/>`).join(''):''}</g><path d="${tail}" fill="none" ${inkS}/></svg>`;
+  /* vây */
+  const fins=P.f.filter(x=>x[4]!=='n').map(([a,b,up,h,kind,acc])=>{const xa=X(a),xb=X(b),ya=up?ty(a):by(a),yb=up?ty(b):by(b),s=up?-1:1;let d;
+    if(kind==='p')d=`M${xb+1},${yb-s} Q${xa+1},${ya+s*h*.35} ${xa-h*.55},${ya+s*h} Q${xa-h*.1},${ya+s*h*.35} ${xa-2},${ya-s} Z`;
+    else if(kind==='a')d=`M${xa},${ya-s} Q${(xa+xb)/2+2},${ya+s*h*1.4} ${xb},${yb-s} Z`;
+    else if(kind==='l'){const n=Math.max(4,Math.round((xb-xa)/12));d='';for(let i=0;i<n;i++){const t0=a+(b-a)*i/n,t1=t0+(b-a)/n*.75,x0=X(t0),x1=X(t1),y0=ty(t0),y1=ty(t1);d+=`M${x0},${y0+1} L${x0+1},${y0-h} Q${x1},${y1-h*.7} ${x1},${y1+1} Z `}}
+    else if(kind==='s'){const n=Math.max(3,Math.round((xb-xa)/7));d=`M${xb},${yb-s}`;for(let i=0;i<=n;i++){const tt2=b-(b-a)*i/n,x=X(tt2),y=up?ty(tt2):by(tt2);d+=` L${(x-1).toFixed(1)},${(y+s*h).toFixed(1)} L${(x-3.5).toFixed(1)},${(y+s*h*.55).toFixed(1)}`}d+=` L${xa},${ya-s} Z`}
+    else d=`M${xb+2},${yb-s} C${xb-(xb-xa)*.15},${yb+s*h*1.05} ${xa+(xb-xa)*.35},${ya+s*h*1.2} ${xa-6},${ya+s*h*.85} Q${xa-3},${ya+s*3} ${xa},${ya-s} Z`;
+    return `<path d="${d}" fill="${acc?c.acc:c.fin}" ${inkW(1.2)}/>`}).join('');
+  /* vây ngực */
+  const [pt,pf,pl,lobe]=P.pec,px=X(pt),py=CY+(by(pt)-CY)*pf;
+  const pec=lobe?`M${px+2},${py-3} Q${px-pl*.3},${py-4} ${px-pl},${py+pl*.35} Q${px-pl*.4},${py+pl*.7} ${px+2},${py+3} Z`:`M${px},${py-2} Q${px-pl*.6},${py+pl*.15} ${px-pl*1.25},${py+pl*.55} Q${px-pl*.5},${py+pl*.55} ${px+1},${py+3} Z`;
+  /* miệng */
+  const m=P.m,mcx=X(m.c[0]),mcy=CY+m.c[1],tipU=[TKX1+(m.beak?0:0),CY+m.u],tipL=[TKX1+m.l[0],CY+m.l[1]];
+  const throat=[X(m.c[0]-.03),by(m.c[0]-.03)],chin=[TKX1+m.l[0]-3,by(.985)+(m.under?3:0)];
+  const jawPath=m.beak?`M${tipL[0]},${tipL[1]} L${mcx},${mcy} L${mcx},${mcy+2.5} Q${(mcx+tipL[0])/2},${mcy+3} ${tipL[0]},${tipL[1]+.8} Z`
+    :`M${tipL[0]},${tipL[1]} L${mcx},${mcy} Q${throat[0]+2},${(mcy+throat[1])/2} ${throat[0]},${throat[1]} Q${(throat[0]+chin[0])/2},${Math.max(throat[1],chin[1])+1} ${chin[0]},${chin[1]} Q${tipL[0]+1},${(chin[1]+tipL[1])/2} ${tipL[0]},${tipL[1]} Z`;
+  const cav=`M${tipU[0]},${tipU[1]} L${mcx},${mcy} L${tipL[0]},${tipL[1]+4} Z`;
+  const tooth=(x,y,s,dir)=>`M${(x-s*.8).toFixed(1)},${y.toFixed(1)} L${x.toFixed(1)},${(y+dir*s*2.4).toFixed(1)} L${(x+s*.8).toFixed(1)},${y.toFixed(1)}Z`;
+  const nT=m.th?Math.max(3,Math.round((TKX1-mcx)/(4+m.th*1.5))):0;
+  const teethU=nT?[...Array(nT)].map((_,i)=>{const f=(i+.5)/nT,x=tipU[0]+(mcx-tipU[0])*f,y=tipU[1]+(mcy-tipU[1])*f;return tooth(x,y+.3,m.th,1)}).join(' '):'';
+  const teethL=nT?[...Array(nT)].map((_,i)=>{const f=(i+.3)/nT,x=tipL[0]+(mcx-tipL[0])*f,y=tipL[1]+(mcy-tipL[1])*f;return tooth(x-1.5,y-.3,m.th,-1)}).join(' '):'';
+  const fangs=m.fang?(m.fang===2?`<path d="M${tipL[0]-5},${tipL[1]} L${tipL[0]-3.5},${tipL[1]-12} L${tipL[0]-1.5},${tipL[1]} Z" fill="#fbfaf2" stroke="${ink}" stroke-width=".6"/>`:`${tooth(tipU[0]-5,tipU[1]+.5,2.2,1)} ${tooth(tipU[0]-11,tipU[1]+1.5,2,1)}`):'';
+  /* mắt dữ: lòng đen nhỏ, mày nhíu */
+  const [et,edy,er]=P.e,ex=X(et),ey=CY+edy;
+  const brow=`M${ex-er*1.9},${ey-er*1.4} Q${ex},${ey-er*1.5} ${ex+er*1.7},${ey-er*.2} L${ex+er*1.5},${ey-er*.95} Q${ex-er*.2},${ey-er*2.2} ${ex-er*1.7},${ey-er*2.05} Z`;
+  const eye=dead?`<path d="M${ex-er*.8},${ey-er*.8} L${ex+er*.8},${ey+er*.8} M${ex+er*.8},${ey-er*.8} L${ex-er*.8},${ey+er*.8}" stroke="${ink}" stroke-width="1.4" stroke-linecap="round"/>`
+    :`<circle cx="${ex}" cy="${ey}" r="${er}" fill="${c.eye}" stroke="${ink}" stroke-width="1.2"/><circle cx="${ex+er*.2}" cy="${ey+er*.05}" r="${er*.46}" fill="#0d0d0d"/><circle cx="${ex+er*.42}" cy="${ey-er*.35}" r="${er*.17}" fill="#fff"/><path d="${brow}" fill="${ink}" opacity=".85"/>`;
+  /* hoa văn */
+  let r0=spk.length*97+13;const R=()=>{r0=(r0*9301+49297)%233280;return r0/233280};const pat=[],pc=c.pat;
+  const has=k=>P.pat.includes(k);
+  if(has('speck'))for(let i=0;i<80;i++){const t=.05+R()*.82;pat.push(`<circle cx="${X(t).toFixed(1)}" cy="${(ty(t)+R()*(CY+6-ty(t))).toFixed(1)}" r="${(.5+R()*1.1).toFixed(2)}" fill="${pc}" opacity=".8"/>`)}
+  if(has('scales')||has('bigscale')||has('ganoid')){const big=has('bigscale'),gan=has('ganoid'),st=big?.075:gan?.05:.045,rh=big?7:gan?5:4.5;for(let t=.03;t<.84;t+=st)for(let y=CY-26;y<CY+26;y+=rh){const row=Math.round((y-CY+26)/rh),x=X(t+(row%2?st/2:0));if(y<ty(t)-2||y>by(t)+2)continue;pat.push(gan?`<path d="M${x},${y-rh*.55} l${rh*.7},${rh*.55} l${-rh*.7},${rh*.55} l${-rh*.7},${-rh*.55}Z" fill="none" stroke="${ink}" stroke-width=".55" opacity=".35"/>`:`<path d="M${x.toFixed(1)},${(y-rh*.6).toFixed(1)} a${rh*.75},${rh*.75} 0 0 1 0,${(rh*1.2).toFixed(1)}" fill="none" stroke="${big?pc:ink}" stroke-width="${big?1:.6}" opacity="${big?.75:.35}"/>`)}}
+  if(has('redrear'))pat.push(`<path d="M${X(-.05)},0 L${X(.3)},0 Q${X(.42)},${CY} ${X(.3)},140 L${X(-.05)},140 Z" fill="${pc}" opacity=".55"/>`);
+  if(has('spot'))(P.spot||[]).forEach(([t,dy,r])=>pat.push(`<circle cx="${X(t)}" cy="${CY+dy}" r="${r}" fill="${pc}" opacity=".85"/>`));
+  if(has('zigzag'))for(let k=0;k<3;k++){let d=`M${X(.02)},${CY-5+k*4}`;for(let t=.02;t<.9;t+=.035)d+=` L${X(t+.0175).toFixed(1)},${(CY-5+k*4+(Math.round(t/.035)%2?-2.4:2.4)).toFixed(1)}`;pat.push(`<path d="${d}" fill="none" stroke="${pc}" stroke-width="1.3" opacity=".8"/>`)}
+  if(has('dotrows'))for(let t=.08;t<.86;t+=.05)for(let y=-8;y<=6;y+=3.5)pat.push(`<circle cx="${X(t)}" cy="${CY+y}" r=".8" fill="${pc}" opacity=".85"/>`);
+  if(has('marble'))for(let i=0;i<16;i++){const t=.04+R()*.82,y=ty(t)+R()*(by(t)-ty(t))*.75,rx=3+R()*6,ry=2+R()*4;const n=8,pts=[];for(let j=0;j<=n;j++){const a=j/n*Math.PI*2,qq=.6+R()*.6;pts.push([X(t)+Math.cos(a)*rx*qq,y+Math.sin(a)*ry*qq])}pat.push(`<path d="${tkSmoothP(pts)} Z" fill="${pc}" opacity=".75"/>`)}
+  if(has('stripeH1'))pat.push(`<path d="M${X(0)},${CY} L${X(.8)},${CY-1}" stroke="${pc}" stroke-width="2.2" opacity=".85"/>`);
+  if(has('stripeH2'))pat.push(`<path d="M${X(0)},${CY-1} Q${X(.5)},${CY+1} ${X(.93)},${CY-4}" stroke="${pc}" stroke-width="${spk==='shovel'?2:5}" fill="none" stroke-linecap="round" opacity=".92"/>`);
+  if(has('stripes'))for(let k=0;k<6;k++){const y=CY-13+k*4.2;pat.push(`<path d="M${X(.02)},${y} Q${X(.45)},${y+1} ${X(.86)},${y+k*.3}" stroke="${pc}" stroke-width=".9" fill="none" opacity=".8"/>`)}
+  if(has('ocelli'))for(let i=0;i<6;i++){const t=.12+i*.09,y=by(t)-6-i*.5;pat.push(`<circle cx="${X(t)}" cy="${y}" r="3.2" fill="${pc}" stroke="#fff" stroke-width="1.2"/>`)}
+  if(has('barsV'))(P.bars||[]).forEach(t=>pat.push(`<path d="M${X(t)},0 L${X(t+.07)},0 L${X(t+.05)},140 L${X(t-.02)},140 Z" fill="${pc}" opacity=".85"/>`));
+  if(has('spots'))for(let i=0;i<34;i++){const t=.04+R()*.82,y=ty(t)+R()*(CY+4-ty(t));pat.push(`<circle cx="${X(t).toFixed(1)}" cy="${y.toFixed(1)}" r="${(1+R()*1.3).toFixed(2)}" fill="${pc}" opacity=".85"/>`)}
+  if(has('jaguar')){[.12,.27,.42,.57,.7].forEach((t,i)=>pat.push(`<ellipse cx="${X(t)}" cy="${CY+2-i*.5}" rx="${5-i*.3}" ry="${4.5}" fill="${pc}" opacity=".9"/>`));for(let i=0;i<40;i++){const t=.04+R()*.8,y=ty(t)+R()*(by(t)-ty(t))*.8;pat.push(`<circle cx="${X(t).toFixed(1)}" cy="${y.toFixed(1)}" r="${(.8+R()*1).toFixed(2)}" fill="${pc}" opacity=".7"/>`)}}
+  if(has('blot')){[[.15,-14,12,9],[.3,6,14,8],[.42,-22,9,7],[.5,10,11,9],[.62,-8,10,8],[.7,18,8,6],[.25,-28,7,5],[.55,-30,8,5],[.08,8,7,6]].forEach(([t,y,rx,ry])=>{const n=9,pts=[];for(let j=0;j<=n;j++){const a=j/n*Math.PI*2,qq=.6+R()*.6;pts.push([X(t)+Math.cos(a)*rx*qq*1.2,CY+y+Math.sin(a)*ry*qq])}pat.push(`<path d="${tkSmoothP(pts)} Z" fill="${pc}" opacity=".95"/>`)})}
+  if(has('ocel'))pat.push(`<circle cx="${X(.04)}" cy="${CY-4}" r="6.5" fill="#f08a2a" stroke="#111" stroke-width="2"/>`);
+  if(has('whiteband'))pat.push(`<path d="M${X(-.02)},${CY+2} Q${X(.5)},${CY+5} ${X(1)},${CY+2} L${X(1)},${CY+9} Q${X(.5)},${CY+12} ${X(-.02)},${CY+6} Z" fill="${pc}" opacity=".95"/>`);
+  if(has('beans'))for(let i=0;i<36;i++){const t=.04+R()*.78,y=ty(t)+2+R()*(by(t)-ty(t)-6);pat.push(`<ellipse cx="${X(t).toFixed(1)}" cy="${y.toFixed(1)}" rx="2.3" ry="1.2" fill="${pc}" opacity=".85" transform="rotate(${(R()*40-20).toFixed(0)} ${X(t).toFixed(1)} ${y.toFixed(1)})"/>`)}
+  if(has('humeral'))pat.push(`<ellipse cx="${X(.72)}" cy="${CY-3}" rx="5" ry="6" fill="${pc}" opacity=".9"/>`);
+  if(has('eyelines'))pat.push(`<path d="M${ex-er},${ey+er} l-7,6 M${ex-er*.5},${ey+er*1.2} l-3,8 M${ex+er*.2},${ey+er*1.2} l1,8" stroke="${pc}" stroke-width="1.4" opacity=".8" stroke-linecap="round"/>`);
+  /* bụng sáng theo đường cong thân */
+  const bf=P.bf==null?.18:P.bf,bpts=[];for(let t=-.1;t<=1.06;t+=.06)bpts.push([X(t),CY+(by(Math.min(1,t))-CY)*bf]);
+  const bellyP=tkSmoothP(bpts)+` L240,140 L0,140 Z`;const midP=(()=>{const pts=[];for(let t=-.1;t<=1.06;t+=.06)pts.push([X(t),ty(Math.min(1,t))+(CY-ty(Math.min(1,t)))*.5]);return tkSmoothP(pts)+` L240,140 L0,140 Z`})();
+  const snout=P.snout?`<path d="M${TKX1-1},${CY-1.4} Q${TKX1+P.snout},${CY-1} ${TKX1+P.snout+1},${CY+.3} Q${TKX1+P.snout*.5},${CY+1.4} ${TKX1-1},${CY+1.2} Z" fill="${c.mid}" ${inkW(1)}/>`:'';
+  const barbN=P.barb?P.barb[0]:0,bl=P.barb?P.barb[1]:0;
+  const barbs=barbN?[...Array(barbN)].map((_,i)=>P.barb[2]?`M${tipL[0]-1},${tipL[1]+1} q${bl*.5},${-2-i*2} ${bl},${-4-i*3}`:`M${TKX1-3-i*3},${CY+1+i*2} q${bl*.4},${bl*.12} ${bl*.3-i*3},${bl*.62+i*2}`).join(' '):'';
+  const barbU=spk==='tre'?`M${TKX1-1},${CY-2} q6,-2 12,2 M${TKX1-3},${CY+2} q4,6 2,13 M${TKX1-6},${CY+3} q1,7 -3,12 M${TKX1-9},${CY+3} q-1,6 -6,10`:'';
+  const nostril=P.nostril?`<path d="M${TKX1-3},${CY-3} l4,-2" stroke="${ink}" stroke-width="1.4" stroke-linecap="round"/>`:'';
+  const gt=Math.min(.9,m.c[0]-.05),gx=X(gt),gill=`M${gx},${ty(gt)+3} Q${X(gt-.055)},${CY+2} ${gx},${by(gt)-3}`;
+  const bodySvg=`<svg xmlns="http://www.w3.org/2000/svg" width="720" height="420" viewBox="0 0 240 140"><defs><clipPath id="b${id}"><path d="${body}"/></clipPath></defs>
+${fins}<path d="${body}" fill="${c.back}"/><g clip-path="url(#b${id})"><path d="${midP}" fill="${c.mid}"/><path d="${bellyP}" fill="${c.belly}"/>${pat.join('')}<path d="M${X(.1)},${ty(.1)+3} Q${X(.5)},${ty(.5)+2.5} ${X(.86)},${ty(.86)+3}" stroke="#fff" stroke-width="2" opacity=".28" fill="none" stroke-linecap="round"/><path d="${cav}" fill="#3a1418"/></g>
+<path d="${body}" fill="none" ${inkS}/><path d="${gill}" fill="none" stroke="${ink}" stroke-width="1.2" stroke-linecap="round" opacity=".8"/>${snout}${nostril}
+<path d="M${tipU[0]},${tipU[1]} L${mcx},${mcy}" stroke="${ink}" stroke-width="1.2" stroke-linecap="round"/>${teethU?`<path d="${teethU}" fill="#fbfaf2" stroke="${ink}" stroke-width=".45"/>`:''}${fangs}
+<path d="${pec}" fill="${P.pec[4]?c.acc:c.fin}" ${inkW(1.1)} opacity=".95"/>${barbU?`<path d="${barbU}" stroke="${ink}" stroke-width="1" fill="none" stroke-linecap="round"/>`:''}${eye}</svg>`;
+  const jawSvg=`<svg xmlns="http://www.w3.org/2000/svg" width="720" height="420" viewBox="0 0 240 140"><path d="${jawPath}" fill="${m.under&&spk==='piranha'?c.belly:tkShade(c.belly,-.04)}" ${inkW(1.2)}/>${teethL?`<path d="${teethL}" fill="#fbfaf2" stroke="${ink}" stroke-width=".45"/>`:''}${m.fang===2?`<path d="M${tipL[0]-5},${tipL[1]} L${tipL[0]-3.6},${tipL[1]-13} L${tipL[0]-1.8},${tipL[1]} Z" fill="#fbfaf2" stroke="${ink}" stroke-width=".6"/>`:''}${barbs?`<path d="${barbs}" stroke="${ink}" stroke-width="1" fill="none" stroke-linecap="round"/>`:''}</svg>`;
+  return TKA[key]={body:tkUrl(bodySvg),tail:tkUrl(tailSvg),jaw:tkUrl(jawSvg),tox:(tb-2)/240,joX:mcx/240,joY:mcy/140,mouth:{x:(TKX1+3)/240,y:(tipU[1]+tipL[1])/2/140},hx:mcx/240}}
+function tkGrey(h){const n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255,v=Math.round(r*.3+g*.55+b*.15);return '#'+[v,v,v].map(x=>x.toString(16).padStart(2,'0')).join('')}
+
 function tkPreyArt(k){const key='prey|'+k;if(TKA[key])return TKA[key];let s;
   if(k==='shrimp')s=`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120" viewBox="0 0 60 30">${tkDefs('ps',5)}<g filter="url(#wps)"><path d="M6,16 C10,6 30,4 44,10 C50,13 52,17 48,20 C38,24 18,24 6,16 Z" fill="#f0a88a" fill-opacity=".85"/><path d="M6,16 L1,10 M6,16 L0,19 M6,16 L2,23" stroke="#c76a4c" stroke-width="1.2"/><path d="M48,12 C56,6 58,2 59,1 M47,13 C55,10 58,9 60,9" stroke="#b55a3c" stroke-width=".7" fill="none"/>${[14,20,26,32,38].map(x=>`<path d="M${x},9 q2,6 0,13" stroke="#c76a4c" stroke-width=".8" fill="none" opacity=".7"/>`).join('')}<circle cx="45" cy="13" r="1.6" fill="#1b1b1b"/><path d="M6,16 C10,6 30,4 44,10 C50,13 52,17 48,20 C38,24 18,24 6,16 Z" fill="none" stroke="#8d4a36" stroke-width=".8"/></g></svg>`;
   else if(k==='worm')s=`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120" viewBox="0 0 60 30">${tkDefs('pw',6)}<g filter="url(#wpw)"><path d="M6,18 C12,8 18,24 26,14 C32,6 38,22 46,13 C50,9 54,12 56,14" stroke="#b8323a" stroke-width="4.2" stroke-linecap="round" fill="none"/><path d="M6,18 C12,8 18,24 26,14 C32,6 38,22 46,13 C50,9 54,12 56,14" stroke="#e46a6f" stroke-width="1.4" stroke-linecap="round" fill="none" opacity=".8"/></g></svg>`;
@@ -1518,7 +1569,7 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
     const o={id,f,sp,el:d,fi:d.firstChild,t:d.querySelector('.tk-t'),b:d.querySelector('.tk-b'),j:d.querySelector('.tk-j'),x:W*(.2+Math.random()*.6),y:H*(.3+Math.random()*.4),vx:(Math.random()-.5)*40,vy:0,dir:Math.random()<.5?1:-1,ang:0,ph:Math.random()*6,jaw:0,tx:0,ty:0,tt:0,mode:'wander',wait:0,burst:0,art:'',notice:0,food:null,act:1,gulpT:20+Math.random()*60,jumpT:40+Math.random()*160,tcd:Math.random()*3,scare:0,scareT:0,chase:null,chaseT:0,home:null,rest:0,beg:0,begT:15+Math.random()*25,kid:null,par:null,guard:0,jump:0,jy:0};
     o.tx=o.x;o.ty=o.y;fish.push(o);skin(o);return o};
   const skin=o=>{const fat=tkFat(o.f),dead=!!o.f.dead||fat<=0;const k=Math.round(Math.max(0,Math.min(1,fat))*10)+'|'+dead+'|'+(o.f.sick?1:0);if(o.art===k)return;o.art=k;const A=tkArt(o.f.sp,Math.max(0,fat),dead,o.f.m);o.A=A;tkSrc(o.b,A.body);tkSrc(o.t,A.tail);tkSrc(o.j,A.jaw);
-    o.t.style.transformOrigin=`${A.tox*100}% 50%`;o.j.style.transformOrigin=`${A.joX*100}% ${A.joY*100}%`;o.dead=dead;o.el.classList.toggle('dead',dead);o.el.classList.toggle('tk-leg',tkTier(o.f.sp,o.f.m)>=3&&!dead);o.el.classList.toggle('sick',!!o.f.sick&&!dead)};
+    o.t.style.transformOrigin=`${A.tox*100}% 50%`;o.b.style.transformOrigin=`${(A.hx||.85)*100}% 50%`;o.j.style.transformOrigin=`${A.joX*100}% ${A.joY*100}%`;o.dead=dead;o.el.classList.toggle('dead',dead);o.el.classList.toggle('tk-leg',tkTier(o.f.sp,o.f.m)>=3&&!dead);o.el.classList.toggle('sick',!!o.f.sick&&!dead)};
   const EG=document.createElement('div');EG.className='tk-eggs';IT.after(EG);
   // bản 210: ổ trứng đặt theo khung bể thật (nằm trên mặt cát), tránh hai góc bo tròn để không bị mép bể cắt
   const drawEggs=()=>{const r=el.getBoundingClientRect(),rw=r.width||W*s,rh=r.height||H*s,es=Math.max(.75,Math.min(s,1.4));
@@ -1634,7 +1685,7 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
       o.jaw=Math.max(0,o.jaw-dt*3.5);const jo=o.food&&Math.hypot(o.food.x-o.x,o.food.y-o.y)<Lw*.7?.7:0;
       o.el.style.width=Lw*s+'px';o.el.style.transform=`translate(${(o.x-Lw/2)*s}px,${(o.y-Lw*70/240)*s}px)`;
       o.fi.style.transform=`scaleX(${o.dir}) rotate(${o.ang.toFixed(3)}rad)`;{const pl=o.scare>0;if(o.pale!==pl){o.pale=pl;o.el.classList.toggle('pale',pl)}}
-      o.t.style.transform=`rotate(${(Math.sin(o.ph)*(9+v/12)).toFixed(1)}deg)`;o.j.style.transform=`rotate(${(Math.max(o.jaw,jo)*24).toFixed(1)}deg)`});
+      /* bản 271: bơi thật hơn, thân uốn theo nhịp (nghiêng phần sau quanh đầu), đuôi quẫy trễ nhịp so với thân */{const A=o.A||{},amp=o.dead?0:Math.min(6,2.2+v/45),sk=Math.sin(o.ph)*amp,dy=Math.tan(sk*Math.PI/180)*((A.tox||.2)-(A.hx||.85))*240/140*100;o.b.style.transform=`skewY(${sk.toFixed(2)}deg)`;o.t.style.transform=`translateY(${dy.toFixed(2)}%) rotate(${(o.dead?0:Math.sin(o.ph-1.1)*Math.min(26,12+v/9)).toFixed(1)}deg)`}o.j.style.transform=`rotate(${(Math.max(o.jaw,jo)*24).toFixed(1)}deg)`});
     // bọt khí
     items.forEach(it=>{if(it.k==='air'&&Math.random()<dt*6)spawnBub(it.x+(Math.random()-.5)*8,SAND-6)});
     if(Math.random()<dt*.6)spawnBub(W*Math.random(),SAND-4,2);
