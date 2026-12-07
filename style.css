@@ -2532,3 +2532,4 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 .tk-world>.tk-pond,.tk-world>.tk-fore{right:auto;bottom:auto;background:no-repeat 0 0/100% 100%}
 .tk-world>.tk-caus{top:var(--wl)}
 .tank.tk-night .tk-dim{opacity:.75}
+.tank .tk-items .tk-eq{pointer-events:none;cursor:default}
