@@ -1132,7 +1132,7 @@ function tkBreed(){const T=tank(),now=Date.now(),day=tkGDay();const live=Object.
   for(const sp in by){if(by[sp].length<2)continue;if(now-(T.lastBreed[sp]||0)<5*tkD())continue;const r=tkRng('kotsu-breed|'+sp+'|'+day);if(r()>=.5)continue;
     const [b0,b1]=tkBrood(sp);const kids=b0+Math.floor(r()*(b1-b0+1));
     {const eid='e'+sp+'-'+tkSoldT(day).toString(36); // cùng id trên mọi máy
-     if(!(T.eggs||{})[eid]){T.eggs=Object.assign({},T.eggs,{[eid]:{sp,n:kids,lay:now,hatch:now+tkEggD(sp)*tkD(),x:.15+r()*.7,mt:now}});n++;
+     if(!(T.eggs||{})[eid]){const pa=by[sp].slice().sort((a,b)=>(a.born||0)-(b.born||0)),i0=Math.floor(r()*pa.length);let i1=Math.floor(r()*(pa.length-1));if(i1>=i0)i1++;T.eggs=Object.assign({},T.eggs,{[eid]:{sp,n:kids,pm:[pa[i0].m||'base',pa[i1].m||'base'],lay:now,hatch:now+tkEggD(sp)*tkD(),x:.15+r()*.7,mt:now}});n++;
       tkNote(L(`Cá đẻ! Một ổ ${kids} trứng ${tkFname(sp,'base').toLowerCase()}, khoảng ${tkGDur(tkEggD(sp))} nữa nở`,`Spawned: ${kids} ${tkFname(sp,'base')} eggs`))}
      T.lastBreed[sp]=now;continue}
     const n0=n;for(let k=0;k<kids&&live.length+n<TK_MAXN;k++){const par=by[sp][Math.floor(r()*2)];let m=par.m||'base';
@@ -1142,7 +1142,15 @@ function tkBreed(){const T=tank(),now=Date.now(),day=tkGDay();const live=Object.
     if(n>n0)tkNote(L(`Cá đẻ! ${n-n0} ${tkFname(sp,'base').toLowerCase()} bột vừa nở`,`${n-n0} ${tkFname(sp,'base')} fry hatched`));
     T.lastBreed[sp]=now}
   if(n){T.mt=now;save()}return n}
-function tkHatch(){const T=tank(),now=Date.now(),day=tkGDay();const E=tkEggs(T);if(!E.length)return 0;let ch=0;
+// bản 260 (Nhân báo): trứng nở trước đây luôn ra màu thường. Giờ cá con theo màu bố hoặc mẹ (70%), 30% đột biến như đẻ con.
+// Trứng cũ không ghi bố mẹ thì lấy màu các con trưởng thành cùng loài trong bể.
+function tkEggPM(T,e){if(Array.isArray(e.pm)&&e.pm.length)return e.pm;const ms=Object.entries(T.fish||{}).filter(([id,f])=>f&&!f.del&&!f.dead&&!f.fry&&f.sp===e.sp).map(([,f])=>f.m||'base');return ms.length?ms:['base']}
+// sửa cá đã nở từ trứng ở bản cũ (id h..., màu thường): gieo lại màu theo cá trưởng thành cùng loài, một lần, cùng kết quả trên mọi máy
+function tkFixHatched(T){if(!T||!T.fish||T.mfix260)return;const now=Date.now();let ch=0;const fs=Object.assign({},T.fish);
+  for(const id in fs){const f=fs[id];if(!f||f.del||f.dead||id[0]!=='h'||(f.m&&f.m!=='base'))continue;const ms=Object.entries(fs).filter(([j,p])=>j[0]!=='h'&&p&&!p.del&&!p.dead&&!p.fry&&p.sp===f.sp).map(([,p])=>p.m||'base');if(!ms.some(x=>x!=='base'))continue;
+    const r=tkRng('kotsu-mfix|'+id);if(r()>=.7)continue;const m=ms[Math.floor(r()*ms.length)];if(m!=='base'){fs[id]=Object.assign({},f,{m,mt:now});ch=1}}
+  T.mfix260=1;if(ch)T.fish=fs;T.mt=now;return ch}
+function tkHatch(){const T=tank(),now=Date.now(),day=tkGDay();let ch=0;if(tkFixHatched(T)){ch=1;save()}const E=tkEggs(T);if(!E.length)return ch;
   const live=Object.entries(T.fish).filter(([,f])=>!f.del&&!f.dead);
   E.forEach(([eid,e])=>{
     // trứng loài không canh con: cá lớn đang đói trong bể ăn bớt mỗi ngày game
@@ -1155,7 +1163,8 @@ function tkHatch(){const T=tank(),now=Date.now(),day=tkGDay();const E=tkEggs(T);
     // nở: thiếu oxy hay nước bẩn thì nở ít hơn
     const bad=(tkLowO2(T)&&!tkHab(e.sp).air?.3:0)+(tkWater()>.6?.3:0);const r=tkRng('kotsu-hatch|'+eid);
     const k=Math.min(Math.round(e.n*(1-bad)),TK_MAXN-tkLiveN(T));const add={};
-    for(let i=0;i<k;i++){let m='base';if(r()>=.7){const W=[60,28,10,2];let x=r()*100,t=0;while(t<3&&x>=W[t]){x-=W[t];t++}const ms=Object.keys(TK_MORPH).filter(q=>TK_MORPH[q].t===t);m=ms[Math.floor(r()*ms.length)]||m}
+    const pm=tkEggPM(T,e);
+    for(let i=0;i<k;i++){let m=pm[Math.floor(r()*pm.length)]||'base';if(r()>=.7){const W=[60,28,10,2];let x=r()*100,t=0;while(t<3&&x>=W[t]){x-=W[t];t++}const ms=Object.keys(TK_MORPH).filter(q=>TK_MORPH[q].t===t);m=ms[Math.floor(r()*ms.length)]||m}
       add['h'+eid.slice(1)+'-'+i]={sp:e.sp,m,name:'',born:e.hatch,eat:0,fat:.6,bel:.5,fa:now,mt:now,fry:1}}
     T.fish=Object.assign({},T.fish,add);e.del=1;e.mt=now;ch=1;
     tkNote(k?L(`${k} ${tkFname(e.sp,'base').toLowerCase()} bột vừa nở${k<e.n?` (${e.n-k} trứng hỏng vì ${tkLiveN(T)>=TK_MAXN?'bể hết chỗ':'nước bẩn hoặc thiếu oxy'})`:''}`,`${k} fry hatched`):L(`Ổ trứng ${tkFname(e.sp,'base').toLowerCase()} hỏng hết`,`The eggs failed`))});
