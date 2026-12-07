@@ -2478,3 +2478,27 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 .tksv-ord button{width:38px;height:34px;border-radius:999px;border:2px solid var(--ol,#3a2f4a);background:#fff;font:900 24px/1 var(--ui);color:var(--ol,#3a2f4a);cursor:pointer;padding:0 0 3px}
 .tksv-ord button[disabled]{opacity:.3;pointer-events:none}
 .tksv-m .tkchips{display:flex;align-items:center;gap:8px}
+
+/* bản 261: OCD bể cá */
+:root[data-mode="night"] .tkgame #tkpanel input.tkname{background:transparent!important;border-radius:0!important}
+:root[data-mode="night"] .tkgame #tkpanel input.tkname:focus{border-bottom:1.5px dashed var(--ink2)!important}
+:root[data-mode="night"] .tkgame .tkmk2-x{color:var(--ink2)!important}
+.tkgrid .tksh .tktier.t0{background:#fff!important;color:#5d5070!important}
+.tklg-n{display:inline-block;font:800 12px/1 var(--ui);padding:3px 7px;border-radius:999px;background:rgba(0,0,0,.08);margin-left:4px;vertical-align:1px}
+:root[data-mode="night"] .tklg-n{background:rgba(255,255,255,.14)}
+@media (max-width:520px){
+ .tkgame .tkgrid:not(.packs){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ .tkgame .tkgrid .tksh{padding:9px 9px 11px!important;gap:8px!important}
+ .tkgame .tkgrid .tkshp{height:88px!important;border-radius:12px}
+ .tkgame .tkgrid .tkshp img{max-width:112px!important;max-height:64px!important}
+ .tkgame .tkgrid .tkfp.sm{width:108px!important}
+ .tkgame .tkgrid .tksh .tktier{top:14px!important;left:14px!important;font-size:10px!important}
+ .tkgame .tkgrid .tkshm b{font-size:14px!important}
+ .tkgame .tkgrid .tkshm .tiny{font-size:12px!important}
+ .tkgame .tkgrid .tkchips{gap:4px!important}
+ .tkgame .tkgrid .tkchips>*{font-size:11px!important;padding:3px 7px!important}
+}
+:root[data-mode="night"] .tksv-m,:root[data-mode="night"] .tksv-b{background:var(--nt-s2,#3a2f36)}
+:root[data-mode="night"] .tksv{background:var(--nt-s2,#3a2f36)!important}
+:root[data-mode="night"] .tkgame .tksv .tksv-n,:root[data-mode="night"] .tksaves .tksv .tksv-n{color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important}
+:root[data-mode="night"] .tkgame .tksheet .tkgrid .tksh .tktier.t0,.tkgame .tksheet .tkgrid .tksh .tktier.t0{background:rgba(255,255,255,.92)!important;color:#5d5070!important}
