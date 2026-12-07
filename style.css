@@ -2510,3 +2510,20 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 .tkfcft .tkmore[open]{order:3;flex-basis:100%;margin:4px 0 0!important}
 .tkfcft .tkmore>summary{white-space:nowrap}
 .tkfm .tkchips{margin-top:8px}
+
+/* bản 266: hộp quà xong ngày */
+.gbox{margin:14px auto 16px;max-width:340px;padding:14px 14px 12px;border-radius:18px;background:#fff7ef;color:#4a3a44;border:1.5px dashed #f0c6a6;display:flex;flex-direction:column;align-items:center;gap:8px}
+.gbox-t{font-weight:800}
+.gbox-b{font-size:54px;line-height:1;background:none;border:0;cursor:pointer;animation:gwig 1.6s ease-in-out infinite;padding:4px}
+.gbox-b:focus-visible{outline:2px solid var(--ink2);border-radius:12px}
+@keyframes gwig{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(-9deg)}84%{transform:rotate(8deg)}92%{transform:rotate(-4deg)}}
+.gbox.on{animation:gpop .35s ease-out}
+@keyframes gpop{from{transform:scale(.85);opacity:.4}to{transform:none;opacity:1}}
+.gbox .tkfp.sm{width:120px}
+.gbox-ic{font-size:44px;line-height:1}
+.gbox-odds{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:4px}
+.gbox-odds .tktier,.gbox>.tktier{position:static;font-size:11px}
+.gbox-odds .tktier.t0,.gbox>.tktier.t0{background:rgba(0,0,0,.06);color:var(--ink2)}
+:root[data-mode="night"] .gbox{background:var(--nt-s2,#3a2f36);color:var(--ink);border-color:rgba(255,255,255,.18)}
+.gbox .tiny{color:inherit;opacity:.65}
+@media (prefers-reduced-motion:reduce){.gbox-b,.gbox.on{animation:none}}
