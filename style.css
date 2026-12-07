@@ -1266,7 +1266,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;bor
 .prog.akprog + .autobar{margin-top:16px}
 
 /* ---------- bản 100: bể cá săn mồi ---------- */
-.tank{position:relative;overflow:hidden;isolation:isolate;--w1:#c3e6ec;--w2:#2d6c84;--sd1:#e3cf9d;--sd2:#b89a62;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.tank{position:relative;overflow:hidden;isolation:isolate;--w1:#d6d796;--w2:#16322f;--wl:40px;--sd1:#e3cf9d;--sd2:#b89a62;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .tank>div{position:absolute;inset:0;pointer-events:none}
 .tank .tk-items,.tank .tk-fish,.tank .tk-fx{pointer-events:none}
 .tank .tk-items .tk-it{pointer-events:auto;cursor:grab}
@@ -2527,3 +2527,8 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 :root[data-mode="night"] .gbox{background:var(--nt-s2,#3a2f36);color:var(--ink);border-color:rgba(255,255,255,.18)}
 .gbox .tiny{color:inherit;opacity:.65}
 @media (prefers-reduced-motion:reduce){.gbox-b,.gbox.on{animation:none}}
+
+/* bản 272: nền ao quê vẽ sẵn (tkPond), cao theo bể, phóng to cùng cá */
+.tk-world>.tk-pond,.tk-world>.tk-fore{right:auto;bottom:auto;background:no-repeat 0 0/100% 100%}
+.tk-world>.tk-caus{top:var(--wl)}
+.tank.tk-night .tk-dim{opacity:.75}
