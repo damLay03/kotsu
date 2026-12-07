@@ -1281,7 +1281,9 @@ function tkLeft(f){return Math.max(0,(tkDeathAt(f)-Date.now())/864e5)}
 // giá bán: theo giá mua, độ lớn và thể trạng. Lớn hết cỡ, mập mạp thì được khoảng gấp 3; gầy thì mất giá; chết thì không bán được.
 // bản 184: giá theo cỡ như chợ cá cảnh thật: bán lại cá vừa mua được ~50%, cá càng dài giá càng lên theo bình phương chiều dài
 // bản 213: giá theo chiều dài thật, như bảng giá theo cỡ của tiệm (hải tượng 10cm 2,2tr → 65cm ~10tr): giá ≈ giá cỡ nhỏ nhất × (dài/dài lúc mua)^0,9
-const tkLenMul=(spk,size)=>{const sp=TK_SP[spk]||TK_SP.piranha,c0=(TK_CM[spk]||[sp.len*sp.min/10])[0];return Math.pow(Math.max(.05,tkCm(spk,size)/c0),.9)};
+/* bản 268: giá trị tăng theo phần trăm đã lớn, mọi loài cùng hệ số (cỡ cửa hàng nhỏ nhất x1 tới lớn hết cỡ xTK_GROWV), để hạng trên luôn đắt hơn hạng dưới ở cùng độ lớn. Nhỏ hơn cỡ cửa hàng (cá bột) thì rẻ theo chiều dài. */
+const TK_GROWV=8;
+const tkLenMul=(spk,size)=>{const sp=TK_SP[spk]||TK_SP.piranha,C=TK_CM[spk]||[sp.len*sp.min/10,sp.len*sp.max/10],c0=C[0],c1=C[1]||tkCm(spk,sp.max),cm=tkCm(spk,size);return cm<c0?Math.pow(Math.max(.05,cm/c0),.9):1+(TK_GROWV-1)*Math.min(1,(cm-c0)/Math.max(1e-6,c1-c0))};
 // bán lại: giá trị = giá tiệm bán con cùng cỡ chia TK_MARK, nuôi lớn tới đâu giá lên tới đó
 /* bản 267 (ý Nhân): giá cửa hàng = giá trị x TK_MARK, nên mua về bán ngay bị lỗ; nuôi lớn thì giá trị lên theo cỡ, cá tự đẻ bán là lời */
 const TK_MARK=1.5;
