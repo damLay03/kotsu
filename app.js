@@ -1217,7 +1217,7 @@ const TK_SICK={ich:{n:['Bệnh đốm trắng','White spot'],d:['Nổi chấm tr
 // bản 238 (Nhân chê mắc): giá thuốc một liều hạ còn khoảng 1/3, rẻ hơn con cá rẻ nhất
 const TK_MED={mich:{n:['Thuốc trị đốm trắng','White spot cure'],price:8,cure:'ich'},mfung:{n:['Thuốc trị nấm','Antifungal'],price:9,cure:'fung'},mrot:{n:['Kháng sinh thối vây','Fin rot antibiotic'],price:12,cure:'rot'},
   vit:{n:['Vitamin','Vitamins'],price:6,d:['7 ngày khó bệnh hơn nhiều, thể trạng lên thêm một chút.','Much less sickness for 7 days, slight body boost.']},
-  gro:{n:['Thuốc kích lớn','Growth booster'],price:30,d:['7 ngày ăn vào lớn nhanh gấp rưỡi. Dùng xong cá dễ bệnh hơn chút.','Grows 1.5x faster for 7 days; slightly more prone to sickness.']}};
+  gro:{n:['Thức ăn tăng trưởng','Growth feed'],price:30,d:['7 ngày ăn vào lớn nhanh gấp rưỡi. Dùng xong cá dễ bệnh hơn chút.','Grows 1.5x faster for 7 days; slightly more prone to sickness.']}};
 for(const k in TK_MED)TK_MED[k].price*=TK_XU;
 const TK_SICKDAYS=6;
 // chốt thể trạng trước khi tốc độ gầy thay đổi
@@ -1251,7 +1251,7 @@ function tkUseMed(id,k){const T=tank(),f=T.fish[id],m=TK_MED[k],now=Date.now();i
   tkAdd('spent',k,1);tkPin(f,now);
   if(m.cure){if(!f.sick||f.sick.k!==m.cure){toast(L('Thuốc này không đúng bệnh','Wrong medicine'));tkAdd('earn',k,1);return}f.sick=null;toast(L(`${f.name||tkFname(f.sp,f.m)} đã khỏi bệnh`,`${f.name||tkFname(f.sp,f.m)} is cured`))}
   else if(k==='vit'){f.vit=now+7*tkD();f.fat=Math.min(1,f.fat+.08);toast(L('Đã cho uống vitamin','Vitamins given'))}
-  else if(k==='gro'){f.gro=now;f.groUntil=now+7*tkD();toast(L('Đã cho dùng thuốc kích lớn','Growth booster given'))}
+  else if(k==='gro'){f.gro=now;f.groUntil=now+7*tkD();toast(L('Đã cho ăn thức ăn tăng trưởng','Growth feed given'))}
   f.mt=now;T.fish=Object.assign({},T.fish,{[id]:Object.assign({},f)});T.mt=now;save();if(TKV)TKV.sync();tkPanel()}
 function tkKgTxt(k){return k<1?Math.round(k*1000).toLocaleString('vi-VN')+' g':(Math.round(k*10)/10).toLocaleString('vi-VN')+' kg'}
 function tkLog(m,ic){const T=tank(),now=Date.now();const L0=Array.isArray(T.log)?T.log:[];{const z=L0[L0.length-1];if(z&&z.m===m&&now-z.t<6e5){T.log=[...L0.slice(0,-1),Object.assign({},z,{t:now,n:(z.n||1)+1})];T.mt=now;return}}const id=now.toString(36)+Math.random().toString(36).slice(2,6);T.log=[...L0,{id,t:now,m,ic:ic||'fish'}].slice(-80);T.mt=now}
