@@ -1136,11 +1136,14 @@ function tkFightTick(){const T=tank(),now=Date.now(),day=tkGDay();if(T.fightDay=
 // nhớ giờ cho ăn: giờ nào anh cho ăn từ 3 ngày khác nhau trở lên thì tới giờ đó cá ra chỗ hay thả mồi chờ sẵn
 function tkFeedNote(xr){const T=tank(),h=new Date().getHours(),day=dayKey();T.feedH=T.feedH||Array(24).fill(0);T.feedD=T.feedD||{};if(T.feedD[h]!==day){T.feedD[h]=day;T.feedH=T.feedH.map((v,i)=>i===h?Math.min(10,v+1):v)}if(xr!=null)T.feedX=Math.round(((T.feedX??.5)*.8+xr*.2)*1000)/1000}
 function tkFeedHab(){const T=tkCurObj(),H=T.feedH;if(!H)return 0;const h=new Date().getHours();const c=H[h]+.5*((H[(h+23)%24]||0)+(H[(h+1)%24]||0));return c>=3?(T.feedX??.5):0}
-function tkFeederTick(){const T=tank(),F=T.feeder;if(!F||!F.own||!F.on)return;const now=Date.now();if(!F.last){F.last=now;T.mt=now;save();return}const D=tkD(),days=Math.floor((now-F.last)/D);if(days<1)return;let used=0;
-  for(let k=1;k<=Math.min(days,30);k++){const t=F.last+k*D;for(const id in T.fish){const f=T.fish[id];if(f.del||f.dead||(f.fa||0)>t||tkFat(f,t)<=0)continue;const sp=TK_SP[f.sp]||TK_SP.piranha;const b=tkBel(f,t);if(b>.5)continue;
-    let need=Math.max(1,(.85-b)*sp.cap),got=0,j=0;for(const k of ['l','lw','lg','lc','lt','lp','lr','lf'].sort((a,b)=>tkFits(f.sp,b)-tkFits(f.sp,a))){if(!tkMouthOK(f,k)||tkPicky(f,k,t))continue;while(need>0&&tkSum(T,k)>0){tkAte(T,'fd-'+id+'-'+Math.floor(t/6e4)+'-'+(j++),k,now);used++;got+=TK_PREY[k].val;need-=TK_PREY[k].val}}if(!got)continue;
-    f.fat=Math.max(0,tkFat(f,t));f.bel=Math.min(1,b+got/sp.cap);f.fa=t;f.eat=(f.eat||0)+got*.8;f.mt=now}}
-  F.last=F.last+days*D;T.feeder=Object.assign({},F);T.fish=Object.assign({},T.fish);T.mt=now;save();if(used)tkNote(L(`Thùng nuôi mồi đã xả ${used} mồi sống cho cá`,`Auto feeder used ${used} live prey`))}
+/* bản 278: thùng nuôi mồi kiểm mỗi 1/4 ngày game (trước 1 ngày), cá bụng dưới nửa được xả tới no; chạy cho mọi bể có thùng, không chỉ bể đang xem; cá bột tính bụng theo cỡ như khi tự ăn */
+function tkFeederTick(){const ids=typeof tkSaveIds==='function'?tkSaveIds():[TKCUR];ids.forEach(id=>{try{tkWith(id,tkFeederOne)}catch(e){}})}
+function tkFeederOne(){const T=tank(),F=T.feeder;if(!F||!F.own||!F.on)return;const now=Date.now();if(!F.last){F.last=now;T.mt=now;save();return}const D=tkD()/4,steps=Math.floor((now-F.last)/D);if(steps<1)return;let used=0;
+  for(let k=Math.max(1,steps-120);k<=steps;k++){const t=F.last+k*D;for(const id in T.fish){const f=T.fish[id];if(f.del||f.dead||(f.fa||0)>t||tkFat(f,t)<=0)continue;const sp=TK_SP[f.sp]||TK_SP.piranha;const b=tkBel(f,t);if(b>.5)continue;
+    const sz=tkSize(f),cap=f.fry&&sz<sp.min?sp.cap*Math.max(.12,Math.pow(sz/sp.min,2)):sp.cap;
+    let need=(1-b)*cap,got=0,j=0;for(const q of ['l','lw','lg','lc','lt','lp','lr','lf'].sort((x,y)=>tkFits(f.sp,y)-tkFits(f.sp,x))){if(!tkMouthOK(f,q)||tkPicky(f,q,t))continue;while(need>0&&tkSum(T,q)>0){tkAte(T,'fd-'+id+'-'+Math.floor(t/6e4)+'-'+(j++),q,now);used++;const v=TK_PREY[q].val*(tkDiet(f.sp,q)===2?1.25:1);got+=v;need-=v}}if(!got)continue;
+    f.fat=Math.max(0,tkFat(f,t));f.bel=Math.min(1,b+got/cap);f.fa=t;f.eat=(f.eat||0)+got*.8;f.mt=now}}
+  F.last=F.last+steps*D;T.feeder=Object.assign({},F);T.fish=Object.assign({},T.fish);T.mt=now;save();if(used)tkNote(L(`Thùng nuôi mồi đã xả ${used} mồi sống cho cá`,`Auto feeder used ${used} live prey`))}
 const TK_FEEDER=480*TK_XU;
 // cảnh báo trước khi mua: cá trong bể có thể ăn con mới, con mới lớn lên có thể ăn cá khác, hay đánh nhau
 function tkRisk(spk){const T=tank(),now=Date.now(),sp=TK_SP[spk],nl=sp.len*sp.min,nmax=sp.len*sp.max,h=tkHab(spk),out=[];const live=Object.values(T.fish).filter(f=>!f.del&&!f.dead);
@@ -1735,7 +1738,7 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
   let last=performance.now(),raf=0,alive=true,tick=0;
   const step=now=>{if(!alive)return;if(!el.isConnected){alive=false;return}raf=requestAnimationFrame(step);if(document.hidden){last=now;return}
     let dt=Math.min(.05,(now-last)/1000);last=now;tick+=dt;anchor.t-=dt;
-    if(tick>3){tick=0;tkWith(opt.cid,()=>{fit();WCM=wcmOf();scaleTxt();place();drawEggs();fish.forEach(skin);murk();upd()})}
+    if(tick>3){tick=0;if(opt.edit&&(T.feeder||{}).own){const fs0=Object.values(T.fish).map(f=>f.fa).join();tkFeederTick();if(Object.values(tank().fish).map(f=>f.fa).join()!==fs0&&TKV)TKV.sync()}tkWith(opt.cid,()=>{fit();WCM=wcmOf();scaleTxt();place();drawEggs();fish.forEach(skin);murk();upd()})}
     // mồi
     for(let i=food.length-1;i>=0;i--){const fd=food[i];fd.age+=dt;fd.ph+=dt*3;
       if(fd.kind==='f'){if(fd.y<SAND){fd.vy=Math.min(26,fd.vy+dt*6);fd.y+=fd.vy*dt;fd.x+=Math.sin(fd.ph)*8*dt}else fd.y=SAND;if(fd.age>45){fd.el.remove();food.splice(i,1);try{tkDirt(.01)}catch(e){}continue}}
