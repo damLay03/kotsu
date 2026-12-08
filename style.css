@@ -2538,3 +2538,4 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 .tkfd-cfg label{display:block;font:700 12px var(--ui);color:var(--ink3);margin:10px 0 4px}
 .tkfd-seg button{font-size:13px;padding:7px 4px}
 .tkfd-pk{display:flex;flex-wrap:wrap;gap:6px}.tkfd-pk .tkchip{border:0;cursor:pointer;opacity:.55;text-decoration:line-through}.tkfd-pk .tkchip.on{opacity:1;text-decoration:none;background:var(--bee);color:var(--bee-ink)}
+.tkfd-img{width:56px;height:56px;border-radius:14px;background:rgba(120,170,200,.14);display:grid;place-items:center}.tkfd-img img{width:48px;height:auto}
