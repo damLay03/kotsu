@@ -2854,18 +2854,7 @@ function gianoDialog(st,done){
     <div class="tiny" style="margin:12px 0 6px">${L('Hoặc số thẻ cố định','Or a fixed number')}</div>
     <div class="seg">${[[0,'0'],[20,'20'],[50,'50'],[100,'100'],[99999,L('Tất cả','All')]].map(([k,l])=>`<button data-gdrip="${k}" class="${!(debtPct()>0)&&(S.debtDrip===undefined?50:S.debtDrip)===k?'on':''}">${l}</button>`).join('')}</div>
     <div class="tiny" style="margin-top:6px">${L('Mỗi lượt ôn những thẻ nợ sắp quên nhất trước. Không vào trả thì mỗi ngày app tự lấy vài thẻ nợ (sắp quên nhất) cho vào phần ôn, số còn lại nằm chờ trong kho.','Each round starts with the debt cards you are closest to forgetting.')}</div>`:''})()}
-    <div class="ot" style="margin-top:22px">${L('Hoặc giãn ra nhiều ngày','Or spread over several days')}</div>
-    <p class="small muted" style="margin:0 0 14px">${tot?L(`Đang có <b>${tot}</b> thẻ ôn đến hạn, trong đó <b>${B.over}</b> thẻ quá hạn từ hôm trước.`,`<b>${tot}</b> reviews due, <b>${B.over}</b> overdue from earlier days.`):L('Không có thẻ ôn nào đến hạn.','No reviews due.')}</p>
-    ${tot?`<div class="ot">${L('Giữ lại hôm nay','Keep for today')}</div>
-    <div class="row"><input type="range" id="gnk" class="grow" min="0" max="${tot}" value="${keep}" style="accent-color:var(--bee-deep)"><b style="min-width:52px;text-align:right;font-size:18px">${keep}</b></div>
-    <div class="tiny" style="margin:4px 0 14px">${L('Giữ lại những thẻ sắp quên nhất. Thẻ còn lại được lùi lịch.','The cards you are most likely to forget stay. The rest are postponed.')}</div>
-    <div class="ot">${L('Rải số thẻ lùi ra trong','Spread postponed cards over')}</div>
-    <div class="seg">${[3,5,7,10,14].map(n=>`<button data-gd="${n}" class="${n===days?'on':''}">${n} ${L('ngày','days')}</button>`).join('')}</div>
-    <div class="gnbars">${[[L('Nay','Today'),keep,1]].concat(P.load.map((n,i)=>[new Date(B.de+i*864e5+36e5).toLocaleDateString(L('vi-VN','en-GB'),{day:'numeric',month:'numeric'}),n,0])).map(([l,n,t])=>`<div class="gnb ${t?'today':''}"><b>${n}</b><i style="height:${Math.max(3,Math.round(n/mx*90))}px"></i><span>${l}</span></div>`).join('')}</div>
-    <div class="gninfo">${P.asg.length?L(`Lùi <b>${P.asg.length}</b> thẻ. Lúc tới lượt, trung bình anh vẫn nhớ khoảng <b>${Math.round(P.avg*100)}%</b>.`,`Postpones <b>${P.asg.length}</b> cards. When they come back you should still remember about <b>${Math.round(P.avg*100)}%</b> on average.`):L('Không lùi thẻ nào.','Nothing to postpone.')}</div>
-    <button class="btn bee" id="gngo" style="width:100%;margin-top:14px" ${P.asg.length?'':'disabled'}>${L(`Giãn ${P.asg.length} thẻ`,`Postpone ${P.asg.length} cards`)}</button>`:''}
-    ${snap?`<button class="btn line" id="gnun" style="width:100%;margin-top:10px">${L(`Hoàn tác lần giãn trước (${Object.keys(snap.ids).length} thẻ)`,`Undo last postpone (${Object.keys(snap.ids).length} cards)`)}</button>`:''}
-    <div class="tiny" style="margin-top:12px">${L('Không xóa thẻ, không đổi độ nhớ. Thẻ lùi mà sau đó vẫn nhớ thì lần sau còn giãn xa hơn. Muốn ôn ít nợ lâu dài thì giảm số thẻ mới mỗi ngày.','Nothing is deleted. Postponed cards you still remember get even longer intervals. To keep reviews low long-term, lower new cards per day.')}</div></div>`;
+    <div class="tiny" style="margin-top:12px">${L('Thẻ quá hạn từ hôm trước tự vào kho nợ, mỗi ngày app lấy ra một phần như chọn ở trên. Muốn ôn ít lâu dài thì giảm số thẻ mới mỗi ngày.','Overdue cards go to the debt box and come back a share per day as set above. To keep reviews low long-term, lower new cards per day.')}</div></div>`; /* bản 282 (Nhân chọn): bỏ phần Giãn ra nhiều ngày và nút Hoàn tác, kho nợ đã lo việc này */
     v.querySelector('#gnx').onclick=()=>{v.remove();done&&done()};
     v.querySelectorAll('[data-gdrip]').forEach(b=>b.onclick=()=>{S.debtDrip=+b.dataset.gdrip;S.debtPct=0;delete daily().dq;save();dropState();draw()});
     v.querySelectorAll('[data-gpct]').forEach(b=>b.onclick=()=>{S.debtPct=+b.dataset.gpct;delete daily().dq;save();dropState();draw()});
@@ -3423,7 +3412,7 @@ function renderAnki(){
        <div class="row"><button id="aksm">A−</button><button id="aksp">A+</button></div>
        <button id="akmu" class="${MUSIC.on?'on':''}">${I.note}<span>${L('Nhạc nền','Music')}</span></button>
        <button id="akedit">${I.pen}<span>${L('Sửa thẻ này','Edit this card')}</span></button>
-       ${AK.debt!=null?`<button id="akdebt">${I.gear}<span>${L('Tùy chỉnh trả nợ','Debt settings')}<small>${L('Số thẻ nợ mỗi ngày, giãn nợ','Daily debt cards, postpone')}</small></span></button>`:''}
+       ${AK.debt!=null?`<button id="akdebt">${I.gear}<span>${L('Tùy chỉnh trả nợ','Debt settings')}<small>${L('Số thẻ nợ mỗi ngày','Daily debt cards')}</small></span></button>`:''}
      </div></div>
    <div class="prog akprog"><span class="akleft">${AK.debt!=null?`<b class="dbt">${AK.debt+AK.list.slice(AK.i).filter(c=>c.card.state===2).length}</b> ${L('thẻ nợ còn lại','debt left')}<span style="display:none">`:''}<b class="cn ${it.card.state===0?'cur':''}">${cnt.n}</b> ${L('mới','new')}<b class="cl ${it.card.state===1||it.card.state===3?'cur':''}">${cnt.l}</b> ${L('đang học','learning')}<b class="cr ${it.card.state===2?'cur':''}">${cnt.r}</b> ${L('ôn','review')}${AK.debt!=null?'</span>':''}</span></div>
    ${autoBarHTML(AK.auto,P.autoQ,P.autoA,P.autoAct,{grade:true})}
