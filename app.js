@@ -1079,7 +1079,10 @@ const TK_DIG=1; // số ngày để tiêu hết một bụng no
 // máy lọc: mỗi cấp làm nước bẩn chậm hơn; nâng cấp dần
 const TK_FILTER0=[{k:1,n:['Không có lọc','No filter']},{k:.6,n:['Lọc vi sinh hồ','Pond bio filter'],pr:600,d:['Nước bẩn chậm hơn khoảng 40%.','Water gets dirty ~40% slower.']},{k:.35,n:['Lọc thác hồ lớn','Pond waterfall filter'],pr:1800,d:['Nước bẩn chậm hơn khoảng 65%.','~65% slower.']},{k:.18,n:['Lọc thùng áp lực','Pressure canister filter'],pr:5200,d:['Nước bẩn chậm hơn khoảng 80%, hợp bể đông cá.','~80% slower, for crowded tanks.']}];
 const TK_FILTER=TK_FILTER0.map(x=>x.pr?Object.assign({},x,{pr:x.pr*TK_XU}):x);
-function tkWater(now){const T=tkCurObj(),w=T.water||{d:0,at:Date.now()};now=now||Date.now();let r=0;Object.values(T.fish||{}).forEach(f=>{if(!f.del&&!f.dead)r+=(TK_SP[f.sp]||TK_SP.piranha).len*tkSize(f)/150*.06;else if(f.dead&&!f.del)r+=.15});
+const TK_DIRT10=.1;
+function tkWater(now){const T=tkCurObj(),w=T.water||{d:0,at:Date.now()};now=now||Date.now();let r=0,kg=0;Object.values(T.fish||{}).forEach(f=>{if(!f.del&&!f.dead)kg+=tkKg(f);else if(f.dead&&!f.del)r+=.15});
+  /* bản 277 (Nhân chọn): bẩn theo tổng cân nặng cá trong hồ 22,5 m³: 10 kg không lọc ~10 ngày game mới bẩn hẳn, tăng chậm hơn tuyến tính để cá khổng lồ vẫn nuôi được */
+  r+=TK_DIRT10*Math.pow(kg/10,.7);
   TK_PK.forEach(k=>r+=tkPinN(T,k)*(k==='lw'?.003:.004)); /* bản 251: trùn chỉ thừa chết nhanh, làm bẩn nước gấp 3 trước. Bản 276: dòng lọc trước đây dính vào chú thích nên lọc không có tác dụng */
   r*=(TK_FILTER[T.filter|0]||TK_FILTER[0]).k;
   return Math.min(1,(w.d||0)+r*Math.max(0,now-(w.at||now))/tkD())}
