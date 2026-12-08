@@ -1153,7 +1153,7 @@ function tkFeederOne(){const T=tank(),F=T.feeder;if(!F||!F.own||!F.on)return;con
     const sz=tkSize(f),cap=f.fry&&sz<sp.min?sp.cap*Math.max(.12,Math.pow(sz/sp.min,2)):sp.cap;
     let need=(FC.hi-b)*cap,got=0,j=0;for(const q of ['l','lw','lg','lc','lt','lp','lr','lf'].filter(q=>!FC.off.includes(q)).sort((x,y)=>tkFits(f.sp,y)-tkFits(f.sp,x))){if(!tkMouthOK(f,q)||tkPicky(f,q,t))continue;while(need>0&&tkSum(T,q)>0){const sw=q==='lw'?null:Object.keys(T.pf||{}).sort().find(x=>T.pf[x].k===q&&!T.pf[x].w&&!(T.ate||{})[x]); /* bản 284: dùng con đang bơi trước */tkAte(T,sw||('fd-'+id+'-'+Math.floor(t/6e4)+'-'+(j++)),q,now);used++;const v=TK_PREY[q].val*(tkDiet(f.sp,q)===2?1.25:1);got+=v;need-=v}}if(!got)continue;
     f.fat=Math.max(0,tkFat(f,t));f.bel=Math.min(1,b+got/cap);f.fa=t;f.eat=(f.eat||0)+got*.8;f.mt=now}}
-  F.last=F.last+steps*D;T.feeder=Object.assign({},F);T.fish=Object.assign({},T.fish);T.mt=now;save();if(used)tkNote(L(`Thùng nuôi mồi đã xả ${used} mồi sống cho cá`,`Auto feeder used ${used} live prey`))}
+  F.last=F.last+steps*D;T.feeder=Object.assign({},F);T.fish=Object.assign({},T.fish);T.mt=now;save();/* bản 288 (Nhân): bỏ thông báo thùng nuôi mồi xả mồi */}
 const TK_FEEDER=480*TK_XU;
 // cảnh báo trước khi mua: cá trong bể có thể ăn con mới, con mới lớn lên có thể ăn cá khác, hay đánh nhau
 function tkRisk(spk){const T=tank(),now=Date.now(),sp=TK_SP[spk],nl=sp.len*sp.min,nmax=sp.len*sp.max,h=tkHab(spk),out=[];const live=Object.values(T.fish).filter(f=>!f.del&&!f.dead);
