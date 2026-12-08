@@ -1297,7 +1297,8 @@ let TKWAIT=0;function tkCheckDeaths(){if(typeof SYNC!=='undefined'&&SYNC.on&&!SY
 function tkState(v){return v<=0?['dead',L('Đã chết','Dead')]:v<.15?['dying',L('Sắp chết đói','Starving')]:v<.35?['thin',L('Gầy trơ xương','Very thin')]:v<.6?['hungry',L('Hơi gầy','A bit thin')]:v<.85?['ok',L('Khỏe','Healthy')]:['full',L('Mập mạp','Plump')]}
 function tkMarket(sp,day){const r=tkRng('kotsu-mkt|'+sp+'|'+(day||dayKey()));const base=.8+r()*.45;
   const T=tkCurObj(),now=Date.now();let n=0;Object.values(T.sales||{}).forEach(x=>{if(x.sp===sp)n+=Math.exp(-(now-x.at)/(3*tkD()))});
-  return {m:Math.max(.2,base*Math.pow(.72,n)),base,glut:n}}
+  return {m:base*Math.max(TK_GLUTMIN,Math.pow(TK_GLUTK,n)),base,glut:n}} /* bản 281 (Nhân: nhẹ nữa): mỗi con cùng loài bán ra -0,5%, sàn 60%, hồi sau ~3 ngày game (trước -28%, sàn 20%) */
+const TK_GLUTK=.995,TK_GLUTMIN=.6;
 const tkDurMs=ms=>{const h=Math.max(0,ms)/36e5;return h<36?Math.max(1,Math.round(h))+L(' giờ',' h'):L(String(Math.round(h/24*10)/10).replace('.',','),String(Math.round(h/24*10)/10))+L(' ngày',' d')};
 const tkGDur=n=>tkDurMs(n*tkD());
 const tkMedD=m=>L(m.d[0].replace(/(\d+) ngày/g,(_,n)=>tkGDur(+n)),m.d[1]);
@@ -2172,7 +2173,7 @@ function tkPanel(){tkInv();const p=$('#tkpanel');if(!p)return;const T=tank(),now
      $$('[data-tkus]').forEach(b=>b.onclick=()=>{T.sand=b.dataset.tkus;T.smt=T.mt=Date.now();save();ap('tk-s-',/tk-s-\w+/,T.sand);tkPanel()})}
     return}
   if(TKTAB==='market'){const yd=new Date(Date.parse(dayKey())-864e5).toDateString();
-    const rows=Object.keys(TK_SP).filter(k=>!TK_SP[k].gone||tkSpOwned(k)).map(k=>{const M=tkMarket(k),Y=tkMarket(k,yd),pc=Math.round(M.m*100),d=pc-Math.round(Y.m*100);return {k,pc,d,glut:M.glut>.3,big:Math.round(tkPrice(k,'base')*3*M.m/5)*5}}).sort((a,b)=>b.pc-a.pc);
+    const rows=Object.keys(TK_SP).filter(k=>!TK_SP[k].gone||tkSpOwned(k)).map(k=>{const M=tkMarket(k),Y=tkMarket(k,yd),pc=Math.round(M.m*100),d=pc-Math.round(Y.m*100);return {k,pc,d,glut:M.glut>10,big:Math.round(tkPrice(k,'base')*3*M.m/5)*5}}).sort((a,b)=>b.pc-a.pc);
     p.innerHTML=`<div class="tksub"><span>${L('Giá đổi mỗi ngày. Dòng cá nào anh bán nhiều thì rớt giá, vài ngày không bán thì hồi lại.','Prices change daily. Selling a lot of one kind drops its price; it recovers after a few days.')}</span></div>
      <div class="card tkmk2"><div class="tkmk2-h"><span>${L('Loài cá','Species')}</span><span>${L('Giá hôm nay','Today')}</span><span>${L('So hôm qua','vs yesterday')}</span><span>${L('Cá lớn hết cỡ bán được','Fully grown sells for')}</span></div>
      ${rows.map(r=>`<div class="tkmk2-r"><span class="tkmk2-n">${L(TK_SP[r.k].n[0],TK_SP[r.k].n[1])}${r.glut?`<em>${L('đang ế','oversupplied')}</em>`:''}</span><span class="tkmk2-p ${r.pc>=110?'hi':r.pc<90?'lo':''}">${r.pc}%</span><span class="tkmk2-d ${r.d>0?'up':r.d<0?'dn':''}">${r.d>0?'+'+r.d+'%':r.d<0?r.d+'%':L('như cũ','same')}</span><span class="tkmk2-x">~${XU(r.big)}đ</span></div>`).join('')}
