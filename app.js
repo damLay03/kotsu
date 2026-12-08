@@ -864,7 +864,7 @@ const tkAirN=T=>Math.min(2,Object.values((T||{}).items||{}).filter(v=>!v.del&&v.
    Mỗi con tính theo cân nặng ước từ chiều dài (0,012 x cm^3 gam); loài thở được khí trời chỉ tính 20%. */
 const TK_O2BASE=10,TK_O2AIR=60;
 const tkKg=f=>{const cm=tkFishCm(f)||0;return .012*cm*cm*cm/1000};
-const tkCap=T=>TK_O2BASE+TK_O2AIR*tkAirN(T);
+const tkCap=T=>TK_O2BASE+TK_O2AIR*tkAirN(T)+(TK_FLO2[(T&&T.filter)|0]||0);const TK_FLO2=[0,0,30,60];
 const tkLiveN=T=>Object.values((T||{}).fish||{}).filter(f=>!f.del&&!f.dead).length;
 const TK_MAXN=40; // tổng số con trong bể kể cả cá bột
 const tkLoad=f=>Math.max(.002,tkKg(f)*(tkHab(f.sp).air?.2:1));
@@ -1077,7 +1077,8 @@ function tkGiftTxt(g){if(g.fish)return tkFname(g.sp,g.m)+L(' (đã thả vào b�
 const TK_DIG=1; // số ngày để tiêu hết một bụng no
 // nước bể: bẩn dần theo lượng cá, mồi thừa tan ra, mỗi lần cho ăn. Bẩn thì cá chậm lớn, gầy nhanh hơn. Thay nước tốn ít xu.
 // máy lọc: mỗi cấp làm nước bẩn chậm hơn; nâng cấp dần
-const TK_FILTER0=[{k:1,n:['Không có lọc','No filter']},{k:.6,n:['Lọc vi sinh hồ','Pond bio filter'],pr:600,d:['Nước bẩn chậm hơn khoảng 40%.','Water gets dirty ~40% slower.']},{k:.35,n:['Lọc thác hồ lớn','Pond waterfall filter'],pr:1800,d:['Nước bẩn chậm hơn khoảng 65%.','~65% slower.']},{k:.18,n:['Lọc thùng áp lực','Pressure canister filter'],pr:5200,d:['Nước bẩn chậm hơn khoảng 80%, hợp bể đông cá.','~80% slower, for crowded tanks.']}];
+/* bản 283 (Nhân chọn cả 3): lọc có trần độ bẩn (cap), giảm bệnh (sick), lọc thác/thùng thêm oxy (TK_FLO2) */
+const TK_FILTER0=[{k:1,cap:1,sick:0,n:['Không có lọc','No filter']},{k:.6,cap:.5,sick:.25,n:['Lọc vi sinh hồ','Pond bio filter'],pr:600,d:['Nước bẩn chậm hơn 40%, không bao giờ đục quá 50%. Cá ít bệnh hơn 25%.','40% slower dirt, never above 50%. 25% less disease.']},{k:.35,cap:.35,sick:.45,n:['Lọc thác hồ lớn','Pond waterfall filter'],pr:1800,d:['Nước bẩn chậm hơn 65%, không bao giờ đục quá 35%. Cá ít bệnh hơn 45%. Thác nước thêm oxy cho 30 kg cá.','65% slower, never above 35%. 45% less disease. Adds oxygen for 30 kg of fish.']},{k:.18,cap:.2,sick:.65,n:['Lọc thùng áp lực','Pressure canister filter'],pr:5200,d:['Nước bẩn chậm hơn 80%, gần như luôn trong (tối đa 20%). Cá ít bệnh hơn 65%. Bơm thêm oxy cho 60 kg cá.','80% slower, never above 20%. 65% less disease. Adds oxygen for 60 kg of fish.']}];
 const TK_FILTER=TK_FILTER0.map(x=>x.pr?Object.assign({},x,{pr:x.pr*TK_XU}):x);
 const TK_DIRT10=.1;
 function tkWater(now){const T=tkCurObj(),w=T.water||{d:0,at:Date.now()};now=now||Date.now();let r=0,kg=0;Object.values(T.fish||{}).forEach(f=>{if(!f.del&&!f.dead)kg+=tkKg(f);else if(f.dead&&!f.del)r+=.15});
@@ -1085,7 +1086,7 @@ function tkWater(now){const T=tkCurObj(),w=T.water||{d:0,at:Date.now()};now=now|
   r+=TK_DIRT10*Math.pow(kg/10,.7);
   TK_PK.forEach(k=>r+=tkPinN(T,k)*(k==='lw'?.003:.004)); /* bản 251: trùn chỉ thừa chết nhanh, làm bẩn nước gấp 3 trước. Bản 276: dòng lọc trước đây dính vào chú thích nên lọc không có tác dụng */
   r*=(TK_FILTER[T.filter|0]||TK_FILTER[0]).k;
-  return Math.min(1,(w.d||0)+r*Math.max(0,now-(w.at||now))/tkD())}
+  return Math.min((TK_FILTER[T.filter|0]||TK_FILTER[0]).cap||1,(w.d||0)+r*Math.max(0,now-(w.at||now))/tkD())}
 function tkDirt(x){const T=tank(),now=Date.now();T.water={d:Math.max(0,Math.min(1,tkWater(now)+x)),at:now};T.mt=now}
 const tkWaterCost=()=>{const T=tank();return (5+Object.values(T.fish).filter(f=>!f.del&&!f.dead).length*2)*TK_XU};
 const tkWaterLbl=d=>d<.25?L('Nước trong','Clear water'):d<.5?L('Nước hơi đục','A bit cloudy'):d<.8?L('Nước đục, nên thay','Cloudy, change it soon'):L('Nước rất bẩn, cá đang khổ','Very dirty, the fish suffer');
@@ -1238,7 +1239,7 @@ function tkSickTick(){const T=tank(),now=Date.now(),day=tkGDay();const live=Obje
   live.forEach(([id,f])=>{if(f.sick){if(now-f.sick.at>TK_SICKDAYS*tkD()){f.dead=Math.round(f.sick.at+TK_SICKDAYS*tkD());f.dcause='sick';f.mt=now;ch=1;msg.push(L(`${f.name||tkFname(f.sp,f.m)} đã chết vì ${TK_SICK[f.sick.k].n[0].toLowerCase()}`,`${f.name||tkFname(f.sp,f.m)} died of ${TK_SICK[f.sick.k].n[1].toLowerCase()}`))}return}
     if(T.sickDay[id]===day)return;T.sickDay[id]=day;ch=1;
     const r=tkRng('kotsu-sick|'+id+'|'+day);const fat=tkFat(f,now),newb=now-(f.born||now)<2*tkD()&&!f.fry;
-    let pr=.01+Math.max(0,wd-.3)*.4+(fat<.35?.08:0)+(newb?.04:0)+(anySick?.12:0)+(f.gro&&now-f.gro<14*tkD()?.03:0)+(wd>.7?.12*tkDirtK(f.sp):0)+(f.hurt&&now-f.hurt<3*tkD()?.08:0);if(f.vit&&now<f.vit)pr*=.25;
+    let pr=.01+Math.max(0,wd-.3)*.4+(fat<.35?.08:0)+(newb?.04:0)+(anySick?.12:0)+(f.gro&&now-f.gro<14*tkD()?.03:0)+(wd>.7?.12*tkDirtK(f.sp):0)+(f.hurt&&now-f.hurt<3*tkD()?.08:0);if(f.vit&&now<f.vit)pr*=.25;pr*=1-((TK_FILTER[T.filter|0]||{}).sick||0);
     if(r()<pr){const ks=Object.keys(TK_SICK),k=anySick&&r()<.7?(live.find(([,g])=>g.sick)[1].sick.k):wd>.6?'fung':ks[Math.floor(r()*ks.length)];tkPin(f,now);f.sick={k,at:now};f.mt=now;msg.push(L(`${f.name||tkFname(f.sp,f.m)} bị ${TK_SICK[k].n[0].toLowerCase()}, mua thuốc chữa cho nó nhé`,`${f.name||tkFname(f.sp,f.m)} has ${TK_SICK[k].n[1].toLowerCase()}`))}});
   for(const id in T.sickDay)if(!T.fish[id]||T.fish[id].del)delete T.sickDay[id];
   if(ch){T.fish=Object.assign({},T.fish);T.mt=now;save()}msg.forEach(m=>tkNote(m,'heart'))}
