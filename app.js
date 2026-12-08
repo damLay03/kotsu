@@ -2812,6 +2812,7 @@ function mergeDaily(a,b){if(!a||!a.day)return b;if(!b||!b.day)return a;
   const mx=(x,y)=>Math.max(+x||0,+y||0);const mo=(x,y)=>{const o=Object.assign({},x||{});for(const k in (y||{}))o[k]=mx(o[k],y[k]);return o};
   const o={day:a.day,n:mx(a.n,b.n),ms:mx(a.ms,b.ms),again:mx(a.again,b.again),dbt:mx(a.dbt,b.dbt),nw:mo(a.nw,b.nw),rv:mo(a.rv,b.rv)};
   if(a.dq!=null&&b.dq!=null&&a.dqp===b.dqp){o.dq=mx(a.dq,b.dq);o.dqp=a.dqp}else{const p=a.dq!=null?a:b;if(p.dq!=null){o.dq=p.dq;o.dqp=p.dqp}}
+  {const pa=Array.isArray(a.dp),pb=Array.isArray(b.dp);if(pa||pb){const w=pa&&pb?((+a.dpt||0)<=(+b.dpt||0)?a:b):pa?a:b;o.dp=w.dp;o.dpt=w.dpt;o.dpn=w.dpn;o.dp0=w.dp0}}
   return o}
 function deckTree(st){
   const nodes={};const get=name=>nodes[name]||(nodes[name]={name,id:null,kids:[],cards:[]});
@@ -2832,6 +2833,16 @@ function dripToday(cards,decks){const pct=debtPct();if(!(pct>0))return S.debtDri
   const tot=debtNow(cards,decks)+(D.dbt||0);let base=+S.debtBase||0;if(!tot)base=0;else if(tot>base)base=tot;
   if(base!==(+S.debtBase||0))S.debtBase=base;
   D.dq=Math.ceil(base*pct/100);D.dqp=pct;save();return D.dq}
+/* bản 290 (Nhân): thẻ nợ trích ra mỗi ngày rời Kho nợ ngay đầu ngày, thành thẻ ôn của hôm nay (cộng thêm, không ăn vào giới hạn ôn mỗi ngày).
+   Danh sách chốt ở D.dp (id), D.dpt lúc chốt, D.dpn số cần lấy; hai máy gộp lấy bản chốt sớm hơn. */
+function debtPick(cards,decks){const D=daily(),q=dripToday(cards,decks);
+  const want=q>=99999?1e9:Math.max(0,q-(D.dp?(D.dp0||0):(D.dbt||0)));
+  if(Array.isArray(D.dp)&&D.dpn===want)return new Set(D.dp);
+  const now=Date.now(),ds=dayEnd()-864e5,fl=flipIds(decks||[]),old=Array.isArray(D.dp)?D.dp:[],has=new Set(old);
+  const pool=cards.filter(c=>!c.susp&&!fl.has(c.deck)&&c.card.state===2&&new Date(c.card.due).getTime()<ds&&!has.has(c.id)).sort((x,y)=>retr(x,now)-retr(y,now));
+  const ids=old.slice(0,want).concat(pool.slice(0,Math.max(0,want-old.length)).map(c=>c.id));
+  if(!Array.isArray(D.dp)){D.dp0=D.dbt||0;D.dpt=now}
+  D.dp=ids;D.dpn=want;save();return new Set(ids)}
 function ankiQueue(cards,deckSet,decks,topName){
   const now=Date.now(),de=dayEnd(),dk=dayKey(),D=daily();
   const byId={};(decks||[]).forEach(d=>byId[d.id]=d);
@@ -2845,12 +2856,13 @@ function ankiQueue(cards,deckSet,decks,topName){
   let R=rev.slice();
   if(TP.revOrder==='random')R=shuffle(R);else if(TP.revOrder==='retr')R.sort((a,b)=>retr(a,now)-retr(b,now));else R.sort((a,b)=>new Date(a.card.due)-new Date(b.card.due));
   // kho nợ: thẻ quá hạn từ hôm trước chỉ được đưa vào phần ôn mỗi ngày tối đa S.debtDrip thẻ (sắp quên nhất trước), còn lại nằm trong kho
-  const drip=dripToday(cards,decks);
-  if(drip>=0&&drip<99999){const ds=de-864e5;const dbt=R.filter(c=>new Date(c.card.due).getTime()<ds).sort((a,b)=>retr(a,now)-retr(b,now));const ks=new Set(dbt.slice(0,Math.max(0,drip-(D.dbt||0))));R=R.filter(c=>new Date(c.card.due).getTime()>=ds||ks.has(c))}
+  const dp=debtPick(cards,decks),dsx=de-864e5,isDp=c=>dp.has(c.id)&&new Date(c.card.due).getTime()<dsx;
+  const DP=R.filter(isDp);R=R.filter(c=>new Date(c.card.due).getTime()>=dsx);
   R=cap(R,'rv','revDay');
   let N=fresh.slice();N.sort((a,b)=>(a.created||parseInt(String(a.id).slice(1),10)||0)-(b.created||parseInt(String(b.id).slice(1),10)||0));if(TP.newOrder==='random')N=shuffle(N);
   N=cap(N,'nw','newDay');
   if(top){R=R.slice(0,TP.revDay);N=N.slice(0,TP.newDay)}
+  if(DP.length){const o=new Map(rev.map((c,i)=>[c.id,i]));R=R.concat(DP);if(TP.revOrder==='retr')R.sort((a,b)=>retr(a,now)-retr(b,now));else if(TP.revOrder!=='random')R.sort((a,b)=>new Date(a.card.due)-new Date(b.card.due))}
   learn.sort((a,b)=>new Date(a.card.due)-new Date(b.card.due));
   return {due:learn.concat(R),learn,rev:R,fresh:N,mix:TP.mix};
 }
@@ -2868,8 +2880,8 @@ async function gianoMigrate(st){const snap=ls.get('kotsu-giano',null);if(!snap||
   const rows=st.cards.filter(c=>snap.ids[c.id]&&!(c.appAt>snap.at)&&!c.card.pp).map(c=>{c.card=Object.assign({},c.card,{pp:snap.at});return c});
   try{if(rows.length)await ANKI.putMany('cards',rows);ls.set('kotsu-giano-mig',snap.at)}catch(e){}}
 // trả hết nợ một lần: mọi thẻ ôn đến hạn (bỏ qua giới hạn mỗi ngày) + thẻ đã giãn, thẻ sắp quên nhất trước
-function debtCards(st){const B=backlog(st);const ds=B.de-864e5;const seen=new Set();
-  return B.due.filter(c=>new Date(c.card.due).getTime()<ds).concat(postponed(st,B.de)).filter(c=>!seen.has(c.id)&&seen.add(c.id))}
+function debtCards(st){const B=backlog(st);const ds=B.de-864e5;const seen=new Set();const dp=debtPick(st.cards,st.decks);
+  return B.due.filter(c=>new Date(c.card.due).getTime()<ds&&!dp.has(c.id)).concat(postponed(st,B.de)).filter(c=>!seen.has(c.id)&&seen.add(c.id))}
 function startDebt(n){ankiState(true).then(st=>{const now=Date.now();const all=debtCards(st).sort((a,b)=>retr(a,now)-retr(b,now));
   if(!all.length){toast(L('Hết nợ rồi!','No debt left!'));return}
   const list=n?all.slice(0,n):all;
@@ -3500,7 +3512,7 @@ function renderAnki(){
     let tkE=null;if(g>1){const C=tkCfg(),pc=prev.card||{};const el=pc.last_review?(Date.now()-new Date(pc.last_review).getTime())/864e5:0;
       // thẻ khó ra nhiều xu: thẻ nợ, thẻ hay quên, thẻ độ khó cao, thẻ lâu ngày mới ôn lại. Bấm Quên không trừ xu.
       const xc=(wasDebt?C.dcoin:C.coin)+((pc.lapses||0)>=2?C.hardc:0)+((pc.difficulty||0)>=7?C.hardc:0)+(el>=30?C.hardc:0);tkE=tkEarn({c:xc})}
-    if(was===0){D.nw[it.deck]=(D.nw[it.deck]||0)+1}else if(was===2){D.rv[it.deck]=(D.rv[it.deck]||0)+1}
+    if(was===0){D.nw[it.deck]=(D.nw[it.deck]||0)+1}else if(was===2&&!wasDebt){D.rv[it.deck]=(D.rv[it.deck]||0)+1}
     save();
     if(g===1)AK.a++;else AK.g++;
     AK.hist.push({pos,prev,g,list:AK.list.slice(),dsnap,sib:sib.map(c=>c.id),tkE});
