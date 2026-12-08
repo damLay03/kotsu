@@ -2533,3 +2533,8 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 .tk-world>.tk-caus{top:var(--wl)}
 .tank.tk-night .tk-dim{opacity:.75}
 .tank .tk-items .tk-eq{pointer-events:none;cursor:default}
+.tkfd-cfg{grid-column:1/-1;border-top:1.5px dashed var(--line2);padding-top:8px}
+.tkfd-cfg summary{cursor:pointer;font:800 13px var(--ui);color:var(--ink2)}
+.tkfd-cfg label{display:block;font:700 12px var(--ui);color:var(--ink3);margin:10px 0 4px}
+.tkfd-seg button{font-size:13px;padding:7px 4px}
+.tkfd-pk{display:flex;flex-wrap:wrap;gap:6px}.tkfd-pk .tkchip{border:0;cursor:pointer;opacity:.55;text-decoration:line-through}.tkfd-pk .tkchip.on{opacity:1;text-decoration:none;background:var(--bee);color:var(--bee-ink)}
