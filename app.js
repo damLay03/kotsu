@@ -1206,6 +1206,17 @@ function tkHatch(){const T=tank(),now=Date.now(),day=tkGDay();let ch=0;if(tkFixH
     T.fish=Object.assign({},T.fish,add);e.del=1;e.mt=now;ch=1;
     tkNote(k?L(`${k} ${tkFname(e.sp,'base').toLowerCase()} bột vừa nở${k<e.n?` (${e.n-k} trứng hỏng vì ${tkLiveN(T)>=TK_MAXN?'bể hết chỗ':'nước bẩn hoặc thiếu oxy'})`:''}`,`${k} fry hatched`):L(`Ổ trứng ${tkFname(e.sp,'base').toLowerCase()} hỏng hết`,`The eggs failed`),'egg',k?L(`Trứng ${tkFname(e.sp,'base')} đã nở`,`${tkFname(e.sp,'base')} eggs hatched`):L(`Trứng ${tkFname(e.sp,'base')} hỏng`,`${tkFname(e.sp,'base')} eggs failed`))});
   if(ch){T.eggs=Object.assign({},T.eggs);T.mt=now;save()}return ch}
+/* bản 291 (Nhân): chuyển ổ trứng sang bể khác mà có nguy hiểm thì phải cảnh báo trước */
+function tkEggRisk(e,to){const D=tkObj(to);if(!D||!D.fish)return [];const now=Date.now(),out=[];
+  tkWith(to,()=>{const live=Object.values(D.fish).filter(f=>!f.del&&!f.dead),nm=f=>f.name||tkFname(f.sp,f.m);
+    const gd=TK_GUARD[e.sp]||0,guarded=gd&&live.some(p=>p.sp===e.sp&&!p.fry&&tkFat(p,now)>=.4);
+    const ad=live.filter(p=>!p.fry);if(!guarded&&ad.length)out.push(L(`${ad.slice(0,2).map(nm).join(', ')}${ad.length>2?` và ${ad.length-2} con khác`:''} sẽ ăn trứng khi đói`,`${ad.slice(0,2).map(nm).join(', ')} will eat eggs when hungry`));
+    const sp=TK_SP[e.sp]||TK_SP.piranha,fl=sp.len*sp.min*.5,big=live.filter(p=>(TK_SP[p.sp]||TK_SP.piranha).len*tkSize(p)*.45>fl&&(p.sp!==e.sp||tkHab(p.sp).cann));
+    if(big.length)out.push(L(`Cá bột nở ra dễ bị ${big.slice(0,2).map(nm).join(', ')} ăn thịt`,`Fry may be eaten by ${big.slice(0,2).map(nm).join(', ')}`));
+    if(tkLowO2(D)&&!tkHab(e.sp).air)out.push(L('Bể thiếu oxy, trứng nở ít hơn','Low oxygen, fewer eggs hatch'));
+    if(tkWater()>.6)out.push(L('Nước bẩn, trứng nở ít hơn','Dirty water, fewer eggs hatch'));
+    const room=TK_MAXN-tkLiveN(D);if(room<e.n)out.push(L(`Bể chỉ còn chỗ cho ${Math.max(0,room)} cá bột`,`Room for only ${Math.max(0,room)} fry`))});
+  return out}
 function tkMoveEggs(eid,to){const T=tank(),e=(T.eggs||{})[eid],D=tkObj(to);if(!e||e.del||!D||!D.fish||tkSv(to)!==tkSv()||to===TKCUR)return;
   const now=Date.now(),from=TKCUR,nid='e'+e.sp+'-v'+now.toString(36);
   D.eggs=Object.assign({},D.eggs,{[nid]:Object.assign({},e,{mt:now,eday:null})});D.mt=now;e.del=1;e.moved=to;e.mt=now;T.mt=now;
@@ -2111,7 +2122,10 @@ function tkPanel(){tkInv();const p=$('#tkpanel');if(!p)return;const T=tank(),now
     if(q('#tkfrymv'))q('#tkfrymv').onclick=()=>{const bx=q('#tkfrybox');bx.innerHTML=`<span class="tiny">${L(`Chuyển ${fryIds.length} cá bột sang:`,`Move ${fryIds.length} fry to:`)}</span>`+tgt('data-tkfryto');bx.hidden=!bx.hidden;$$('[data-tkfryto]').forEach(c=>c.onclick=()=>tkMoveMany(fryIds,c.dataset.tkfryto))};
     $$('[data-tkpick]').forEach(c=>c.onclick=e=>{if(e.target.closest('button,input.tkname,details,summary,a'))return;const id=c.dataset.tkpick;TKSEL.has(id)?TKSEL.delete(id):TKSEL.add(id);tkPanel()});
     $$('[data-tkmvall]').forEach(c=>c.onclick=()=>tkMoveMany([...TKSEL],c.dataset.tkmvall));
-    $$('[data-tkeggto]').forEach(c=>c.onclick=()=>tkMoveEggs(c.dataset.tkegg,c.dataset.tkeggto));
+    $$('[data-tkeggto]').forEach(c=>c.onclick=()=>{const eid=c.dataset.tkegg,to=c.dataset.tkeggto,e=(T.eggs||{})[eid];const rk=e?tkEggRisk(e,to):[];
+      if(rk.length&&c.dataset.ok!=='1'){$$('[data-tkeggto]').forEach(x=>{if(x!==c&&x.dataset.ok==='1'){x.dataset.ok='';const s=x.querySelector('span');if(s)s.textContent=tkName(x.dataset.tkeggto)}});c.dataset.ok='1';const s=c.querySelector('span');if(s)s.textContent=L(`Vẫn chuyển sang ${tkName(to)}`,`Move to ${tkName(to)} anyway`);
+        const box=c.closest('.tkmvb');let w=box.nextElementSibling;if(!w||!w.classList.contains('tkeggrisk')){w=document.createElement('div');w.className='tkchips tkeggrisk';box.after(w)}w.innerHTML=`<div class="tiny" style="width:100%">${L(`Nguy hiểm ở ${esc(tkName(to))}:`,`Risks in ${esc(tkName(to))}:`)}</div>`+rk.map(t=>tkChip('bite',t,'warn')).join('');return}
+      tkMoveEggs(eid,to)});
     if(q('#tksellall'))q('#tksellall').onclick=e=>{const b=e.currentTarget;if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent=L(`Bấm lần nữa để bán ${TKSEL.size} con`,`Tap again to sell ${TKSEL.size}`);b.classList.add('bee');b.classList.remove('line');return}tkSellMany([...TKSEL])};
     $$('[data-tkfd]').forEach(b=>b.onclick=()=>{const k=b.dataset.tkfd;tkFdSet({[k]:+b.dataset.v});const d=$('.tkfd-cfg');if(d)d.open=true});$$('[data-tkfdpk]').forEach(b=>b.onclick=()=>{const q=b.dataset.tkfdpk,C=tkFdCfg(T.feeder),off=C.off.includes(q)?C.off.filter(x=>x!==q):[...C.off,q];tkFdSet({off});const d=$('.tkfd-cfg');if(d)d.open=true});const fdb=$('#tkfdon');if(fdb)fdb.onclick=()=>{const F=T.feeder;F.on=F.on?0:1;F.tmt=Date.now();if(F.on)F.last=Date.now();T.feeder=Object.assign({},F);T.mt=Date.now();save();tkPanel()};
     $$('[data-tkmed]').forEach(b=>b.onclick=()=>{const [id,k]=b.dataset.tkmed.split('|');tkUseMed(id,k)});
