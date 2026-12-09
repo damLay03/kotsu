@@ -1844,7 +1844,7 @@ function tkMount(el,opt){opt=opt||{};const T=tank();tkCheckDeaths();
 let TKQ={},TKZOOM={z:1,px:0,py:0},TKFL=0;
 // bản 257 (Nhân xin): rời bể (đổi tab, thoát app) thì mồi cá đang đuổi / cá đói ăn được tự vào bụng luôn, khỏi đợi cá bắt
 function tkFlushOut(force){if(!TKV||!TKV.flush)return;const e=TKV.el;if(!force&&e&&document.body.contains(e))return;TKFL=1;try{if(TKV.flush())save()}catch(x){}TKFL=0}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)tkFlushOut(1)});let TKV=null,TKTAB='fish',TKSEL=null,TKADV=false;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)tkFlushOut(1)});let TKRMT=0,TKV=null,TKTAB='fish',TKSEL=null,TKADV=false;
 function tkFoodSync(T){if(!TKV||!TKV.syncFood)return 0;const want={};TK_PK.forEach(k=>{const ids=tkPfList(T,k).filter(id=>!(T.ate||{})[id]).sort((a,b)=>T.pf[a].t-T.pf[b].t);ids.filter(id=>T.pf[id].w).slice(-48).forEach(id=>want[id]=k);ids.filter(id=>!T.pf[id].w).slice(0,Math.max(0,Math.min(30,tkSum(T,k)))).forEach(id=>want[id]=k)});return TKV.syncFood(want)}
 function tkPinAdd(k,d){const T=tank();const P=Object.assign({},T.pin||{});P[k]=Math.max(0,Math.min(tkSum(T,k),(+P[k]||0)+d));T.pin=P;T.pmt=T.mt=Date.now();clearTimeout(tkPinAdd.t);tkPinAdd.t=setTimeout(save,800)}
 function tkFeed(id,kind,paid){const T=tank();const f=T.fish[id];if(!f)return;const sp=TK_SP[f.sp]||TK_SP.piranha,now=Date.now();
@@ -3899,11 +3899,13 @@ const SYNC=(()=>{
     // cài đặt
     const ST=R.set&&R.set.ch&&R.set.data;
     if(ST&&ST.m){let ch=0;for(const k in ST.m){if(SEXC.has(k))continue;
-        if(k==='tank'){const loc=JSON.stringify(S.tank),M=mergeTank(S.tank,(ST.v||{}).tank);if(M){S.tank=M;sprev.tank=JSON.stringify(M);if(JSON.stringify(M)!==loc)ch=1;if(JSON.stringify(M)!==JSON.stringify((ST.v||{}).tank)){sm.tank=Math.max(Date.now(),(ST.m.tank||0)+1);setDirty=Date.now();saveDirty()}else sm.tank=ST.m.tank}continue}
-        if(k==='tank2'){const loc=JSON.stringify(S.tank2),M=mergeTank2(S.tank2,(ST.v||{}).tank2);if(M){S.tank2=M;sprev.tank2=JSON.stringify(M);if(JSON.stringify(M)!==loc)ch=1;if(JSON.stringify(M)!==JSON.stringify((ST.v||{}).tank2)){sm.tank2=Math.max(Date.now(),(ST.m.tank2||0)+1);setDirty=Date.now();saveDirty()}else sm.tank2=ST.m.tank2}continue}
+        if(k==='tank'){const loc=JSON.stringify(S.tank),M=mergeTank(S.tank,(ST.v||{}).tank);if(M){S.tank=M;sprev.tank=JSON.stringify(M);if(JSON.stringify(M)!==loc){ch=1;TKRMT=1}if(JSON.stringify(M)!==JSON.stringify((ST.v||{}).tank)){sm.tank=Math.max(Date.now(),(ST.m.tank||0)+1);setDirty=Date.now();saveDirty()}else sm.tank=ST.m.tank}continue}
+        if(k==='tank2'){const loc=JSON.stringify(S.tank2),M=mergeTank2(S.tank2,(ST.v||{}).tank2);if(M){S.tank2=M;sprev.tank2=JSON.stringify(M);if(JSON.stringify(M)!==loc){ch=1;TKRMT=1}if(JSON.stringify(M)!==JSON.stringify((ST.v||{}).tank2)){sm.tank2=Math.max(Date.now(),(ST.m.tank2||0)+1);setDirty=Date.now();saveDirty()}else sm.tank2=ST.m.tank2}continue}
         if(k==='daily'){const loc=JSON.stringify(S.daily),M=mergeDaily(S.daily,(ST.v||{}).daily);if(M){S.daily=M;sprev.daily=JSON.stringify(M);if(JSON.stringify(M)!==loc)ch=1;if(JSON.stringify(M)!==JSON.stringify((ST.v||{}).daily)){sm.daily=Math.max(Date.now(),(ST.m.daily||0)+1);setDirty=Date.now();saveDirty()}else sm.daily=ST.m.daily}continue}
         if(ST.m[k]>(sm[k]===1?0.5:(sm[k]||0))){if(k in (ST.v||{}))S[k]=ST.v[k];else delete S[k];sm[k]=ST.m[k];sprev[k]=JSON.stringify(S[k]);ch=1}}
-      if(ch){ls.set(KEY,S);ls.set('kotsu-sm',sm);try{applyLook();stkRebuild();decoFill()}catch(e){}changed++}}
+      if(ch){ls.set(KEY,S);ls.set('kotsu-sm',sm);try{applyLook();stkRebuild();decoFill()}catch(e){}changed++}
+      /* bản 292 (Nhân: chuyển trứng, xóa bể ở máy này, máy kia vẫn vẽ bể cũ): dữ liệu bể từ máy khác về thì vẽ lại màn bể, bể đang xem đã bị xóa thì sang bể khác */
+      if(TKRMT){TKRMT=0;try{if(TAB==='tank'&&!document.querySelector('.veil')&&!AK&&!SS){if(!tkValid(TKCUR)){const l=tkSaveIds();if(l.length)tkSetCur(l[0])}render()}}catch(e){}}}
     return changed;
   }
   async function purgeDX(){const DX=DXget();if(!DX.size)return 0;let n=0;
