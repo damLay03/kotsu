@@ -2863,7 +2863,7 @@ function ankiQueue(cards,deckSet,decks,topName){
   const fl=flipIds(decks||[]);
   const mine=cards.filter(c=>!c.susp&&c.buried!==dk&&!fl.has(c.deck)&&(!deckSet||deckSet.has(c.deck)));
   const learn=[],rev=[],fresh=[];
-  mine.forEach(c=>{const st=c.card.state;if(st===0)fresh.push(c);else if(isDue(c,now,de))(st===2?rev:learn).push(c)});
+  mine.forEach(c=>{const st=c.card.state;if(st===0)fresh.push(c);else if(c.dbx&&st!==2)return;else if(isDue(c,now,de))(st===2?rev:learn).push(c)});
   const top=topName&&decks?decks.find(d=>d.name===topName):null;const TP=presetOf(top);
   // giới hạn mỗi ngày theo từng deck
   const cap=(list,key,field)=>{const used={};return list.filter(c=>{const P=presetOf(byId[c.deck]);const lim=P[field];used[c.deck]=(used[c.deck]||0)+1;return used[c.deck]+((D[key]||{})[c.deck]||0)<=lim})};
@@ -2895,8 +2895,9 @@ async function gianoMigrate(st){const snap=ls.get('kotsu-giano',null);if(!snap||
   try{if(rows.length)await ANKI.putMany('cards',rows);ls.set('kotsu-giano-mig',snap.at)}catch(e){}}
 // trả hết nợ một lần: mọi thẻ ôn đến hạn (bỏ qua giới hạn mỗi ngày) + thẻ đã giãn, thẻ sắp quên nhất trước
 function debtCards(st){const B=backlog(st);const ds=B.de-864e5;const seen=new Set();const dp=debtPick(st.cards,st.decks);
-  return B.due.filter(c=>new Date(c.card.due).getTime()<ds&&!dp.has(c.id)).concat(postponed(st,B.de)).filter(c=>!seen.has(c.id)&&seen.add(c.id))}
-function startDebt(n){ankiState(true).then(st=>{const now=Date.now();const all=debtCards(st).sort((a,b)=>retr(a,now)-retr(b,now));
+  const fl=flipIds(st.decks||[]),rl=st.cards.filter(c=>c.dbx&&c.card.state!==2&&!c.susp&&!fl.has(c.deck));
+  return rl.concat(B.due.filter(c=>new Date(c.card.due).getTime()<ds&&!dp.has(c.id))).concat(postponed(st,B.de)).filter(c=>!seen.has(c.id)&&seen.add(c.id))}
+function startDebt(n){ankiState(true).then(st=>{const now=Date.now();const all=debtCards(st).sort((a,b)=>(b.dbx&&b.card.state!==2?1:0)-(a.dbx&&a.card.state!==2?1:0)||retr(a,now)-retr(b,now));
   if(!all.length){toast(L('Hết nợ rồi!','No debt left!'));return}
   const list=n?all.slice(0,n):all;
   AK={list,i:0,show:false,a:0,g:0,hist:[],title:L('Trả nợ','Catch up'),decks:st.decks,t0:now,debt:all.length-list.length};render()})}
@@ -3480,7 +3481,7 @@ function renderAnki(){
        <button id="akedit">${I.pen}<span>${L('Sửa thẻ này','Edit this card')}</span></button>
        ${AK.debt!=null?`<button id="akdebt">${I.gear}<span>${L('Tùy chỉnh trả nợ','Debt settings')}<small>${L('Số thẻ nợ mỗi ngày','Daily debt cards')}</small></span></button>`:''}
      </div></div>
-   <div class="prog akprog"><span class="akleft">${AK.debt!=null?`<b class="dbt">${AK.debt+AK.list.slice(AK.i).filter(c=>c.card.state===2).length}</b> ${L('thẻ nợ còn lại','debt left')}<span style="display:none">`:''}<b class="cn ${it.card.state===0?'cur':''}">${cnt.n}</b> ${L('mới','new')}<b class="cl ${it.card.state===1||it.card.state===3?'cur':''}">${cnt.l}</b> ${L('đang học','learning')}<b class="cr ${it.card.state===2?'cur':''}">${cnt.r}</b> ${L('ôn','review')}${AK.debt!=null?'</span>':''}</span></div>
+   <div class="prog akprog"><span class="akleft">${AK.debt!=null?`<b class="dbt ${it.card.state===2?'cur':''}">${AK.debt+AK.list.slice(AK.i).filter(c=>c.card.state===2).length}</b> ${L('còn nợ','debt left')}<b class="dbl ${it.card.state===1||it.card.state===3?'cur':''}">${new Set(AK.list.slice(AK.i).filter(c=>c.card.state===1||c.card.state===3).map(c=>c.id)).size}</b> ${L('học lại','relearning')}<span style="display:none">`:''}<b class="cn ${it.card.state===0?'cur':''}">${cnt.n}</b> ${L('mới','new')}<b class="cl ${it.card.state===1||it.card.state===3?'cur':''}">${cnt.l}</b> ${L('đang học','learning')}<b class="cr ${it.card.state===2?'cur':''}">${cnt.r}</b> ${L('ôn','review')}${AK.debt!=null?'</span>':''}</span></div>
    ${autoBarHTML(AK.auto,P.autoQ,P.autoA,P.autoAct,{grade:true})}
    <div class="deckwrap" id="akwrap"><div class="stage" id="stage">${dog('buddy'+(AK.dogAct&&Date.now()-AK.dogAct[1]<500?' '+AK.dogAct[0]:''),'akdog')}<div class="fc ${okColor(deckColor(it.deck,AK.decks))?'dcol':''}" id="fc" style="--dc:${okColor(deckColor(it.deck,AK.decks))||'transparent'}"><div class="face front"><div class="fin">${frontOnly(it.front)}</div></div><div class="face back"><div class="fin">${backHTML(it)}</div></div></div><svg class="aring" id="aring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/></svg></div>
      <div class="gradebar"><button class="gb ng" id="gq">← ${L('Quên','Forgot')}</button><div class="tiny" id="akhint">${L('Chạm thẻ để lật','Tap the card to flip')}<span class="desk"> · ${L('phím cách','space')}</span></div><button class="gb ok" id="gn">${L('Nhớ','Remembered')} →</button></div></div>`);
@@ -3512,8 +3513,11 @@ function renderAnki(){
   const grade=async(g)=>{if(busy)return;busy=true;clearTimeout(AK.at);glow(stage,g>1);SFX.play(g>1?'ok':'ng');clearInterval(AK.tmr);dogDo($('#akdog'),g>1?'hop':'tilt');sprAct($('#akdog'),g>1?'yay':'sad',g>1?900:1300);AK.dogAct=[g>1?'yay':'sad',Date.now()];fc.style.transform='';fc.classList.add(g>1?'fly-r':'fly-l');
     const prev=JSON.parse(JSON.stringify(it));const pos=AK.i;const was=it.card.state;const ms=Math.min(P.capSec*1000,Date.now()-shown0);
     const D=daily();const dsnap=JSON.parse(JSON.stringify(D));
+    const dbPrev=was===2&&new Date(prev.card.due).getTime()<dayEnd()-864e5;
     if(hasF)it.card=schedule(it.card,g,P);
     it.appAt=Date.now();
+    /* bản 293 (Nhân chọn "Ở lại Kho nợ"): thẻ nợ bấm Quên trong lượt trả nợ mang dấu dbx, học lại xong (về ôn) mới bỏ dấu; thẻ có dấu không vào học ngày mà nằm trong Kho nợ */
+    if(it.card.state===2){if(it.dbx)delete it.dbx}else if(AK.debt!=null&&(dbPrev||it.dbx))it.dbx=Date.now();
     // thẻ khó nhớ (leech)
     let leech=false;if(was===2&&g===1){const n=it.card.lapses||0;if(n>=P.leechN&&(n-P.leechN)%Math.max(1,Math.ceil(P.leechN/2))===0){leech=true;const s=new Set((it.tags||'').split(/\s+/).filter(Boolean));s.add('leech');it.tags=[...s].join(' ');if(P.leechAct==='suspend')it.susp=1}}
     const sib=[];if((was===0&&P.buryNew)||(was===2&&P.buryRev)){AK.list.slice(AK.i+1).forEach(c=>{if(c.nid&&c.nid===it.nid&&c.id!==it.id&&c.card.state!==1&&c.card.state!==3){c.buried=dayKey();sib.push(c)}})}
@@ -3531,7 +3535,7 @@ function renderAnki(){
     if(g===1)AK.a++;else AK.g++;
     AK.hist.push({pos,prev,g,list:AK.list.slice(),dsnap,sib:sib.map(c=>c.id),tkE});
     if(sib.length){const ids=new Set(sib.map(c=>c.id));const rest=AK.list.slice(AK.i+1).filter(c=>!ids.has(c.id));AK.list=AK.list.slice(0,AK.i+1).concat(rest)}
-    if(it.card.state!==2&&!it.susp&&new Date(it.card.due)-Date.now()<20*60000){ // đang học: đưa lại vào hàng theo thời điểm đến hạn
+    if(it.card.state!==2&&!it.susp&&(AK.debt!=null&&it.dbx||new Date(it.card.due)-Date.now()<20*60000)){ // đang học: đưa lại vào hàng theo thời điểm đến hạn
       const due=new Date(it.card.due).getTime();let at=AK.list.length;
       for(let j=AK.i+1;j<AK.list.length;j++){const c=AK.list[j];if((c.card.state===1||c.card.state===3)&&new Date(c.card.due).getTime()>due){at=j;break}}
       if(AK.list.length-AK.i-1<=0||due<=Date.now())at=Math.min(AK.list.length,AK.i+1+Math.min(3,AK.list.length-AK.i-1));

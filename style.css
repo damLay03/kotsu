@@ -1002,7 +1002,9 @@ body.padon .sess{bottom:calc(42px + env(safe-area-inset-bottom));transition:bott
 .debtbar .dl{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--ng)}
 .debtbar b{font-size:24px;font-weight:800;color:var(--ng);font-variant-numeric:tabular-nums}
 .debtbar .grow{font-size:14px;color:var(--ink2)}.debtbar .dgo{font-size:13px;font-weight:800;color:var(--ink2)}
-.prog .akleft .dbt{color:var(--ng)}
+/* bản 293 (Nhân): lượt trả nợ có hai số màu riêng, khác học ngày: cam = còn nợ, đỏ đậm = nợ đã Quên đang học lại */
+.prog .akleft .dbt{color:#e0862a}.prog .akleft .dbl{color:#b8323f}
+[data-mode=night] .prog .akleft .dbt{color:#ffb066}[data-mode=night] .prog .akleft .dbl{color:#ff7b86}
 .debtbig{display:flex;align-items:baseline;gap:10px;margin:2px 0 14px}.debtbig b{font-size:40px;font-weight:800;color:var(--ng);line-height:1}.debtbig span{font-size:14px;color:var(--ink2);font-weight:700}
 /* v71: màu deck */
 .dcpick{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
