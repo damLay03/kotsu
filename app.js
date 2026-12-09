@@ -2841,7 +2841,7 @@ function retr(c,now){const k=c.card;if(!k.stability||!k.last_review)return 1;con
 // bản 90: thẻ nợ trả theo phần trăm (S.debtPct). Mốc tính là số nợ lớn nhất của đợt nợ này (S.debtBase): nợ 1000, 10% thì mỗi ngày 100 cho tới khi hết.
 // Nợ tăng thêm thì mốc tăng theo; hết nợ thì mốc về 0. Số thẻ của hôm nay chốt một lần trong ngày (D.dq).
 const debtPct=()=>S.debtPct===undefined?10:+S.debtPct||0;
-function debtNow(cards,decks){const ds=dayEnd()-864e5,fl=flipIds(decks||[]);let n=0;cards.forEach(c=>{if(!c.susp&&!fl.has(c.deck)&&c.card.state===2&&new Date(c.card.due).getTime()<ds)n++});return n}
+function debtNow(cards,decks){const ds=dayEnd()-864e5,fl=flipIds(decks||[]);let n=0;cards.forEach(c=>{if(!c.susp&&!fl.has(c.deck)&&(c.card.state===2&&new Date(c.card.due).getTime()<ds||c.dbx&&c.card.state!==2&&c.card.state!==0))n++});return n}
 function dripToday(cards,decks){const pct=debtPct();if(!(pct>0))return S.debtDrip===undefined?50:S.debtDrip;
   const D=daily();if(D.dq!=null&&D.dqp===pct)return D.dq;
   const tot=debtNow(cards,decks)+(D.dbt||0);let base=+S.debtBase||0;if(!tot)base=0;else if(tot>base)base=tot;
@@ -2853,7 +2853,9 @@ function debtPick(cards,decks){const D=daily(),q=dripToday(cards,decks);
   const want=q>=99999?1e9:Math.max(0,q-(D.dp?(D.dp0||0):(D.dbt||0)));
   if(Array.isArray(D.dp)&&D.dpn===want)return new Set(D.dp);
   const now=Date.now(),ds=dayEnd()-864e5,fl=flipIds(decks||[]),old=Array.isArray(D.dp)?D.dp:[],has=new Set(old);
-  const pool=cards.filter(c=>!c.susp&&!fl.has(c.deck)&&c.card.state===2&&new Date(c.card.due).getTime()<ds&&!has.has(c.id)).sort((x,y)=>retr(x,now)-retr(y,now));
+  /* bản 294 (Nhân chọn): thẻ nợ đang học lại (đỏ đậm) được trích trước, rồi mới tới thẻ cam */
+  const red=c=>c.dbx&&c.card.state!==2&&c.card.state!==0?1:0;
+  const pool=cards.filter(c=>!c.susp&&!fl.has(c.deck)&&(red(c)||c.card.state===2&&new Date(c.card.due).getTime()<ds)&&!has.has(c.id)).sort((x,y)=>red(y)-red(x)||retr(x,now)-retr(y,now));
   const ids=old.slice(0,want).concat(pool.slice(0,Math.max(0,want-old.length)).map(c=>c.id));
   if(!Array.isArray(D.dp)){D.dp0=D.dbt||0;D.dpt=now}
   D.dp=ids;D.dpn=want;save();return new Set(ids)}
@@ -2862,8 +2864,8 @@ function ankiQueue(cards,deckSet,decks,topName){
   const byId={};(decks||[]).forEach(d=>byId[d.id]=d);
   const fl=flipIds(decks||[]);
   const mine=cards.filter(c=>!c.susp&&c.buried!==dk&&!fl.has(c.deck)&&(!deckSet||deckSet.has(c.deck)));
-  const learn=[],rev=[],fresh=[];
-  mine.forEach(c=>{const st=c.card.state;if(st===0)fresh.push(c);else if(c.dbx&&st!==2)return;else if(isDue(c,now,de))(st===2?rev:learn).push(c)});
+  const learn=[],rev=[],fresh=[];let DPS=null;
+  mine.forEach(c=>{const st=c.card.state;if(st===0)fresh.push(c);else if(c.dbx&&st!==2&&!(DPS||(DPS=debtPick(cards,decks))).has(c.id))return;else if(c.dbx&&st!==2)learn.push(c);else if(isDue(c,now,de))(st===2?rev:learn).push(c)});
   const top=topName&&decks?decks.find(d=>d.name===topName):null;const TP=presetOf(top);
   // giới hạn mỗi ngày theo từng deck
   const cap=(list,key,field)=>{const used={};return list.filter(c=>{const P=presetOf(byId[c.deck]);const lim=P[field];used[c.deck]=(used[c.deck]||0)+1;return used[c.deck]+((D[key]||{})[c.deck]||0)<=lim})};
@@ -2895,7 +2897,7 @@ async function gianoMigrate(st){const snap=ls.get('kotsu-giano',null);if(!snap||
   try{if(rows.length)await ANKI.putMany('cards',rows);ls.set('kotsu-giano-mig',snap.at)}catch(e){}}
 // trả hết nợ một lần: mọi thẻ ôn đến hạn (bỏ qua giới hạn mỗi ngày) + thẻ đã giãn, thẻ sắp quên nhất trước
 function debtCards(st){const B=backlog(st);const ds=B.de-864e5;const seen=new Set();const dp=debtPick(st.cards,st.decks);
-  const fl=flipIds(st.decks||[]),rl=st.cards.filter(c=>c.dbx&&c.card.state!==2&&!c.susp&&!fl.has(c.deck));
+  const fl=flipIds(st.decks||[]),rl=st.cards.filter(c=>c.dbx&&c.card.state!==2&&!c.susp&&!fl.has(c.deck)&&!dp.has(c.id));
   return rl.concat(B.due.filter(c=>new Date(c.card.due).getTime()<ds&&!dp.has(c.id))).concat(postponed(st,B.de)).filter(c=>!seen.has(c.id)&&seen.add(c.id))}
 function startDebt(n){ankiState(true).then(st=>{const now=Date.now();const all=debtCards(st).sort((a,b)=>(b.dbx&&b.card.state!==2?1:0)-(a.dbx&&a.card.state!==2?1:0)||retr(a,now)-retr(b,now));
   if(!all.length){toast(L('Hết nợ rồi!','No debt left!'));return}
