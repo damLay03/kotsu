@@ -2554,3 +2554,6 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 .tkw-t td .tkwr,.tkw-box td .tkwr{margin:0}
 .tkbars .tkwr{grid-template-columns:minmax(0,1fr) auto;row-gap:3px;margin:7px 0}.tkbars .tkwr .tkwp-bar{grid-column:1/-1;grid-row:2}.tkbars .tkwr b{min-width:0}
 .tkmk2-p{display:inline-flex;align-items:center;white-space:nowrap}.tkmkb{width:40px}
+
+/* bản 296: ghi chú món đã có, mua thêm cất Kho */
+.tkownk{margin-top:6px;font-size:12px;font-weight:700;color:var(--ok)}
