@@ -1073,15 +1073,23 @@ function tkGiftRoll(d){const r=tkRng('kotsu-gift|'+d);let x=r()*100,t=0;while(t<
   if(t===1){if(y<.4)return coin(60000,120000);if(y<.7){const k=['mich','mfung','mrot','vit'][Math.floor(z*4)];return {t,k,n:2}}return fish([0])}
   if(t===2)return y<.5?fish([1]):coin(200000,350000);
   return y<.5?fish([2,3]):coin(800000,1200000)}
+/* bản 300 (Nhân: học xong nhận cá mà không thấy cá đâu): cá quà trước luôn vào S.tank (Bể số 1 của File save 1), kể cả khi bể đó đã bị xóa (ẩn).
+   Giờ cá vào bể đang xem nếu thuộc File save 1, không thì bể đầu tiên còn chỗ; cá quà lỡ rơi vào bể đã xóa được chuyển ra */
+function tkGiftHome(f){const ids=tkSvIds('main');if(!ids.length)return null;const ok=id=>{const T=tkObj(id);return T&&tkLiveN(T)<TK_MAXN&&tkO2Load(T)+tkLoad(f)<=tkCap(T)*.9};
+  const order=[...(ids.includes(TKCUR)?[TKCUR]:[]),...ids.filter(x=>x!==TKCUR)];return order.find(ok)||null}
+function tkGiftRescue(){const M=S.tank;if(!M||!M.fish||!M.hide)return false;const now=Date.now();let ch=false;
+  Object.entries(M.fish).forEach(([id,f])=>{if(id[0]!=='g'||f.del||f.dead)return;const to=tkGiftHome(f);if(!to||to==='main')return;const D=tkObj(to);
+    D.fish=Object.assign({},D.fish,{[id]:Object.assign({},f,{mt:now})});D.mt=now;M.fish=Object.assign({},M.fish,{[id]:Object.assign({},f,{del:1,moved:to,mt:now})});ch=true});
+  if(ch){M.mt=now;S.tank2=Object.assign({},S.tank2);save();if(TKV)setTimeout(()=>TKV.sync())}return ch}
 function tkGift(){const d=dayKey(),M=S.tank&&S.tank.fish?S.tank:tank();if((M.rwd||{})[d])return null;const g=Object.assign(tkGiftRoll(d),{at:Date.now()}),now=Date.now();
-  if(g.fish){const f={sp:g.sp,m:g.m,name:'',born:now,eat:g.eat,fat:.7,fa:now,mt:now};if(tkLiveN(M)>=TK_MAXN||tkO2Load(M)+tkLoad(f)>tkCap(M)*.9){g.fish=0;g.full=1;g.k='c';g.n=Math.round(tkPrice(g.sp,g.m)/TK_MARK/1000)*1000/TK_XU}else{M.fish=Object.assign({},M.fish,{['g'+(Date.parse(d)||0).toString(36)]:f});if(TKV)setTimeout(()=>TKV.sync())}}
+  if(g.fish){const f={sp:g.sp,m:g.m,name:'',born:now,eat:g.eat,fat:.7,fa:now,mt:now},to=tkGiftHome(f),H=to?tkObj(to):null;if(!H){g.fish=0;g.full=1;g.k='c';g.n=Math.round(tkPrice(g.sp,g.m)/TK_MARK/1000)*1000/TK_XU}else{H.fish=Object.assign({},H.fish,{['g'+(Date.parse(d)||0).toString(36)]:f});H.mt=now;g.to=to;if(H!==S.tank)S.tank2=Object.assign({},S.tank2);if(TKV)setTimeout(()=>TKV.sync())}}
   if(g.k==='c')tkCat('qua',()=>tkBook(M,'earn',g.n*TK_XU));
   M.rwd=Object.assign({},M.rwd,{[d]:g});M.mt=now;
   /* bản 284: file save riêng cũng nhận cùng hộp quà (trước chỉ File save 1 nhận) */
   tkSolos().forEach(R=>{if((R.rwd||{})[d])return;const x=Object.assign(tkGiftRoll(d),{at:now});if(x.fish){const f={sp:x.sp,m:x.m,name:'',born:now,eat:x.eat,fat:.7,fa:now,mt:now};if(tkLiveN(R)>=TK_MAXN||tkO2Load(R)+tkLoad(f)>tkCap(R)*.9){x.fish=0;x.full=1;x.k='c';x.n=Math.round(tkPrice(x.sp,x.m)/TK_MARK/1000)*1000/TK_XU}else R.fish=Object.assign({},R.fish,{['g'+(Date.parse(d)||0).toString(36)]:f})}
     if(x.k==='c')tkCat('qua',()=>tkBook(R,'earn',x.n*TK_XU));R.rwd=Object.assign({},R.rwd,{[d]:x});R.mt=now});if(tkSolos().length)S.tank2=Object.assign({},S.tank2);
   save();return g}
-function tkGiftTxt(g){if(g.fish)return tkFname(g.sp,g.m)+L(' (đã thả vào bể)',' (added to the tank)');if(g.k==='c')return XU(g.n*TK_XU)+'đ'+(g.full?L(` (bể hết chỗ nên đổi ${tkFname(g.sp,g.m)} ra tiền)`,` (tank full, ${tkFname(g.sp,g.m)} paid as coins)`):'');
+function tkGiftTxt(g){if(g.fish)return tkFname(g.sp,g.m)+(g.to&&tkValid(g.to)?L(` (đã thả vào ${tkName(g.to)})`,` (added to ${tkName(g.to)})`):L(' (đã thả vào bể)',' (added to the tank)'));if(g.k==='c')return XU(g.n*TK_XU)+'đ'+(g.full?L(` (bể hết chỗ nên đổi ${tkFname(g.sp,g.m)} ra tiền)`,` (tank full, ${tkFname(g.sp,g.m)} paid as coins)`):'');
   const P=TK_PREY[g.k],D=TK_MED[g.k];return P?`${g.n} ${tkUnit(g.k)} ${P.n[0].toLowerCase()}`:D?`${g.n} ${L('lọ','x')} ${D.n[0].toLowerCase()}`:''}
 // độ no hiện tại (đã trừ phần tiêu hóa theo thời gian)
 const TK_DIG=1; // số ngày để tiêu hết một bụng no
@@ -1192,7 +1200,7 @@ function tkFixHatched(T){if(!T||!T.fish||T.mfix260)return;const now=Date.now();l
   for(const id in fs){const f=fs[id];if(!f||f.del||f.dead||id[0]!=='h'||(f.m&&f.m!=='base'))continue;const ms=Object.entries(fs).filter(([j,p])=>j[0]!=='h'&&p&&!p.del&&!p.dead&&!p.fry&&p.sp===f.sp).map(([,p])=>p.m||'base');if(!ms.some(x=>x!=='base'))continue;
     const r=tkRng('kotsu-mfix|'+id);if(r()>=.7)continue;const m=ms[Math.floor(r()*ms.length)];if(m!=='base'){fs[id]=Object.assign({},f,{m,mt:now});ch=1}}
   T.mfix260=1;if(ch)T.fish=fs;T.mt=now;return ch}
-function tkHatch(){const T=tank(),now=Date.now(),day=tkGDay();let ch=0;if(tkFixHatched(T)){ch=1;save()}if(tkLampFix(T)){ch=1;save()}const E=tkEggs(T);if(!E.length)return ch;
+function tkHatch(){const T=tank(),now=Date.now(),day=tkGDay();let ch=0;if(tkFixHatched(T)){ch=1;save()}if(tkLampFix(T)){ch=1;save()}if(TKCUR!=='main')tkGiftRescue();const E=tkEggs(T);if(!E.length)return ch;
   const live=Object.entries(T.fish).filter(([,f])=>!f.del&&!f.dead);
   E.forEach(([eid,e])=>{
     // trứng loài không canh con: cá lớn đang đói trong bể ăn bớt mỗi ngày game
