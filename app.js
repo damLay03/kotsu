@@ -1025,7 +1025,8 @@ const tkCfg=()=>Object.assign({},TK_CFG,tkCfgU(tkCurObj().cfg));
 /* bản 296 (Nhân): đổi lại hàng cửa hàng (gacha lại), mỗi lượt tốn tiền, lượt sau đắt hơn. Số lượt đã đổi của đợt lưu ở S.tank.rr {đợt: n}, chung mọi bể/save */
 /* bản 297 (Nhân: khắt khe hơn): 200.000đ lượt đầu, mỗi lượt sau gấp đôi, đếm theo cả ngày (sang đợt mới trong ngày không rẻ lại) */
 const TK_RRP=200000;const tkRRDay=()=>{const r=(tkRRoot()||{}).rr||{},d=dayKey();let n=0;for(const k in r)if(k===d||k.startsWith(d+' @'))n+=+r[k]||0;return n};const tkRRoot=()=>S.tank&&S.tank.fish?S.tank:tkCurObj();
-const tkRR=key=>+(((tkRRoot()||{}).rr||{})[key])||0;const tkRRPrice=()=>TK_RRP*Math.pow(2,tkRRDay());
+const tkRR=key=>+(((tkRRoot()||{}).rr||{})[key])||0;/* bản 299 (Nhân chọn "Mỗi đợt mới"): giá về 200.000đ mỗi đợt hàng mới, trong đợt gấp đôi sau mỗi lần đổi */
+const tkRRPrice=()=>TK_RRP*Math.pow(2,tkRR(tkShopSlot().key));
 const tkShopCfg=()=>Object.assign({},TK_CFG,tkCfgU((S.tank&&S.tank.fish?S.tank:tkCurObj()).cfg));
 // giá mở bể mới: một con số chung, lưu ở bể số 1
 const tkTankPrice=()=>{const c=tkCfgU(S.tank&&S.tank.cfg);return c.tankp!=null?Math.max(0,+c.tankp||0):0};
