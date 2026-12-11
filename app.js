@@ -882,7 +882,8 @@ const TK_GUARD={snakehead:14,peacock:10,arowana:8,piranha:4,goby:4,knife:5};
 const TK_HAB={piranha:{act:'day',shy:.85,terr:0},snakehead:{act:'dusk',shy:.2,terr:220,air:1},pike:{act:'day',shy:.3,terr:0,cann:1},tiger:{act:'day',shy:.6,terr:0},
   barracuda:{act:'day',shy:.3,terr:0},arowana:{act:'day',shy:.4,terr:0,jump:1},goby:{act:'night',shy:.5,terr:0},peacock:{act:'day',shy:.2,terr:240},
   knife:{act:'night',shy:.75,terr:0,air:1},catfish:{act:'night',shy:.3,terr:0},grouper:{act:'dusk',shy:.3,terr:200},datnoid:{act:'dusk',shy:.8,terr:0},gar:{act:'dusk',shy:.2,terr:0,air:1}};
-const TK_AGG={piranha:.5,snakehead:.8,pike:.6,tiger:.7,barracuda:.3,arowana:.4,goby:.3,peacock:.7,knife:.1,catfish:.2,grouper:.5,datnoid:.4,gar:.2};
+const TK_AGG={piranha:.5,snakehead:.8,pike:.6,tiger:.7,barracuda:.3,arowana:.4,goby:.3,peacock:.7,knife:.1,catfish:.2,grouper:.5,datnoid:.4,gar:.2,
+  /* bản 301 (Nhân chọn "Đặt theo cá thật"): các loài thêm sau trước không có chỉ số nên thành Hiền */ wolf:.8,jaguar:.8,payara:.5,oscar:.5,tre:.5,rodong:.4,chach:.3,kim:.3,shovel:.3,arapaima:.3,bichir:.2};
 // bản 135: thêm 6 loài săn mồi
 Object.assign(TK_SP,{
   rodong:{tier:0,n:['Cá rô đồng','Climbing perch'],price:40,starve:12,cap:10,grow:150,min:.5,max:1,spd:1,beh:'dash',len:150,h:.38,mx:.42,nose:3,
