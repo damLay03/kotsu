@@ -2557,3 +2557,8 @@ body.padpick ::selection{background:#ffd75e;color:#1d2b44}
 
 /* bản 296: ghi chú món đã có, mua thêm cất Kho */
 .tkownk{margin-top:6px;font-size:12px;font-weight:700;color:var(--ok)}
+
+/* bản 302: túi chờ thả trong Kho */
+.tkhold{margin-bottom:14px}.tkhold-h{display:flex;flex-direction:column;gap:2px;margin:0 2px 8px}
+.tkhold-c{padding:12px;margin-bottom:10px}.tkhold-t{display:flex;align-items:center;gap:12px}.tkhold-t .tkfp{width:96px;flex:0 0 auto;background:linear-gradient(180deg,#d7eef2,#8fc3d0);border-radius:12px}
+.tkhold-b{display:flex;flex-direction:column;gap:8px;margin-top:10px}.tkhold-x{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
